@@ -1,0 +1,50 @@
+"""Seed luxury consignment products."""
+
+# High-quality luxury product imagery from Pexels
+HANDBAG_1 = "https://images.pexels.com/photos/14806252/pexels-photo-14806252.jpeg"
+HANDBAG_2 = "https://images.pexels.com/photos/135620/pexels-photo-135620.jpeg"
+HANDBAG_3 = "https://images.pexels.com/photos/1152077/pexels-photo-1152077.jpeg"
+HANDBAG_4 = "https://images.pexels.com/photos/904350/pexels-photo-904350.jpeg"
+HANDBAG_5 = "https://images.pexels.com/photos/1306248/pexels-photo-1306248.jpeg"
+WATCH_1 = "https://images.pexels.com/photos/380782/pexels-photo-380782.jpeg"
+WATCH_2 = "https://images.pexels.com/photos/190819/pexels-photo-190819.jpeg"
+WATCH_3 = "https://images.pexels.com/photos/277390/pexels-photo-277390.jpeg"
+JEWELRY_1 = "https://images.pexels.com/photos/4974506/pexels-photo-4974506.jpeg"
+JEWELRY_2 = "https://images.pexels.com/photos/8774780/pexels-photo-8774780.jpeg"
+JEWELRY_3 = "https://images.pexels.com/photos/1721934/pexels-photo-1721934.jpeg"
+SHOE_1 = "https://images.pexels.com/photos/267301/pexels-photo-267301.jpeg"
+SHOE_2 = "https://images.pexels.com/photos/336372/pexels-photo-336372.jpeg"
+APPAREL_1 = "https://images.pexels.com/photos/9514677/pexels-photo-9514677.jpeg"
+APPAREL_2 = "https://images.pexels.com/photos/28251082/pexels-photo-28251082.jpeg"
+APPAREL_3 = "https://images.pexels.com/photos/2703202/pexels-photo-2703202.jpeg"
+SUNGLASSES_1 = "https://images.pexels.com/photos/46710/pexels-photo-46710.jpeg"
+
+
+SEED_PRODUCTS = [
+    {"title": "Classic Flap Bag in Caviar Leather", "designer": "Chanel", "category": "Handbags", "subcategory": "Shoulder Bag", "price": 6800.0, "original_price": 9500.0, "condition": "Excellent", "color": "Black", "material": "Caviar Leather", "size": "Medium", "description": "Iconic Chanel Classic Flap in black caviar leather with gold-tone CC turn-lock closure. Quilted exterior, burgundy interior, interlocking chain shoulder strap.", "measurements": "10\" W x 6.5\" H x 2.75\" D", "images": [HANDBAG_1, HANDBAG_2], "sku": "CH-CF-001"},
+    {"title": "Birkin 30 in Togo Leather", "designer": "Hermès", "category": "Handbags", "subcategory": "Top Handle", "price": 24500.0, "original_price": 28000.0, "condition": "Pristine", "color": "Etoupe", "material": "Togo Leather", "size": "30cm", "description": "The legendary Hermès Birkin 30 in Etoupe Togo leather with palladium hardware. Includes lock, keys, clochette, and rain coat.", "measurements": "30cm W x 22cm H x 16cm D", "images": [HANDBAG_3, HANDBAG_4], "sku": "HM-BK-30"},
+    {"title": "Lady Dior Medium in Cannage Lambskin", "designer": "Dior", "category": "Handbags", "subcategory": "Top Handle", "price": 4200.0, "condition": "Very Good", "color": "Pale Pink", "material": "Lambskin", "size": "Medium", "description": "Lady Dior medium in soft pale pink Cannage-quilted lambskin. Signature D-I-O-R charms in silver-tone hardware.", "measurements": "9.5\" W x 8\" H x 4\" D", "images": [HANDBAG_5], "sku": "DI-LD-MED"},
+    {"title": "Neverfull MM in Damier Ebene", "designer": "Louis Vuitton", "category": "Handbags", "subcategory": "Tote", "price": 1850.0, "condition": "Good", "color": "Brown", "material": "Coated Canvas", "size": "MM", "description": "Spacious and refined, the Neverfull MM in classic Damier Ebene canvas with smooth cowhide trim.", "measurements": "12.6\" W x 11.4\" H x 6.7\" D", "images": [HANDBAG_2], "sku": "LV-NF-MM"},
+    {"title": "GG Marmont Matelassé Shoulder Bag", "designer": "Gucci", "category": "Handbags", "subcategory": "Shoulder Bag", "price": 1450.0, "condition": "Excellent", "color": "Black", "material": "Matelassé Leather", "size": "Small", "description": "Gucci GG Marmont in chevron-quilted leather with antique gold-tone double-G hardware.", "measurements": "10.2\" W x 6.1\" H x 2.8\" D", "images": [HANDBAG_4], "sku": "GG-MM-S"},
+
+    {"title": "Submariner Date in Stainless Steel", "designer": "Rolex", "category": "Watches", "subcategory": "Sport", "price": 14800.0, "original_price": 16500.0, "condition": "Excellent", "color": "Black", "material": "Stainless Steel", "size": "41mm", "description": "Rolex Submariner Date ref. 126610LN. Cerachrom bezel, Oyster bracelet with Glidelock. 2022 production.", "measurements": "41mm case", "images": [WATCH_1, WATCH_2], "sku": "RL-SUB-126610"},
+    {"title": "Royal Oak 41mm Stainless Steel", "designer": "Audemars Piguet", "category": "Watches", "subcategory": "Sport", "price": 52000.0, "condition": "Pristine", "color": "Blue", "material": "Stainless Steel", "size": "41mm", "description": "Audemars Piguet Royal Oak 15500ST. Iconic Tapisserie blue dial, integrated bracelet. Complete set.", "measurements": "41mm case", "images": [WATCH_2, WATCH_3], "sku": "AP-RO-15500"},
+    {"title": "Speedmaster Professional Moonwatch", "designer": "Omega", "category": "Watches", "subcategory": "Chronograph", "price": 5400.0, "condition": "Very Good", "color": "Black", "material": "Stainless Steel", "size": "42mm", "description": "The original Moonwatch. Manual-wind chronograph, hesalite crystal, NASA-flight qualified.", "measurements": "42mm case", "images": [WATCH_3], "sku": "OM-SM-PRO"},
+
+    {"title": "Diamond Tennis Bracelet 5ct", "designer": "Tiffany & Co.", "category": "Jewelry", "subcategory": "Bracelet", "price": 8900.0, "condition": "Pristine", "color": "Platinum", "material": "Platinum & Diamond", "size": "7\"", "description": "Tiffany Victoria diamond tennis bracelet in platinum, 5.0 total carat weight, F/VS quality.", "measurements": "7\" length", "images": [JEWELRY_1, JEWELRY_2], "sku": "TF-TB-5CT"},
+    {"title": "Vintage Pearl Strand Necklace", "designer": "Mikimoto", "category": "Jewelry", "subcategory": "Necklace", "price": 3200.0, "condition": "Excellent", "color": "White", "material": "Akoya Pearls", "size": "18\"", "description": "Mikimoto Akoya pearl strand, 7.5-8mm pearls with 18k white gold clasp.", "measurements": "18\" strand", "images": [JEWELRY_2], "sku": "MK-PS-18"},
+    {"title": "Ruby & Diamond Cocktail Ring", "designer": "Cartier", "category": "Jewelry", "subcategory": "Ring", "price": 11500.0, "condition": "Pristine", "color": "Yellow Gold", "material": "18k Gold, Ruby, Diamond", "size": "6.5", "description": "Cartier cocktail ring featuring a 2.1ct Burmese ruby surrounded by 1.2ctw round brilliant diamonds.", "measurements": "Ring size 6.5", "images": [JEWELRY_3, JEWELRY_1], "sku": "CT-RG-RB"},
+
+    {"title": "So Kate Pumps in Black Patent", "designer": "Christian Louboutin", "category": "Shoes", "subcategory": "Heels", "price": 595.0, "condition": "Very Good", "color": "Black", "material": "Patent Leather", "size": "EU 38", "description": "Iconic So Kate 120mm pumps in glossy black patent with signature red sole.", "measurements": "120mm heel, EU 38", "images": [SHOE_1, SHOE_2], "sku": "CL-SK-38"},
+    {"title": "B22 Sneakers in White & Blue", "designer": "Dior", "category": "Shoes", "subcategory": "Sneakers", "price": 780.0, "condition": "Excellent", "color": "White/Blue", "material": "Calfskin & Mesh", "size": "EU 42", "description": "Dior B22 low-top sneakers in calfskin and mesh with Dior Oblique technical fabric panel.", "measurements": "EU 42", "images": [SHOE_2], "sku": "DI-B22-42"},
+
+    {"title": "Cashmere Camel Coat", "designer": "Max Mara", "category": "Women", "subcategory": "Outerwear", "price": 2100.0, "condition": "Excellent", "color": "Camel", "material": "Cashmere", "size": "IT 42", "description": "Max Mara Manuela cashmere wrap coat in signature camel. Belt included.", "measurements": "Size IT 42", "images": [APPAREL_1, APPAREL_2], "sku": "MM-MAN-42"},
+    {"title": "Silk Foulard Scarf 90cm", "designer": "Hermès", "category": "Women", "subcategory": "Accessories", "price": 480.0, "condition": "Pristine", "color": "Multicolor", "material": "Silk Twill", "size": "90x90cm", "description": "Hermès Brides de Gala silk twill carré, 90cm. Hand-rolled edges.", "measurements": "90 x 90 cm", "images": [APPAREL_2], "sku": "HM-CR-90"},
+    {"title": "Tweed Jacket in Ivory & Black", "designer": "Chanel", "category": "Women", "subcategory": "Outerwear", "price": 4800.0, "condition": "Very Good", "color": "Ivory/Black", "material": "Tweed", "size": "FR 38", "description": "Chanel ivory and black bouclé tweed jacket with gold-tone CC buttons. Spring collection.", "measurements": "FR 38 / US 6", "images": [APPAREL_3], "sku": "CH-TW-38"},
+
+    {"title": "Aviator Sunglasses Gold", "designer": "Ray-Ban", "category": "Accessories", "subcategory": "Sunglasses", "price": 220.0, "condition": "Good", "color": "Gold", "material": "Metal", "size": "58mm", "description": "Classic Ray-Ban aviators with G-15 lenses and gold-tone frame.", "measurements": "58mm lens width", "images": [SUNGLASSES_1], "sku": "RB-AV-58"},
+    {"title": "Cat-Eye Sunglasses in Tortoise", "designer": "Celine", "category": "Accessories", "subcategory": "Sunglasses", "price": 420.0, "condition": "Excellent", "color": "Tortoise", "material": "Acetate", "size": "Standard", "description": "Celine Triomphe cat-eye sunglasses in tortoiseshell acetate.", "measurements": "Standard fit", "images": [SUNGLASSES_1], "sku": "CL-CE-TS"},
+
+    {"title": "Saddle Bag in Oblique Canvas", "designer": "Dior", "category": "Handbags", "subcategory": "Crossbody", "price": 3400.0, "condition": "Excellent", "color": "Beige/Black", "material": "Oblique Canvas", "size": "Medium", "description": "Reborn Dior Saddle bag in iconic Dior Oblique jacquard with antique gold-tone metal.", "measurements": "9.8\" W x 7.5\" H x 2\" D", "images": [HANDBAG_5, HANDBAG_3], "sku": "DI-SD-MED"},
+    {"title": "Capucines BB in Galet", "designer": "Louis Vuitton", "category": "Handbags", "subcategory": "Top Handle", "price": 5900.0, "condition": "Pristine", "color": "Galet Grey", "material": "Taurillon Leather", "size": "BB", "description": "Louis Vuitton Capucines BB in soft Taurillon leather with iconic LV signature flower.", "measurements": "10.6\" W x 7.5\" H x 4.3\" D", "images": [HANDBAG_4, HANDBAG_1], "sku": "LV-CP-BB"},
+]

@@ -9,7 +9,7 @@ export default function About() {
         A new way to buy, sell, and reimagine luxury.
       </h1>
       <p className="mt-10 max-w-2xl font-light text-lg leading-relaxed text-muted-foreground">
-        LUXE is the world's largest curator of authenticated luxury resale. We believe that the most beautiful objects are made to be lived in — and lived in again. Every piece in our collection is inspected by our team of expert gemologists, horologists, and brand specialists.
+        JJBSTYLISH is the world's largest curator of authenticated luxury resale. We believe that the most beautiful objects are made to be lived in — and lived in again. Every piece in our collection is inspected by our team of expert gemologists, horologists, and brand specialists.
       </p>
 
       <section id="authentication" className="mt-32 grid grid-cols-1 md:grid-cols-2 gap-16 items-start">
@@ -42,7 +42,7 @@ export default function About() {
           <p className="mt-4 font-light text-muted-foreground">Our concierge team is available 7 days a week.</p>
           <ul className="mt-10 space-y-4 font-light">
             <li><span className="overline text-muted-foreground block">Email</span> concierge@luxeconsign.com</li>
-            <li><span className="overline text-muted-foreground block">Phone</span> +1 (888) 555-LUXE</li>
+            <li><span className="overline text-muted-foreground block">Phone</span> +1 (888) 555-JJBS</li>
             <li><span className="overline text-muted-foreground block">Hours</span> Mon–Sun · 9am – 10pm ET</li>
           </ul>
         </div>

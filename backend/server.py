@@ -45,7 +45,7 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 UPLOAD_DIR = ROOT_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 
-app = FastAPI(title="LUXE Consign API")
+app = FastAPI(title="JJBSTYLISH API")
 api = APIRouter(prefix="/api")
 security = HTTPBearer(auto_error=False)
 
@@ -312,7 +312,7 @@ async def admin_set_consignment_status(cid: str, status: str, _=Depends(require_
     if not c:
         raise HTTPException(404, "Not found")
     await db.consignments.update_one({"id": cid}, {"$set": {"status": status, "updated_at": now_iso()}})
-    await send_email(c["email"], f"Your LUXE consignment is now {status}", f"<p>Hi {c.get('name','there')},</p><p>Your consignment of <strong>{c.get('designer')}</strong> ({c.get('category')}) has been updated to <strong>{status}</strong>.</p><p>— LUXE Concierge</p>")
+    await send_email(c["email"], f"Your JJBSTYLISH consignment is now {status}", f"<p>Hi {c.get('name','there')},</p><p>Your consignment of <strong>{c.get('designer')}</strong> ({c.get('category')}) has been updated to <strong>{status}</strong>.</p><p>— JJBSTYLISH Concierge</p>")
     return {"ok": True}
 
 
@@ -377,7 +377,7 @@ async def paypal_capture_order(order_id: str, user=Depends(get_current_user)):
             "created_at": now_iso(),
         })
         if txn.get("user_email"):
-            await send_email(txn["user_email"], "Your LUXE order is confirmed", f"<p>Thank you for your purchase of ${txn['amount']:.2f}.</p><p>— LUXE Concierge</p>")
+            await send_email(txn["user_email"], "Your JJBSTYLISH order is confirmed", f"<p>Thank you for your purchase of ${txn['amount']:.2f}.</p><p>— JJBSTYLISH Concierge</p>")
     return {"status": data.get("status")}
 
 
@@ -522,7 +522,7 @@ async def submit_consignment(data: ConsignmentIn, user=Depends(get_current_user)
     )
     await db.consignments.insert_one(doc)
     doc.pop("_id", None)
-    await send_email(data.email, "We received your consignment submission", f"<p>Hi {data.name},</p><p>Thank you for submitting your <strong>{data.designer}</strong> {data.category}. Our specialists will reach out within 48 hours.</p><p>— LUXE Concierge</p>")
+    await send_email(data.email, "We received your consignment submission", f"<p>Hi {data.name},</p><p>Thank you for submitting your <strong>{data.designer}</strong> {data.category}. Our specialists will reach out within 48 hours.</p><p>— JJBSTYLISH Concierge</p>")
     return doc
 
 
@@ -656,7 +656,7 @@ async def checkout_status(session_id: str, request: Request):
             }
         )
         if txn.get("user_email"):
-            await send_email(txn["user_email"], "Your LUXE order is confirmed", f"<p>Thank you for your purchase of ${txn['amount']:.2f}.</p><p>We will email shipment details shortly.</p><p>— LUXE Concierge</p>")
+            await send_email(txn["user_email"], "Your JJBSTYLISH order is confirmed", f"<p>Thank you for your purchase of ${txn['amount']:.2f}.</p><p>We will email shipment details shortly.</p><p>— JJBSTYLISH Concierge</p>")
     else:
         await db.payment_transactions.update_one(
             {"session_id": session_id},
@@ -764,7 +764,7 @@ async def my_orders(user=Depends(require_user)):
 # --------------------------- Health ---------------------------
 @api.get("/")
 async def root():
-    return {"service": "LUXE Consign API", "version": "1.0"}
+    return {"service": "JJBSTYLISH API", "version": "1.0"}
 
 
 # --------------------------- Setup ---------------------------
@@ -790,7 +790,7 @@ async def seed_on_start():
         await db.users.insert_one({
             "id": str(uuid.uuid4()),
             "email": ADMIN_EMAIL,
-            "name": "LUXE Admin",
+            "name": "JJBSTYLISH Admin",
             "password": hash_password(ADMIN_PASSWORD),
             "role": "admin",
             "created_at": now_iso(),

@@ -8,7 +8,7 @@ export default function Footer() {
     <footer className="mt-32 bg-foreground text-background" data-testid="site-footer">
       <div className="max-w-7xl mx-auto px-6 md:px-10 py-20 grid grid-cols-2 md:grid-cols-4 gap-12">
         <div className="col-span-2 md:col-span-1">
-          <div className="font-display text-3xl tracking-[0.3em]">LUXE</div>
+          <div className="font-display text-2xl tracking-[0.25em]">JJBSTYLISH</div>
           <p className="mt-6 text-sm text-background/70 font-light leading-relaxed max-w-xs">{t('footer.tag')}</p>
         </div>
         <div>
@@ -41,7 +41,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-background/10">
         <div className="max-w-7xl mx-auto px-6 md:px-10 py-6 flex flex-col md:flex-row justify-between gap-4 overline text-background/50">
-          <span>© 2026 LUXE Consign — All Rights Reserved</span>
+          <span>© 2026 JJBSTYLISH — All Rights Reserved</span>
           <span>Authenticated · Curated · Coveted</span>
         </div>
       </div>

@@ -21,7 +21,7 @@ const T = {
     'cart.title': 'Your Bag', 'cart.empty': 'Your bag is empty', 'cart.subtotal': 'Subtotal', 'cart.shipping': 'Complimentary shipping & authentication', 'cart.total': 'Total', 'cart.remove': 'Remove', 'cart.qty': 'Qty',
     'checkout.title': 'Checkout', 'checkout.method': 'Payment Method', 'checkout.stripe': 'Credit / Debit Card', 'checkout.paypal': 'PayPal', 'checkout.manual': 'Bank or P2P Transfer (Zelle / Venmo / CashApp)', 'checkout.contact': 'Contact', 'checkout.success': 'Payment successful', 'checkout.processing': 'Processing payment…', 'checkout.failed': 'Payment failed',
     'sell.title': 'Sell With Us', 'sell.step1': 'Tell Us About Your Item', 'sell.step2': 'Authenticate', 'sell.step3': 'Earn', 'sell.submit': 'Submit for Review', 'sell.received': 'Thank you. Our specialist team will contact you within 48 hours.',
-    'auth.email': 'Email', 'auth.password': 'Password', 'auth.name': 'Full Name', 'auth.signin': 'Sign In', 'auth.signup': 'Create Account', 'auth.noaccount': 'New to LUXE?', 'auth.haveaccount': 'Already a member?',
+    'auth.email': 'Email', 'auth.password': 'Password', 'auth.name': 'Full Name', 'auth.signin': 'Sign In', 'auth.signup': 'Create Account', 'auth.noaccount': 'New to JJBSTYLISH?', 'auth.haveaccount': 'Already a member?',
     'account.title': 'My Account', 'account.orders': 'Orders', 'account.wishlist': 'Wishlist', 'account.consignments': 'Consignments', 'account.signout': 'Sign Out',
     'footer.tag': 'The world\'s largest curator of authenticated luxury resale.',
   },

@@ -15,7 +15,7 @@ function AdminShell({ children }) {
       <div className="flex justify-between items-end border-b border-border pb-6 mb-10">
         <div>
           <span className="overline text-accent">Admin Console</span>
-          <h1 className="font-display text-4xl mt-2">LUXE Operations</h1>
+          <h1 className="font-display text-4xl mt-2">JJBSTYLISH Operations</h1>
         </div>
         <button onClick={logout} className="overline link-underline" data-testid="admin-logout">Sign Out</button>
       </div>

@@ -53,8 +53,8 @@ export default function Header() {
           </Sheet>
 
           {/* Logo */}
-          <Link to="/" className="font-display text-2xl md:text-3xl tracking-[0.3em] flex-1 md:flex-none text-center md:text-left" data-testid="logo-link">
-            LUXE
+          <Link to="/" className="font-display text-xl md:text-2xl tracking-[0.25em] flex-1 md:flex-none text-center md:text-left" data-testid="logo-link">
+            JJBSTYLISH
           </Link>
 
           {/* Desktop nav */}

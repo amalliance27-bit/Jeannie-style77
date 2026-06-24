@@ -23,21 +23,29 @@ Generate a comprehensive e-commerce website for a luxury consignment model, insp
 - Account dashboard (orders, wishlist, consignments)
 - Designer index (A–Z grouped), editorial pages, about/FAQ
 
-## What's Implemented (24 Jun 2026)
-- ✅ 20 seeded luxury products (Chanel, Hermès, Dior, LV, Gucci, Rolex, AP, Omega, Tiffany, Mikimoto, Cartier, Louboutin, Max Mara, Ray-Ban, Celine)
-- ✅ Full auth (register/login/me) with JWT + bcrypt
-- ✅ Products API with filters + sort + pagination
-- ✅ Wishlist & consignment APIs (user-scoped)
-- ✅ Stripe Checkout integration (emergentintegrations) with payment_transactions tracking + status polling page
-- ✅ Manual P2P checkout creating pending orders with reference code & per-method instructions
-- ✅ 8-language UI dictionary across all major pages, persistent lang switcher in header
-- ✅ Editorial luxury design (Playfair + Outfit, camel accent, glassmorphism, ken-burns hovers)
-- ✅ Homepage, Shop, Product, Cart, Checkout, Sell (3-step), Account (tabs), Designers (A–Z), Editorial, About+FAQ, Login, Register
-- ✅ Testing agent verified: backend 100%, frontend 100%
+## What's Implemented
+### Phase 1 (24 Jun 2026)
+- ✅ 20 seeded luxury products
+- ✅ Auth (register/login/me) JWT + bcrypt
+- ✅ Products API + Wishlist + Consignment + Cart + Stripe + Manual P2P
+- ✅ 8-language UI dictionary, editorial luxury design
+- ✅ All buyer pages + Sell intake + Account dashboard
 
-## Mocked / Test Mode
-- PayPal button shows toast only (no real PayPal SDK integration yet)
-- Manual P2P (Zelle/Venmo/CashApp) creates `pending_manual_payment` orders — no real bank verification
+### Phase 2 (24 Jun 2026)
+- ✅ **Admin Console** at `/admin` (login `admin@luxe.com` / `admin123`): dashboard stats, products CRUD with image upload, consignment approval workflow (submitted → approved/rejected/listed/paid_out), orders view
+- ✅ **PayPal Smart Buttons** wired via @paypal/react-paypal-js + httpx server-side capture. **Drop-in ready**: paste `PAYPAL_CLIENT_ID` + `PAYPAL_CLIENT_SECRET` in `backend/.env`, restart, done. Until then shows clean "Not Yet Configured" placeholder.
+- ✅ **Resend transactional emails** wired (order confirmation + consignment received + consignment status updates). Paste `RESEND_API_KEY` in `backend/.env` to activate.
+- ✅ **Object storage** via `/api/uploads` + `/uploads` static mount — used by Sell intake photo grid AND Admin product images.
+- ✅ **Wishlist heart** toggle on every ProductCard.
+- ✅ **On-the-fly Claude translation** for product titles + descriptions via `/api/translate`, cached in MongoDB `translations` collection + in-memory.
+
+## Test Credentials
+- Admin: `admin@luxe.com` / `admin123`
+- Buyer: `demo@luxe.com` / `password123`
+
+## Mocked / Pending Activation
+- **PayPal**: keys blank → endpoint returns 503, UI shows placeholder. Paste keys to activate.
+- **Resend**: key blank → emails logged to stdout instead of sent. Paste key to activate.
 
 ## Backlog (P0 → P2)
 - **P1** Admin panel for product CRUD + consignment approval workflow

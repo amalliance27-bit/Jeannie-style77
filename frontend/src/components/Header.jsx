@@ -89,6 +89,9 @@ export default function Header() {
             <Link to={user ? '/account' : '/login'} className="p-2" data-testid="account-btn">
               <User size={18} strokeWidth={1.25} />
             </Link>
+            {user?.role === 'admin' && (
+              <Link to="/admin" className="overline text-accent hidden md:inline-block" data-testid="admin-link">Admin</Link>
+            )}
             <Link to="/cart" className="p-2 relative" data-testid="cart-btn">
               <ShoppingBag size={18} strokeWidth={1.25} />
               {cartCount > 0 && (

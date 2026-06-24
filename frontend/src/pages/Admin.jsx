@@ -1,0 +1,215 @@
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, Navigate, Routes, Route, useNavigate } from 'react-router-dom';
+import { useApp } from '@/contexts/AppContext';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { toast } from 'sonner';
+import { Trash2, Edit3, Plus, X } from 'lucide-react';
+
+function AdminShell({ children }) {
+  const { user, logout } = useApp();
+  if (!user || user.role !== 'admin') return <Navigate to="/login" replace />;
+  return (
+    <div className="max-w-7xl mx-auto px-6 md:px-10 py-12" data-testid="admin-shell">
+      <div className="flex justify-between items-end border-b border-border pb-6 mb-10">
+        <div>
+          <span className="overline text-accent">Admin Console</span>
+          <h1 className="font-display text-4xl mt-2">LUXE Operations</h1>
+        </div>
+        <button onClick={logout} className="overline link-underline" data-testid="admin-logout">Sign Out</button>
+      </div>
+      <nav className="flex gap-8 border-b border-border mb-10">
+        {[
+          { to: '/admin', label: 'Dashboard', end: true },
+          { to: '/admin/products', label: 'Products' },
+          { to: '/admin/consignments', label: 'Consignments' },
+          { to: '/admin/orders', label: 'Orders' },
+        ].map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `overline pb-3 ${isActive ? 'border-b-2 border-foreground' : 'text-muted-foreground'}`} data-testid={`admin-nav-${n.label}`}>{n.label}</NavLink>
+        ))}
+      </nav>
+      {children}
+    </div>
+  );
+}
+
+function Dashboard() {
+  const { api } = useApp();
+  const [s, setS] = useState({});
+  useEffect(() => { api.get('/admin/stats').then((r) => setS(r.data)).catch(() => {}); }, [api]);
+  const cards = [
+    { k: 'products', label: 'Products' },
+    { k: 'users', label: 'Users' },
+    { k: 'orders', label: 'Orders' },
+    { k: 'consignments', label: 'Consignments' },
+    { k: 'pending_consignments', label: 'Pending Reviews' },
+  ];
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-5 gap-6" data-testid="admin-dashboard">
+      {cards.map((c) => (
+        <div key={c.k} className="border border-border p-6">
+          <div className="overline text-muted-foreground">{c.label}</div>
+          <div className="font-display text-4xl mt-3" data-testid={`stat-${c.k}`}>{s[c.k] ?? '—'}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ProductForm({ initial, onSave, onCancel }) {
+  const [f, setF] = useState(initial || { title: '', designer: '', category: 'Handbags', price: 0, condition: 'Excellent', description: '', images: [], authenticated: true, in_stock: true });
+  const upd = (k, v) => setF((s) => ({ ...s, [k]: v }));
+  const { api } = useApp();
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    const fd = new FormData(); fd.append('file', file);
+    const { data } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+    upd('images', [...(f.images || []), `${process.env.REACT_APP_BACKEND_URL}${data.url}`]);
+  };
+  return (
+    <div className="border border-border p-6 mb-8" data-testid="product-form">
+      <div className="grid grid-cols-2 gap-4">
+        <Input placeholder="Title" value={f.title} onChange={(e) => upd('title', e.target.value)} data-testid="pf-title" />
+        <Input placeholder="Designer" value={f.designer} onChange={(e) => upd('designer', e.target.value)} data-testid="pf-designer" />
+        <select value={f.category} onChange={(e) => upd('category', e.target.value)} className="border border-border p-2" data-testid="pf-category">
+          {['Handbags','Watches','Jewelry','Shoes','Women','Men','Accessories'].map((c) => <option key={c}>{c}</option>)}
+        </select>
+        <Input type="number" placeholder="Price" value={f.price} onChange={(e) => upd('price', parseFloat(e.target.value)||0)} data-testid="pf-price" />
+        <select value={f.condition} onChange={(e) => upd('condition', e.target.value)} className="border border-border p-2" data-testid="pf-condition">
+          {['Pristine','Excellent','Very Good','Good','Fair'].map((c) => <option key={c}>{c}</option>)}
+        </select>
+        <Input placeholder="Size" value={f.size||''} onChange={(e) => upd('size', e.target.value)} data-testid="pf-size" />
+        <Input placeholder="Color" value={f.color||''} onChange={(e) => upd('color', e.target.value)} />
+        <Input placeholder="Material" value={f.material||''} onChange={(e) => upd('material', e.target.value)} />
+      </div>
+      <Textarea placeholder="Description" value={f.description} onChange={(e) => upd('description', e.target.value)} className="mt-4" rows={3} data-testid="pf-description" />
+      <div className="mt-4">
+        <Label className="overline">Images</Label>
+        <div className="flex flex-wrap gap-3 mt-2">
+          {(f.images || []).map((src, i) => (
+            <div key={i} className="relative w-20 h-24 bg-muted">
+              <img src={src} alt="" className="w-full h-full object-cover" />
+              <button onClick={() => upd('images', f.images.filter((_, j) => j !== i))} className="absolute -top-2 -right-2 bg-foreground text-background rounded-full p-1"><X size={10} /></button>
+            </div>
+          ))}
+          <label className="w-20 h-24 border border-dashed border-border flex items-center justify-center cursor-pointer" data-testid="pf-upload">
+            <Plus size={14} />
+            <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
+          </label>
+        </div>
+      </div>
+      <div className="mt-6 flex gap-3">
+        <button onClick={() => onSave(f)} className="bg-foreground text-background px-6 py-3 overline" data-testid="pf-save">Save</button>
+        <button onClick={onCancel} className="overline link-underline">Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+function Products() {
+  const { api } = useApp();
+  const [list, setList] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const load = () => api.get('/products?limit=200').then((r) => setList(r.data.items || []));
+  useEffect(() => { load(); }, []);  // eslint-disable-line
+  const save = async (data) => {
+    try {
+      if (editing && editing.id) await api.put(`/admin/products/${editing.id}`, data);
+      else await api.post('/admin/products', data);
+      toast.success('Saved'); setEditing(null); load();
+    } catch (e) { toast.error(e.response?.data?.detail || 'Save failed'); }
+  };
+  const del = async (id) => { if (!window.confirm('Delete?')) return; await api.delete(`/admin/products/${id}`); toast.success('Deleted'); load(); };
+  return (
+    <div data-testid="admin-products">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="font-display text-2xl">Products ({list.length})</h2>
+        <button onClick={() => setEditing({})} className="bg-foreground text-background px-5 py-3 overline" data-testid="new-product">+ New Product</button>
+      </div>
+      {editing && <ProductForm initial={editing.id ? editing : null} onSave={save} onCancel={() => setEditing(null)} />}
+      <div className="space-y-2">
+        {list.map((p) => (
+          <div key={p.id} className="flex items-center gap-4 border border-border p-3" data-testid={`pp-row-${p.id}`}>
+            <div className="w-12 h-14 bg-muted">{p.images?.[0] && <img src={p.images[0]} alt="" className="w-full h-full object-cover" />}</div>
+            <div className="flex-1"><div className="font-display">{p.title}</div><div className="overline text-muted-foreground">{p.designer} · ${p.price.toLocaleString()}</div></div>
+            <button onClick={() => setEditing(p)} data-testid={`edit-${p.id}`}><Edit3 size={16} strokeWidth={1.3} /></button>
+            <button onClick={() => del(p.id)} className="text-destructive" data-testid={`del-${p.id}`}><Trash2 size={16} strokeWidth={1.3} /></button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Consignments() {
+  const { api } = useApp();
+  const [list, setList] = useState([]);
+  const load = () => api.get('/admin/consignments').then((r) => setList(r.data || []));
+  useEffect(() => { load(); }, []);  // eslint-disable-line
+  const setStatus = async (id, status) => {
+    try { await api.put(`/admin/consignments/${id}/status?status=${status}`); toast.success(`Marked ${status}`); load(); }
+    catch (e) { toast.error('Failed'); }
+  };
+  return (
+    <div data-testid="admin-consignments">
+      <h2 className="font-display text-2xl mb-6">Consignment Queue ({list.length})</h2>
+      <div className="space-y-3">
+        {list.map((c) => (
+          <div key={c.id} className="border border-border p-5" data-testid={`con-${c.id}`}>
+            <div className="flex justify-between items-start">
+              <div>
+                <div className="font-display text-lg">{c.designer} — {c.category}</div>
+                <div className="overline text-muted-foreground mt-1">{c.name} · {c.email} · {c.phone || '—'}</div>
+              </div>
+              <span className="overline text-accent">{c.status}</span>
+            </div>
+            <p className="mt-3 text-sm font-light">{c.description}</p>
+            {c.estimated_value && <div className="mt-2 overline">Est. ${Number(c.estimated_value).toLocaleString()}</div>}
+            <div className="mt-4 flex gap-2">
+              {['approved','rejected','listed','paid_out'].map((s) => (
+                <button key={s} onClick={() => setStatus(c.id, s)} className="overline border border-border px-3 py-1.5 hover:bg-foreground hover:text-background transition" data-testid={`set-${c.id}-${s}`}>{s}</button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Orders() {
+  const { api } = useApp();
+  const [list, setList] = useState([]);
+  useEffect(() => { api.get('/admin/orders').then((r) => setList(r.data || [])); }, [api]);
+  return (
+    <div data-testid="admin-orders">
+      <h2 className="font-display text-2xl mb-6">Orders ({list.length})</h2>
+      <div className="space-y-2">
+        {list.map((o) => (
+          <div key={o.id} className="border border-border p-4 flex justify-between" data-testid={`ord-${o.id}`}>
+            <div>
+              <div className="overline">#{o.id.slice(0,8).toUpperCase()} · {o.payment_method}</div>
+              <div className="font-display text-lg mt-1">${o.amount?.toLocaleString()} · {o.user_email || 'guest'}</div>
+              <div className="text-xs font-light text-muted-foreground mt-1">{(o.items || []).map(i => i.title).join(', ')}</div>
+            </div>
+            <span className="overline text-accent self-center">{o.status}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function Admin() {
+  return (
+    <AdminShell>
+      <Routes>
+        <Route index element={<Dashboard />} />
+        <Route path="products" element={<Products />} />
+        <Route path="consignments" element={<Consignments />} />
+        <Route path="orders" element={<Orders />} />
+      </Routes>
+    </AdminShell>
+  );
+}

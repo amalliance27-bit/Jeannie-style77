@@ -18,6 +18,9 @@ from emergentintegrations.payments.stripe.checkout import (
     CheckoutStatusResponse,
     CheckoutSessionRequest,
 )
+import httpx
+from fastapi import UploadFile, File, Form
+from fastapi.staticfiles import StaticFiles
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -29,6 +32,18 @@ db = client[os.environ["DB_NAME"]]
 JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_ALGO = os.environ.get("JWT_ALGORITHM", "HS256")
 STRIPE_API_KEY = os.environ.get("STRIPE_API_KEY", "")
+PAYPAL_MODE = os.environ.get("PAYPAL_MODE", "sandbox")
+PAYPAL_CLIENT_ID = os.environ.get("PAYPAL_CLIENT_ID", "")
+PAYPAL_CLIENT_SECRET = os.environ.get("PAYPAL_CLIENT_SECRET", "")
+PAYPAL_BASE = "https://api-m.sandbox.paypal.com" if PAYPAL_MODE == "sandbox" else "https://api-m.paypal.com"
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+FROM_EMAIL = os.environ.get("FROM_EMAIL", "concierge@luxeconsign.com")
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@luxe.com")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
+
+UPLOAD_DIR = ROOT_DIR / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
 
 app = FastAPI(title="LUXE Consign API")
 api = APIRouter(prefix="/api")
@@ -145,6 +160,232 @@ async def require_user(user=Depends(get_current_user)):
     if not user:
         raise HTTPException(401, "Authentication required")
     return user
+
+
+async def require_admin(user=Depends(require_user)):
+    if user.get("role") != "admin":
+        raise HTTPException(403, "Admin access required")
+    return user
+
+
+# --------------------------- Email helper (Resend) ---------------------------
+async def send_email(to: str, subject: str, html: str):
+    if not RESEND_API_KEY:
+        logging.info(f"[EMAIL stub -> {to}] {subject}")
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=15) as cli:
+            r = await cli.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
+                json={"from": FROM_EMAIL, "to": [to], "subject": subject, "html": html},
+            )
+            if r.status_code >= 300:
+                logging.error(f"Resend failed: {r.status_code} {r.text}")
+                return False
+            return True
+    except Exception as e:
+        logging.exception(f"Resend error: {e}")
+        return False
+
+
+# --------------------------- PayPal helpers ---------------------------
+async def _paypal_token():
+    if not (PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET):
+        raise HTTPException(503, "PayPal not configured. Add PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in backend/.env")
+    async with httpx.AsyncClient(timeout=20) as cli:
+        r = await cli.post(
+            f"{PAYPAL_BASE}/v1/oauth2/token",
+            data={"grant_type": "client_credentials"},
+            auth=(PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET),
+            headers={"Accept": "application/json"},
+        )
+        r.raise_for_status()
+        return r.json()["access_token"]
+
+
+LANG_NAMES = {"en":"English","fr":"French","es":"Spanish","ht":"Haitian Creole","ru":"Russian","zh":"Simplified Chinese","it":"Italian","hy":"Armenian"}
+
+
+class TranslateIn(BaseModel):
+    texts: List[str]
+    target: str
+    cache_key: Optional[str] = None
+
+
+@api.post("/translate")
+async def translate(data: TranslateIn):
+    if data.target == "en" or not data.texts:
+        return {"translations": data.texts}
+    if data.cache_key:
+        cached = await db.translations.find_one({"key": data.cache_key, "lang": data.target}, {"_id": 0})
+        if cached:
+            return {"translations": cached["values"]}
+    if not EMERGENT_LLM_KEY:
+        return {"translations": data.texts}
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage  # type: ignore
+        import json as _json
+        import re as _re
+        prompt = (
+            f"Translate the following items from English into {LANG_NAMES.get(data.target, data.target)}. "
+            "Preserve brand and designer names exactly. Return ONLY a JSON array of strings in the same order.\n\n"
+            + "\n---\n".join(f"[{i}] {t}" for i, t in enumerate(data.texts))
+        )
+        chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"trans-{data.target}", system_message="You are a precise translator. Output only a JSON array of strings.").with_model("anthropic", "claude-haiku-4-5")
+        resp = await chat.send_message(UserMessage(text=prompt))
+        text = resp if isinstance(resp, str) else getattr(resp, "content", str(resp))
+        m = _re.search(r"\[.*\]", text, _re.S)
+        arr = _json.loads(m.group(0)) if m else data.texts
+        if not isinstance(arr, list) or len(arr) != len(data.texts):
+            arr = data.texts
+        if data.cache_key:
+            await db.translations.update_one(
+                {"key": data.cache_key, "lang": data.target},
+                {"$set": {"values": arr, "updated_at": now_iso()}},
+                upsert=True,
+            )
+        return {"translations": arr}
+    except Exception as e:
+        logging.exception(f"translation failed: {e}")
+        return {"translations": data.texts}
+
+
+@api.post("/uploads")
+async def upload_file(file: UploadFile = File(...)):
+    ext = (file.filename.rsplit(".", 1)[-1] if "." in (file.filename or "") else "bin").lower()[:8]
+    fname = f"{uuid.uuid4().hex}.{ext}"
+    path = UPLOAD_DIR / fname
+    content = await file.read()
+    if len(content) > 8 * 1024 * 1024:
+        raise HTTPException(413, "File too large (max 8MB)")
+    path.write_bytes(content)
+    return {"url": f"/uploads/{fname}", "filename": fname}
+
+
+@api.get("/admin/stats")
+async def admin_stats(_=Depends(require_admin)):
+    return {
+        "products": await db.products.count_documents({}),
+        "users": await db.users.count_documents({}),
+        "orders": await db.orders.count_documents({}),
+        "consignments": await db.consignments.count_documents({}),
+        "pending_consignments": await db.consignments.count_documents({"status": "submitted"}),
+    }
+
+
+@api.post("/admin/products")
+async def admin_create_product(data: ProductIn, _=Depends(require_admin)):
+    doc = data.model_dump()
+    doc.update({"id": str(uuid.uuid4()), "created_at": now_iso()})
+    await db.products.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api.put("/admin/products/{pid}")
+async def admin_update_product(pid: str, data: ProductIn, _=Depends(require_admin)):
+    upd = data.model_dump()
+    upd["updated_at"] = now_iso()
+    res = await db.products.update_one({"id": pid}, {"$set": upd})
+    if res.matched_count == 0:
+        raise HTTPException(404, "Not found")
+    return await db.products.find_one({"id": pid}, {"_id": 0})
+
+
+@api.delete("/admin/products/{pid}")
+async def admin_delete_product(pid: str, _=Depends(require_admin)):
+    await db.products.delete_one({"id": pid})
+    return {"ok": True}
+
+
+@api.get("/admin/consignments")
+async def admin_list_consignments(_=Depends(require_admin)):
+    return await db.consignments.find({}, {"_id": 0}).sort([("created_at", -1)]).to_list(500)
+
+
+@api.put("/admin/consignments/{cid}/status")
+async def admin_set_consignment_status(cid: str, status: str, _=Depends(require_admin)):
+    if status not in ("submitted", "approved", "rejected", "listed", "paid_out"):
+        raise HTTPException(400, "Invalid status")
+    c = await db.consignments.find_one({"id": cid})
+    if not c:
+        raise HTTPException(404, "Not found")
+    await db.consignments.update_one({"id": cid}, {"$set": {"status": status, "updated_at": now_iso()}})
+    await send_email(c["email"], f"Your LUXE consignment is now {status}", f"<p>Hi {c.get('name','there')},</p><p>Your consignment of <strong>{c.get('designer')}</strong> ({c.get('category')}) has been updated to <strong>{status}</strong>.</p><p>— LUXE Concierge</p>")
+    return {"ok": True}
+
+
+@api.get("/admin/orders")
+async def admin_list_orders(_=Depends(require_admin)):
+    return await db.orders.find({}, {"_id": 0}).sort([("created_at", -1)]).to_list(500)
+
+
+@api.post("/checkout/paypal/create-order")
+async def paypal_create_order(items: List[CartItem], user=Depends(get_current_user)):
+    order = await _compute_order(items)
+    token = await _paypal_token()
+    async with httpx.AsyncClient(timeout=30) as cli:
+        r = await cli.post(
+            f"{PAYPAL_BASE}/v2/checkout/orders",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            json={"intent": "CAPTURE", "purchase_units": [{"amount": {"currency_code": "USD", "value": f"{order['total']:.2f}"}}]},
+        )
+        if r.status_code >= 300:
+            raise HTTPException(400, f"PayPal create failed: {r.text}")
+        data = r.json()
+    await db.payment_transactions.insert_one({
+        "id": str(uuid.uuid4()),
+        "session_id": data["id"],
+        "user_id": user["id"] if user else None,
+        "user_email": user["email"] if user else None,
+        "amount": order["total"],
+        "currency": "usd",
+        "items": order["items"],
+        "payment_status": "initiated",
+        "status": "open",
+        "gateway": "paypal",
+        "created_at": now_iso(),
+    })
+    return {"id": data["id"]}
+
+
+@api.post("/checkout/paypal/capture/{order_id}")
+async def paypal_capture_order(order_id: str, user=Depends(get_current_user)):
+    token = await _paypal_token()
+    async with httpx.AsyncClient(timeout=30) as cli:
+        r = await cli.post(
+            f"{PAYPAL_BASE}/v2/checkout/orders/{order_id}/capture",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        )
+        if r.status_code >= 300:
+            raise HTTPException(400, f"PayPal capture failed: {r.text}")
+        data = r.json()
+    txn = await db.payment_transactions.find_one({"session_id": order_id}, {"_id": 0})
+    if txn and txn.get("payment_status") != "paid" and data.get("status") == "COMPLETED":
+        await db.payment_transactions.update_one({"session_id": order_id}, {"$set": {"payment_status": "paid", "status": "completed", "updated_at": now_iso()}})
+        await db.orders.insert_one({
+            "id": str(uuid.uuid4()),
+            "user_id": txn.get("user_id"),
+            "user_email": txn.get("user_email"),
+            "amount": txn.get("amount"),
+            "currency": "usd",
+            "items": txn.get("items", []),
+            "payment_method": "paypal",
+            "paypal_order_id": order_id,
+            "status": "paid",
+            "created_at": now_iso(),
+        })
+        if txn.get("user_email"):
+            await send_email(txn["user_email"], "Your LUXE order is confirmed", f"<p>Thank you for your purchase of ${txn['amount']:.2f}.</p><p>— LUXE Concierge</p>")
+    return {"status": data.get("status")}
+
+
+@api.get("/config/public")
+async def public_config():
+    return {"paypal_client_id": PAYPAL_CLIENT_ID, "paypal_enabled": bool(PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET)}
+
+
 
 
 # --------------------------- Auth routes ---------------------------
@@ -281,6 +522,7 @@ async def submit_consignment(data: ConsignmentIn, user=Depends(get_current_user)
     )
     await db.consignments.insert_one(doc)
     doc.pop("_id", None)
+    await send_email(data.email, "We received your consignment submission", f"<p>Hi {data.name},</p><p>Thank you for submitting your <strong>{data.designer}</strong> {data.category}. Our specialists will reach out within 48 hours.</p><p>— LUXE Concierge</p>")
     return doc
 
 
@@ -413,6 +655,8 @@ async def checkout_status(session_id: str, request: Request):
                 "created_at": now_iso(),
             }
         )
+        if txn.get("user_email"):
+            await send_email(txn["user_email"], "Your LUXE order is confirmed", f"<p>Thank you for your purchase of ${txn['amount']:.2f}.</p><p>We will email shipment details shortly.</p><p>— LUXE Concierge</p>")
     else:
         await db.payment_transactions.update_one(
             {"session_id": session_id},
@@ -525,6 +769,7 @@ async def root():
 
 # --------------------------- Setup ---------------------------
 app.include_router(api)
+app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
@@ -539,6 +784,19 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("startup")
 async def seed_on_start():
+    # Seed admin user
+    existing_admin = await db.users.find_one({"email": ADMIN_EMAIL})
+    if not existing_admin:
+        await db.users.insert_one({
+            "id": str(uuid.uuid4()),
+            "email": ADMIN_EMAIL,
+            "name": "LUXE Admin",
+            "password": hash_password(ADMIN_PASSWORD),
+            "role": "admin",
+            "created_at": now_iso(),
+        })
+        logger.info(f"Seeded admin: {ADMIN_EMAIL}")
+
     count = await db.products.count_documents({})
     if count > 0:
         return

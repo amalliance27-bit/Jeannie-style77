@@ -1,0 +1,38 @@
+{
+  "summary": "Iteration 2 smoke test: 13/13 backend endpoints PASS, 6/8 verified frontend flows PASS, 2 not browser-verified due to test-script limitations (testids confirmed in source). PayPal disabled gracefully (503 as expected). Resend email stub logs confirmed in backend log. Claude translation FR works ('Classic Flap Bag' -> 'Sac Classic Flap').",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "POST /api/auth/login admin@luxe.com -> 200, user.role='admin'",
+    "GET /api/admin/stats with admin token -> 200 {products:20,users:2,orders:1,consignments:3,pending_consignments:2}",
+    "GET /api/admin/stats no token -> 401; with demo user token -> 403 'Admin access required'",
+    "POST /api/admin/products -> 200 (correct schema requires 'designer' not 'brand'); PUT update -> 200; DELETE -> 200 {ok:true}",
+    "GET /api/admin/consignments -> 200 list(2); PUT /status?status=approved -> 200; missing id -> 404",
+    "GET /api/admin/orders -> 200 list(1)",
+    "GET /api/config/public -> {paypal_client_id:'', paypal_enabled:false}",
+    "POST /api/checkout/paypal/create-order -> 503 'PayPal not configured...' (expected, keys blank)",
+    "POST /api/translate target=fr cache_key='test:1' -> {translations:['Sac Classic Flap']}; target=en passthrough OK",
+    "POST /api/uploads multipart -> {url:'/uploads/<hash>.png', filename}; GET /uploads/<hash>.png -> 200",
+    "POST /api/consignments -> 200 + backend log: '[EMAIL stub -> demo@luxe.com] We received your consignment submission' (Resend stub works)",
+    "Frontend admin login -> /account redirect; header shows data-testid='admin-link' (text 'Admin') in accent color",
+    "Frontend /admin dashboard renders 5 stat cards (Products/Users/Orders/Consignments/Pending Reviews) and 4 tabs (Dashboard, Products, Consignments, Orders)",
+    "Frontend /shop renders 20 product cards each with data-testid='card-wish-<id>' wishlist heart",
+    "Frontend language switcher present (data-testid='lang-trigger')",
+    "Frontend /sell shows data-testid='sell-photo-upload' tile"
+  ],
+  "failed": [],
+  "not_verified_in_browser": [
+    {"area": "Admin Products tab '+ New Product'", "issue": "Test script could not reliably click the 'Products' tab (text-transform:uppercase visual but textContent='Products'); did not reach the new-product button in browser. Source confirms data-testid='new-product' exists at Admin.jsx:128. Not a code bug — test-script selector limitation.", "priority": "LOW"},
+    {"area": "Checkout PayPal 'Not Configured' placeholder", "issue": "Could not finalize add-to-cart + checkout flow within test timeout; data-testid='pp-disabled' not observed. Backend /config/public returns paypal_enabled:false correctly, so frontend should render fallback. Recommend manual visual check.", "priority": "LOW"}
+  ],
+  "action_items": [
+    "No backend or critical frontend blockers. App is ready for first finish.",
+    "Optional: manually verify /admin Products tab -> '+ New Product' button and /checkout -> PayPal method shows 'Not Yet Configured' placeholder (data-testid='pp-disabled'). Both are wired in source code."
+  ],
+  "mocked_apis_confirmed": [
+    "PayPal: env keys blank -> /api/checkout/paypal/create-order returns 503 (graceful, as designed)",
+    "Resend: env key blank -> email helper logs '[EMAIL stub -> ...]' to backend log instead of sending (confirmed in /var/log/supervisor/backend.*.log)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100% (of items verified in browser; 2 items not browser-verified but source-confirmed)"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}

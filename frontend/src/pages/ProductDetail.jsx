@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useApp } from '@/contexts/AppContext';
+import { useTranslated } from '@/hooks/useTranslated';
 import AuthenticatedBadge from '@/components/AuthenticatedBadge';
 import ProductCard from '@/components/ProductCard';
 import { toast } from 'sonner';
@@ -19,6 +20,8 @@ export default function ProductDetail() {
 
   if (!data) return <div className="max-w-7xl mx-auto px-6 py-24 text-center font-light text-muted-foreground" data-testid="product-loading">Loading…</div>;
   const { product, similar } = data;
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [tTitle, tDesc] = useTranslated([product.title, product.description], `prod:${product.id}:full`);
 
   const handleAdd = () => { addToCart(product); toast.success('Added to your bag'); };
   const handleWishlist = async () => {
@@ -56,7 +59,7 @@ export default function ProductDetail() {
         <div className="lg:col-span-5">
           <AuthenticatedBadge size="lg" />
           <Link to={`/shop?designer=${encodeURIComponent(product.designer)}`} className="block mt-6 overline link-underline" data-testid="designer-link">{product.designer}</Link>
-          <h1 className="font-display text-3xl sm:text-4xl mt-3 leading-tight" data-testid="product-title">{product.title}</h1>
+          <h1 className="font-display text-3xl sm:text-4xl mt-3 leading-tight" data-testid="product-title">{tTitle}</h1>
 
           <div className="mt-6 flex items-baseline gap-4">
             <span className="font-display text-3xl" data-testid="product-price">${Number(product.price).toLocaleString()}</span>
@@ -85,7 +88,7 @@ export default function ProductDetail() {
 
           <div className="mt-10">
             <div className="overline mb-3">{t('product.description')}</div>
-            <p className="text-sm font-light leading-relaxed text-muted-foreground" data-testid="product-description">{product.description}</p>
+            <p className="text-sm font-light leading-relaxed text-muted-foreground" data-testid="product-description">{tDesc}</p>
           </div>
 
           <div className="mt-10 space-y-4 border-t border-border pt-6">

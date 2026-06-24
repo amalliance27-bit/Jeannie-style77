@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CreditCard, Wallet, Banknote, Check } from 'lucide-react';
 import { toast } from 'sonner';
+import PayPalCheckout from '@/components/PayPalCheckout';
 
 const METHODS = [
   { id: 'stripe', icon: CreditCard, key: 'checkout.stripe', sub: 'Visa · Mastercard · Amex · Apple Pay · Google Pay' },
@@ -62,6 +63,11 @@ export default function Checkout() {
 
   const startPayPal = () => {
     toast.info('PayPal is in test mode — please use card or manual transfer for now.');
+  };
+
+  const onPayPalSuccess = () => {
+    clearCart();
+    navigate('/account');
   };
 
   if (manualResult) {
@@ -149,7 +155,7 @@ export default function Checkout() {
               <button disabled={loading} onClick={startStripe} className="mt-8 w-full bg-foreground text-background px-8 py-4 overline disabled:opacity-50" data-testid="pay-stripe">{loading ? t('checkout.processing') : `${t('cta.checkout')} — ${t('checkout.stripe')}`}</button>
             )}
             {method === 'paypal' && (
-              <button disabled={loading} onClick={startPayPal} className="mt-8 w-full bg-foreground text-background px-8 py-4 overline disabled:opacity-50" data-testid="pay-paypal">{t('checkout.paypal')}</button>
+              <PayPalCheckout items={cart} amount={subtotal} onSuccess={onPayPalSuccess} />
             )}
             {method === 'manual' && (
               <button disabled={loading} onClick={startManual} className="mt-8 w-full bg-foreground text-background px-8 py-4 overline disabled:opacity-50" data-testid="pay-manual">{loading ? '…' : `Place Order — ${manualMethod.toUpperCase()}`}</button>

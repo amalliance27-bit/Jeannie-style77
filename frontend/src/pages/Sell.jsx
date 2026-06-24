@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Check } from 'lucide-react';
+import { Check, Plus, X } from 'lucide-react';
 
 const STEPS = ['sell.step1', 'sell.step2', 'sell.step3'];
 
@@ -12,9 +12,19 @@ export default function Sell() {
   const { t, api } = useApp();
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', phone: '', designer: '', category: 'Handbags', description: '', estimated_value: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', designer: '', category: 'Handbags', description: '', estimated_value: '', photos: [] });
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const handlePhoto = async (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    const fd = new FormData(); fd.append('file', file);
+    try {
+      const { data } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      update('photos', [...(form.photos || []), `${process.env.REACT_APP_BACKEND_URL}${data.url}`]);
+      toast.success('Photo uploaded');
+    } catch { toast.error('Upload failed'); }
+  };
   const canNext = () => {
     if (step === 0) return form.designer && form.category && form.description;
     if (step === 1) return true;
@@ -23,7 +33,7 @@ export default function Sell() {
 
   const submit = async () => {
     try {
-      await api.post('/consignments', { ...form, estimated_value: form.estimated_value ? Number(form.estimated_value) : null, photos: [] });
+      await api.post('/consignments', { ...form, estimated_value: form.estimated_value ? Number(form.estimated_value) : null, photos: form.photos || [] });
       setSubmitted(true);
       toast.success(t('sell.received'));
     } catch (e) {
@@ -82,6 +92,21 @@ export default function Sell() {
               <div>
                 <Label className="overline">Estimated Value (optional)</Label>
                 <Input className="mt-2 rounded-none border-0 border-b border-foreground focus-visible:ring-0" type="number" value={form.estimated_value} onChange={(e) => update('estimated_value', e.target.value)} placeholder="USD" data-testid="sell-value" />
+              </div>
+              <div className="sm:col-span-2">
+                <Label className="overline">Photos (optional)</Label>
+                <div className="flex flex-wrap gap-3 mt-2">
+                  {(form.photos || []).map((src, i) => (
+                    <div key={i} className="relative w-24 h-28 bg-muted">
+                      <img src={src} alt="" className="w-full h-full object-cover" />
+                      <button onClick={() => update('photos', form.photos.filter((_, j) => j !== i))} className="absolute -top-2 -right-2 bg-foreground text-background rounded-full p-1"><X size={10} /></button>
+                    </div>
+                  ))}
+                  <label className="w-24 h-28 border border-dashed border-foreground flex items-center justify-center cursor-pointer hover:bg-secondary transition" data-testid="sell-photo-upload">
+                    <Plus size={16} strokeWidth={1.4} />
+                    <input type="file" accept="image/*" onChange={handlePhoto} className="hidden" />
+                  </label>
+                </div>
               </div>
             </div>
           </div>

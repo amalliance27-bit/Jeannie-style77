@@ -18,6 +18,7 @@ import Account from '@/pages/Account';
 import Designers from '@/pages/Designers';
 import Editorial from '@/pages/Editorial';
 import About from '@/pages/About';
+import Admin from '@/pages/Admin';
 
 function Shell() {
   return (
@@ -38,6 +39,7 @@ function Shell() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/admin/*" element={<Admin />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

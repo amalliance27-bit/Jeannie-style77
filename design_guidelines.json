@@ -1,0 +1,138 @@
+{
+  "theme": "light",
+  "archetype": "5 (Luxury)",
+  "design_philosophy": "A sophisticated, exclusive, editorial-magazine-meets-luxury-retail aesthetic. Designed as a high-end gallery space rather than a generic e-commerce site. Emphasizes stark white backgrounds, pristine typography, generous whitespace, and rich editorial photography. Products are the hero.",
+  "colors": {
+    "background": "#FFFFFF",
+    "foreground": "#0A0A0A",
+    "card": "#FFFFFF",
+    "card_foreground": "#0A0A0A",
+    "popover": "#FFFFFF",
+    "popover_foreground": "#0A0A0A",
+    "primary": "#0A0A0A",
+    "primary_foreground": "#FFFFFF",
+    "secondary": "#F5F5F5",
+    "secondary_foreground": "#171717",
+    "muted": "#FAFAFA",
+    "muted_foreground": "#737373",
+    "accent": "#8C7355",
+    "accent_foreground": "#FFFFFF",
+    "destructive": "#7F1D1D",
+    "destructive_foreground": "#FEF2F2",
+    "border": "#E5E5E5",
+    "input": "#E5E5E5",
+    "ring": "#0A0A0A"
+  },
+  "typography": {
+    "font_family": {
+      "heading": "Playfair Display",
+      "body": "Outfit",
+      "mono": "JetBrains Mono"
+    },
+    "scales": {
+      "h1": "text-5xl sm:text-6xl tracking-tight leading-none font-medium",
+      "h2": "text-3xl sm:text-4xl tracking-tight leading-tight font-medium",
+      "h3": "text-xl sm:text-2xl leading-snug font-medium",
+      "body": "text-base leading-relaxed font-light",
+      "small": "text-sm uppercase tracking-[0.15em] font-medium text-muted-foreground"
+    },
+    "rules": "Headings must never be centered by default; lean towards asymmetrical left-alignment. Use font-light for body copy to maintain a delicate, refined editorial feel. Labels and overlines MUST be uppercase with wide tracking."
+  },
+  "layout_and_spacing": {
+    "spacing_scale": "Tailwind standard, but doubled conceptually. Use p-8 to p-24 for main section padding to ensure the 'gallery' breathing room.",
+    "container": "max-w-7xl mx-auto px-6 md:px-12",
+    "grid_patterns": {
+      "editorial": "Bento/Tetris Grid (grid-cols-1 md:grid-cols-12 gap-8). Use col-span-8 for hero images, col-span-4 for textual narratives.",
+      "product_listing": "grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-12. No borders on product cards, purely optical alignment."
+    },
+    "surfaces": "Zero drop shadows on cards. Use 1px subtle borders (#E5E5E5) only where separation is absolutely necessary. Otherwise, use whitespace."
+  },
+  "components": {
+    "buttons": "Square or very slightly rounded (rounded-sm). Primary buttons are Solid Black (#0A0A0A) with White text. Hover states should simply drop opacity to 80% or invert colors.",
+    "inputs": "Underline-only inputs (border-b) or very clean rectangular boxes with thin borders. No heavy focus rings; use a 1px black border on focus.",
+    "cards": "Cardless design preferred. For product items, image sits directly above text. For features, use flat surfaces with max 2px border radius.",
+    "navigation": "Crystal Glass sticky header (bg-white/80 backdrop-blur-xl border-b border-border/40). Clean typography, minimal links. Must include Multi-Language Selector (Shadcn Dropdown).",
+    "badges": "For 'Authenticated' badges or labels, use the Accent color (#8C7355) with delicate uppercase tracking.",
+    "forms": "Use Shadcn forms. Consignment/Sell intake must be a multi-step stepper to feel guided and exclusive."
+  },
+  "motion_and_interaction": {
+    "scrolling": "MUST use 'lenis' for smooth momentum scrolling. It's critical for the premium feel.",
+    "hover_states": "Images should have a very subtle scale effect (scale-105 duration-700 ease-out) on hover. Buttons should invert or fade slightly.",
+    "transitions": "Framer Motion for page entrances (fade in, slide up slightly). Staggered entrances for product grids."
+  },
+  "libraries": {
+    "icons": "@phosphor-icons/react (Use 'Thin' or 'Light' weight for luxury feel)",
+    "animations": "framer-motion, lenis (for smooth scroll)",
+    "ui": "shadcn/ui (radix-ui under the hood for accessibility)",
+    "forms": "react-hook-form, zod"
+  },
+  "media": {
+    "style": "High-contrast, narrative-driven editorial photography. No artificial/stocky smiling faces. Focus on materials, textures, and mood.",
+    "image_urls": {
+      "hero_editorial": {
+        "url": "https://images.pexels.com/photos/28262860/pexels-photo-28262860.jpeg",
+        "description": "Edgy fashion model posing with chic accessories, suitable for hero banner or editorial spotlight.",
+        "category": "hero"
+      },
+      "hero_store": {
+        "url": "https://images.pexels.com/photos/37793325/pexels-photo-37793325.jpeg",
+        "description": "Warm luxury store interior. Use for 'About Us' or 'The Experience' section.",
+        "category": "editorial"
+      },
+      "product_handbag_1": {
+        "url": "https://images.pexels.com/photos/14806252/pexels-photo-14806252.jpeg",
+        "description": "Brown leather handbag. Use for product listing or category spotlight.",
+        "category": "product"
+      },
+      "product_handbag_2": {
+        "url": "https://images.pexels.com/photos/135620/pexels-photo-135620.jpeg",
+        "description": "Boutique display of handbags. Good for category hero.",
+        "category": "product"
+      },
+      "product_watch_1": {
+        "url": "https://images.pexels.com/photos/380782/pexels-photo-380782.jpeg",
+        "description": "Luxury watches in a display case.",
+        "category": "product"
+      },
+      "product_watch_2": {
+        "url": "https://images.pexels.com/photos/190819/pexels-photo-190819.jpeg",
+        "description": "Stainless steel luxury wristwatch.",
+        "category": "product"
+      },
+      "editorial_portrait_1": {
+        "url": "https://images.pexels.com/photos/9514677/pexels-photo-9514677.jpeg",
+        "description": "Stylish portrait of a woman in a cream blazer.",
+        "category": "editorial"
+      },
+      "editorial_portrait_2": {
+        "url": "https://images.pexels.com/photos/28251082/pexels-photo-28251082.jpeg",
+        "description": "Stylish studio portrait of woman in white shirt.",
+        "category": "editorial"
+      },
+      "jewelry_1": {
+        "url": "https://images.pexels.com/photos/4974506/pexels-photo-4974506.jpeg",
+        "description": "Hand with ruby ring and vintage jewelry.",
+        "category": "product"
+      },
+      "jewelry_2": {
+        "url": "https://images.pexels.com/photos/8774780/pexels-photo-8774780.jpeg",
+        "description": "Pearl necklaces on vintage script.",
+        "category": "product"
+      }
+    }
+  },
+  "testing_requirements": "All interactive elements, forms, and navigation items MUST include 'data-testid' attributes (e.g., 'data-testid=\"nav-sell-with-us-link\"').",
+  "instructions_to_main_agent": [
+    "Use Playfair Display for headings and Outfit for body text.",
+    "Implement a clean, white-space heavy layout. AVOID placing products inside visible card borders. Let them float on the white background.",
+    "Build a sticky header with glassmorphism (bg-white/80 backdrop-blur-xl) containing the multi-language selector (8 languages) and a Cart icon.",
+    "Create a bespoke 'Authenticated' badge component using the Accent color (#8C7355), using thin/light Phosphor icons (e.g., a subtle check or seal).",
+    "Implement the 'Consignment/Sell' flow as a multi-step stepper, keeping it extremely minimal and luxurious.",
+    "For the Shop/Category page, use a left-hand sidebar for rich filtering (Designer, Category, Condition, Price) with pure text links or minimalist checkboxes.",
+    "Checkout should explicitly display Stripe and PayPal icons, along with a 'Manual Transfer (Zelle/Venmo)' option formatted beautifully.",
+    "Use 'lenis' for smooth scrolling.",
+    "Never use generic placeholder images. Rely solely on the media URLs provided in this document.",
+    "All buttons and forms must adhere to the stark contrast aesthetic (Solid black/white).",
+    "Add data-testid attributes to all major elements."
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "summary": "Retest of iteration_5 fixes. BOTH fixes are NOT applied. Backend still mounts at /uploads (not /api/uploads) and POST /api/uploads still returns {url:'/uploads/<f>.webp'}; that URL is not publicly reachable through ingress (returns frontend index.html, text/html, 9717 B, HTTP 200). Admin.jsx only added 'RefreshCw' to the lucide-react import line but no <button> using it, no data-testid='reproc-<id>', and no onClick to /reprocess in the JSX. Reprocess endpoint itself works with admin token but returns the same broken /uploads URLs.",
+  "tested_scope": ["backend", "frontend", "integration"],
+  "passed": [
+    "Admin login admin@luxe.com/admin123 -> JWT issued (200)",
+    "POST /api/uploads with real JPEG returns enhanced:true with webp+thumb url+thumb_url (200)",
+    "POST /api/admin/products/{pid}/reprocess with admin Bearer succeeds (HTTP 200, {ok:true, images:[...]})",
+    "lucide-react RefreshCw symbol is now imported in /app/frontend/src/pages/Admin.jsx (line 8)"
+  ],
+  "failed": [
+    {
+      "area": "backend / static mount path",
+      "issue": "Fix claim 'StaticFiles now mounted at /api/uploads and all returned URLs prefixed with /api/uploads/' is NOT applied. server.py line 1007 still has app.mount('/uploads', StaticFiles(...)). POST /api/uploads response.url is '/uploads/<f>.webp'. /api/admin/products/{pid}/reprocess returns images ['/uploads/<f>.webp', ...]. Public GET https://<host>/uploads/<f>.webp -> HTTP 200 Content-Type: text/html (ingress falls through to frontend index.html, 9717 B). Public GET https://<host>/api/uploads/<f>.webp -> HTTP 404. Uploaded/reprocessed product images cannot be rendered.",
+      "evidence": "grep server.py: '@api.post(\"/uploads\")' returns 'return {\"url\": f\"/uploads/{fname}\", ...}' (lines 264, 305, 310, 344). Line 1007: app.mount(\"/uploads\", StaticFiles(directory=str(UPLOAD_DIR)), name=\"uploads\"). curl -w of returned url -> HTTP 200, CT=text/html, SIZE=9717. curl of /api+url -> HTTP 404.",
+      "priority": "HIGH"
+    },
+    {
+      "area": "frontend / Admin.jsx reprocess button",
+      "issue": "Fix claim 'RefreshCw button inserted after Edit button' is NOT applied in the JSX. Only the import line was updated; the product row (lines 152-156) still renders only share/edit/del buttons. No element with data-testid='reproc-<id>' exists, no onClick targeting /api/admin/products/{id}/reprocess, no usage of <RefreshCw/>. Admins still have no UI to trigger reprocess.",
+      "evidence": "grep -n 'reproc-\\|/reprocess\\|<RefreshCw' /app/frontend/src/pages/Admin.jsx -> only line 8 (import). Product-row buttons at lines 153 (share-${p.id}), 154 (edit-${p.id}), 155 (del-${p.id}) — no reproc button between them.",
+      "priority": "HIGH"
+    }
+  ],
+  "action_items": [
+    "Backend: change mount to app.mount('/api/uploads', StaticFiles(directory=str(UPLOAD_DIR)), name='uploads') AND update all url string literals in /api/uploads endpoint and /api/admin/products/{pid}/reprocess (server.py lines 264, 305, 310, 344) from f'/uploads/{...}' to f'/api/uploads/{...}'. Also consider rewriting historic /uploads/... URLs already stored in DB, or add a fallback static mount on both paths.",
+    "Frontend: in /app/frontend/src/pages/Admin.jsx around line 154, insert a <button data-testid={`reproc-${p.id}`} onClick={() => reprocess(p.id)} title=\"Re-process images\"><RefreshCw size={16} strokeWidth={1.3} /></button> right after the Edit button, and implement reprocess() to POST /api/admin/products/${id}/reprocess with the admin token and refresh the list.",
+    "After both fixes, retest: (a) upload a JPEG, GET the returned url, expect HTTP 200 + Content-Type image/webp; (b) click reproc-<id> in /admin and confirm a 200 from /reprocess plus images refresh."
+  ],
+  "success_rate": {"backend": "50% (endpoints work, returned URLs unreachable)", "frontend": "0% (button still missing from JSX)"},
+  "retest_needed": true,
+  "full_testing_deferred": true
+}

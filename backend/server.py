@@ -252,15 +252,101 @@ async def translate(data: TranslateIn):
 
 
 @api.post("/uploads")
-async def upload_file(file: UploadFile = File(...)):
-    ext = (file.filename.rsplit(".", 1)[-1] if "." in (file.filename or "") else "bin").lower()[:8]
-    fname = f"{uuid.uuid4().hex}.{ext}"
-    path = UPLOAD_DIR / fname
+async def upload_file(file: UploadFile = File(...), enhance: bool = True):
+    raw_ext = (file.filename.rsplit(".", 1)[-1] if "." in (file.filename or "") else "bin").lower()[:8]
     content = await file.read()
-    if len(content) > 8 * 1024 * 1024:
-        raise HTTPException(413, "File too large (max 8MB)")
-    path.write_bytes(content)
-    return {"url": f"/uploads/{fname}", "filename": fname}
+    if len(content) > 12 * 1024 * 1024:
+        raise HTTPException(413, "File too large (max 12MB)")
+    is_image = raw_ext in ("jpg", "jpeg", "png", "webp", "heic", "heif")
+    if not (is_image and enhance):
+        fname = f"{uuid.uuid4().hex}.{raw_ext}"
+        (UPLOAD_DIR / fname).write_bytes(content)
+        return {"url": f"/uploads/{fname}", "filename": fname, "enhanced": False}
+    # RealReal-style enhancement: bg removal + studio backdrop + 4:5 crop + sharpen + WebP
+    try:
+        from rembg import remove
+        from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+        import io
+        cutout_bytes = remove(content)
+        cut = Image.open(io.BytesIO(cutout_bytes)).convert("RGBA")
+        cut = ImageOps.exif_transpose(cut)
+        # Trim to subject bbox with 8% padding
+        bbox = cut.getbbox()
+        if bbox:
+            pad = int(max(cut.width, cut.height) * 0.08)
+            x0, y0, x1, y1 = bbox
+            x0 = max(0, x0 - pad); y0 = max(0, y0 - pad)
+            x1 = min(cut.width, x1 + pad); y1 = min(cut.height, y1 + pad)
+            cut = cut.crop((x0, y0, x1, y1))
+        # Place on 4:5 off-white studio backdrop
+        TARGET = (1200, 1500)  # 4:5
+        bg = Image.new("RGB", TARGET, (246, 244, 240))
+        scale = min(TARGET[0] * 0.86 / cut.width, TARGET[1] * 0.86 / cut.height)
+        new_size = (max(1, int(cut.width * scale)), max(1, int(cut.height * scale)))
+        cut = cut.resize(new_size, Image.LANCZOS)
+        ox = (TARGET[0] - cut.width) // 2
+        oy = (TARGET[1] - cut.height) // 2
+        bg.paste(cut, (ox, oy), cut)
+        # Auto-balance + subtle sharpen
+        bg = ImageEnhance.Color(bg).enhance(1.05)
+        bg = ImageEnhance.Contrast(bg).enhance(1.04)
+        bg = bg.filter(ImageFilter.UnsharpMask(radius=1.2, percent=110, threshold=2))
+        # Save main + square thumb
+        fname = f"{uuid.uuid4().hex}.webp"
+        out_path = UPLOAD_DIR / fname
+        bg.save(out_path, "WEBP", quality=86, method=6)
+        thumb_name = fname.replace(".webp", "_t.webp")
+        thumb = bg.copy()
+        # 1:1 thumb from center
+        side = min(thumb.size)
+        l = (thumb.width - side) // 2; t = (thumb.height - side) // 2
+        thumb = thumb.crop((l, t, l + side, t + side)).resize((600, 600), Image.LANCZOS)
+        thumb.save(UPLOAD_DIR / thumb_name, "WEBP", quality=84, method=6)
+        return {"url": f"/uploads/{fname}", "thumb_url": f"/uploads/{thumb_name}", "filename": fname, "enhanced": True}
+    except Exception as e:
+        logging.exception(f"image enhance failed, saving raw: {e}")
+        fname = f"{uuid.uuid4().hex}.{raw_ext}"
+        (UPLOAD_DIR / fname).write_bytes(content)
+        return {"url": f"/uploads/{fname}", "filename": fname, "enhanced": False, "error": str(e)}
+
+
+@api.post("/admin/products/{pid}/reprocess")
+async def admin_reprocess_images(pid: str, _=Depends(require_admin)):
+    p = await db.products.find_one({"id": pid})
+    if not p:
+        raise HTTPException(404, "Not found")
+    from rembg import remove
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+    import io, httpx as _hx
+    new_urls = []
+    for src in (p.get("images") or []):
+        try:
+            if src.startswith("http"):
+                async with _hx.AsyncClient(timeout=30) as cli:
+                    r = await cli.get(src); content = r.content
+            else:
+                local = UPLOAD_DIR / src.rsplit("/", 1)[-1]
+                content = local.read_bytes()
+            cutout = remove(content)
+            cut = ImageOps.exif_transpose(Image.open(io.BytesIO(cutout)).convert("RGBA"))
+            bbox = cut.getbbox()
+            if bbox:
+                pad = int(max(cut.width, cut.height) * 0.08)
+                cut = cut.crop((max(0,bbox[0]-pad),max(0,bbox[1]-pad),min(cut.width,bbox[2]+pad),min(cut.height,bbox[3]+pad)))
+            bg = Image.new("RGB", (1200,1500), (246,244,240))
+            sc = min(1200*0.86/cut.width, 1500*0.86/cut.height)
+            cut = cut.resize((int(cut.width*sc), int(cut.height*sc)), Image.LANCZOS)
+            bg.paste(cut, ((1200-cut.width)//2,(1500-cut.height)//2), cut)
+            bg = ImageEnhance.Contrast(ImageEnhance.Color(bg).enhance(1.05)).enhance(1.04)
+            bg = bg.filter(ImageFilter.UnsharpMask(1.2, 110, 2))
+            fn = f"{uuid.uuid4().hex}.webp"
+            bg.save(UPLOAD_DIR / fn, "WEBP", quality=86, method=6)
+            new_urls.append(f"/uploads/{fn}")
+        except Exception as e:
+            logging.exception(f"reprocess failed for {src}: {e}")
+            new_urls.append(src)
+    await db.products.update_one({"id": pid}, {"$set": {"images": new_urls, "updated_at": now_iso()}})
+    return {"ok": True, "images": new_urls}
 
 
 @api.get("/admin/stats")

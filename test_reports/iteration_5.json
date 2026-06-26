@@ -1,0 +1,33 @@
+{
+  "summary": "Tested the new image pipeline (POST /api/uploads + POST /api/admin/products/{pid}/reprocess) and Admin UI regression. Backend image processing works correctly (rembg + PIL produces webp + thumb on disk, reprocess updates DB), but two BLOCKERS found: (1) public /uploads/{filename} returns frontend HTML instead of the webp file because ingress only proxies /api/* to backend; the static mount app.mount('/uploads', ...) is not publicly reachable. (2) Admin.jsx has NO RefreshCw / reprocess button — grep for 'refresh' or 'reprocess' returns zero matches; only Share2 button is present. Backend endpoint works via curl but UI integration is missing.",
+  "tested_scope": ["backend", "frontend", "integration"],
+  "passed": [
+    "POST /api/uploads with TXT returns {enhanced:false, url:/uploads/<uuid>.txt} (200)",
+    "POST /api/uploads with JPEG returns {enhanced:true, url, thumb_url, filename} (200, ~40s first-run incl. rembg model dl)",
+    "Webp + 1:1 thumb files written to /app/backend/uploads/ on disk (3538B + 850B)",
+    "POST /api/admin/products/{pid}/reprocess with admin Bearer token returns {ok:true, images:[...]} (~12s) and product images in DB replaced with new /uploads/*.webp URLs (verified via GET /api/products/{pid})",
+    "Admin login (admin@luxe.com / admin123) succeeds and lands on /account showing 'LUXE Admin'"
+  ],
+  "failed": [
+    {
+      "area": "public file delivery / ingress",
+      "issue": "Public GET https://<host>/uploads/<file>.webp returns index.html (text/html, 9717 B) instead of the webp image. The file exists on disk in /app/backend/uploads/ (3538 B) but the FastAPI static mount '/uploads' is not exposed through the preview ingress — only /api/* is proxied to backend. Uploaded product images will therefore not render on the storefront.",
+      "evidence": "curl -I https://curated-luxury-goods.preview.emergentagent.com/uploads/984e1f9cf33b4415b9bc195b1f57e7b0.webp -> HTTP 200, Content-Type: text/html; charset=utf-8, body begins with <!doctype html>. Local file is a valid 3538-byte webp.",
+      "priority": "HIGH"
+    },
+    {
+      "area": "frontend / Admin.jsx",
+      "issue": "RefreshCw reprocess button claimed to be added is NOT present. `grep -ni 'refresh\\|reprocess' /app/frontend/src/pages/Admin.jsx` returns no matches; only Share2 is imported from lucide-react. Backend /admin/products/{pid}/reprocess works via curl, but admins have no UI to trigger it.",
+      "evidence": "Admin.jsx imports: `import { Trash2, Edit3, Plus, X, Share2 } from 'lucide-react'` — no RefreshCw. No onClick handler calling /reprocess exists in the file.",
+      "priority": "HIGH"
+    }
+  ],
+  "action_items": [
+    "Expose /uploads/* publicly: either (a) mount the static route under /api (e.g. app.mount('/api/uploads', ...) and return /api/uploads/<f> from the endpoint), or (b) configure ingress/nginx to also proxy /uploads/* to backend, or (c) upload to S3/Cloudinary and return absolute URLs.",
+    "Add the RefreshCw button + handler to /app/frontend/src/pages/Admin.jsx next to the existing Share2 button (per-product row), calling POST /api/admin/products/{id}/reprocess and refreshing the product list on success.",
+    "After fixes, retest: (1) curl the returned thumb_url and confirm Content-Type image/webp, (2) click the new RefreshCw button in /admin and confirm toast + image refresh."
+  ],
+  "success_rate": {"backend": "75%", "frontend": "0% (button missing)"},
+  "retest_needed": true,
+  "full_testing_deferred": true
+}

@@ -32,7 +32,7 @@ export function AppProvider({ children }) {
     }
   }, []);
 
-  const t = useCallback((key) => translate(lang, key), [lang]);
+  const t = useCallback((key) => translate(lang, key), [lang]);  // translate is module-scoped import (stable)
 
   const login = async (email, password) => {
     const { data } = await apiClient.post('/auth/login', { email, password });

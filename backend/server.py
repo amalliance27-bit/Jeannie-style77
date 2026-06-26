@@ -275,11 +275,17 @@ async def admin_stats(_=Depends(require_admin)):
 
 
 @api.post("/admin/products")
-async def admin_create_product(data: ProductIn, _=Depends(require_admin)):
+async def admin_create_product(data: ProductIn, request: Request, share_to_social: bool = False, _=Depends(require_admin)):
     doc = data.model_dump()
     doc.update({"id": str(uuid.uuid4()), "created_at": now_iso()})
     await db.products.insert_one(doc)
     doc.pop("_id", None)
+    if share_to_social:
+        base = os.environ.get("PUBLIC_SITE_URL") or str(request.base_url).rstrip("/").replace("/api","")
+        try:
+            await share_to_socials(doc, base)
+        except Exception as e:
+            logging.exception(f"social share failed: {e}")
     return doc
 
 
@@ -384,6 +390,149 @@ async def paypal_capture_order(order_id: str, user=Depends(get_current_user)):
 @api.get("/config/public")
 async def public_config():
     return {"paypal_client_id": PAYPAL_CLIENT_ID, "paypal_enabled": bool(PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET)}
+
+
+# --------------------------- Social posting ---------------------------
+async def _get_social():
+    s = await db.settings.find_one({"_id": "social"})
+    return s or {}
+
+
+async def _post_to_facebook(creds, caption, image_url, link):
+    page_id = creds.get("fb_page_id"); tok = creds.get("fb_page_token")
+    if not (page_id and tok):
+        return {"ok": False, "skipped": "missing fb_page_id/fb_page_token"}
+    try:
+        async with httpx.AsyncClient(timeout=25) as cli:
+            r = await cli.post(f"https://graph.facebook.com/v20.0/{page_id}/photos",
+                data={"url": image_url, "caption": f"{caption}\n{link}", "access_token": tok})
+            return {"ok": r.status_code < 300, "resp": r.json() if r.headers.get("content-type","" ).startswith("application/json") else r.text}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+async def _post_to_instagram(creds, caption, image_url, link):
+    ig_id = creds.get("ig_user_id"); tok = creds.get("ig_token") or creds.get("fb_page_token")
+    if not (ig_id and tok):
+        return {"ok": False, "skipped": "missing ig_user_id/ig_token"}
+    try:
+        async with httpx.AsyncClient(timeout=30) as cli:
+            create = await cli.post(f"https://graph.facebook.com/v20.0/{ig_id}/media",
+                data={"image_url": image_url, "caption": f"{caption}\n{link}", "access_token": tok})
+            if create.status_code >= 300:
+                return {"ok": False, "step": "create", "resp": create.text}
+            cid = create.json().get("id")
+            pub = await cli.post(f"https://graph.facebook.com/v20.0/{ig_id}/media_publish",
+                data={"creation_id": cid, "access_token": tok})
+            return {"ok": pub.status_code < 300, "resp": pub.text}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+async def _post_to_whatsapp(creds, caption, image_url, link):
+    phone_id = creds.get("wa_phone_id"); tok = creds.get("wa_token"); recipients = creds.get("wa_recipients", [])
+    if not (phone_id and tok and recipients):
+        return {"ok": False, "skipped": "missing wa_phone_id/wa_token/wa_recipients"}
+    results = []
+    try:
+        async with httpx.AsyncClient(timeout=20) as cli:
+            for to in recipients:
+                r = await cli.post(f"https://graph.facebook.com/v20.0/{phone_id}/messages",
+                    headers={"Authorization": f"Bearer {tok}"},
+                    json={"messaging_product": "whatsapp", "to": to, "type": "image",
+                          "image": {"link": image_url, "caption": f"{caption}\n{link}"}})
+                results.append({"to": to, "ok": r.status_code < 300})
+        return {"ok": all(x["ok"] for x in results), "results": results}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+async def _post_to_tiktok(creds, caption, image_url, link):
+    tok = creds.get("tt_token")
+    if not tok:
+        return {"ok": False, "skipped": "missing tt_token"}
+    # TikTok PHOTO post via Content Posting API (sandbox or live)
+    try:
+        async with httpx.AsyncClient(timeout=30) as cli:
+            r = await cli.post("https://open.tiktokapis.com/v2/post/publish/content/init/",
+                headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
+                json={"post_info": {"title": caption, "description": f"{caption}\n{link}", "privacy_level": "SELF_ONLY"},
+                      "source_info": {"source": "PULL_FROM_URL", "photo_cover_index": 0, "photo_images": [image_url]},
+                      "post_mode": "DIRECT_POST", "media_type": "PHOTO"})
+            return {"ok": r.status_code < 300, "resp": r.text}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+async def share_to_socials(product: dict, base_url: str):
+    creds = await _get_social()
+    if not creds.get("enabled", True):
+        return {"skipped": "disabled"}
+    image = (product.get("images") or [None])[0]
+    if not image:
+        return {"skipped": "no image"}
+    if image.startswith("/"):
+        image = f"{base_url.rstrip('/')}{image}"
+    caption = f"NEW: {product['designer']} {product['title']} — ${int(product['price']):,}\nShop now:"
+    link = f"{base_url.rstrip('/')}/product/{product['id']}"
+    fb = await _post_to_facebook(creds, caption, image, link)
+    ig = await _post_to_instagram(creds, caption, image, link)
+    wa = await _post_to_whatsapp(creds, caption, image, link)
+    tt = await _post_to_tiktok(creds, caption, image, link)
+    log = {"id": str(uuid.uuid4()), "product_id": product["id"], "facebook": fb, "instagram": ig, "whatsapp": wa, "tiktok": tt, "created_at": now_iso()}
+    await db.social_posts.insert_one(log)
+    log.pop("_id", None)
+    return log
+
+
+@api.get("/admin/social/settings")
+async def admin_get_social(_=Depends(require_admin)):
+    s = await _get_social()
+    s.pop("_id", None)
+    return s
+
+
+class SocialSettingsIn(BaseModel):
+    handles: Optional[Dict[str, str]] = None  # public footer links (ig, fb, tt, wa)
+    fb_page_id: Optional[str] = None
+    fb_page_token: Optional[str] = None
+    ig_user_id: Optional[str] = None
+    ig_token: Optional[str] = None
+    wa_phone_id: Optional[str] = None
+    wa_token: Optional[str] = None
+    wa_recipients: Optional[List[str]] = None
+    tt_token: Optional[str] = None
+    enabled: Optional[bool] = True
+
+
+@api.put("/admin/social/settings")
+async def admin_set_social(data: SocialSettingsIn, _=Depends(require_admin)):
+    payload = {k: v for k, v in data.model_dump().items() if v is not None}
+    payload["updated_at"] = now_iso()
+    await db.settings.update_one({"_id": "social"}, {"$set": payload}, upsert=True)
+    return {"ok": True}
+
+
+@api.get("/social/handles")
+async def public_social_handles():
+    s = await _get_social()
+    return s.get("handles", {})
+
+
+@api.get("/admin/social/log")
+async def admin_social_log(_=Depends(require_admin)):
+    return await db.social_posts.find({}, {"_id": 0}).sort([("created_at", -1)]).limit(50).to_list(50)
+
+
+@api.post("/admin/products/{pid}/share")
+async def admin_reshare_product(pid: str, request: Request, _=Depends(require_admin)):
+    p = await db.products.find_one({"id": pid}, {"_id": 0})
+    if not p:
+        raise HTTPException(404, "Not found")
+    base = os.environ.get("PUBLIC_SITE_URL") or str(request.base_url).rstrip("/").replace("/api","")
+    return await share_to_socials(p, base)
+
+
 
 
 

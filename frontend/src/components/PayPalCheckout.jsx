@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
 import { useApp } from '@/contexts/AppContext';
 import { toast } from 'sonner';
@@ -16,6 +16,8 @@ export default function PayPalCheckout({ items, onSuccess, amount }) {
     }).finally(() => setLoading(false));
   }, [api]);
 
+  const ppOptions = useMemo(() => ({ 'client-id': clientId, currency: 'USD', intent: 'capture' }), [clientId]);
+
   if (loading) return <div className="mt-8 text-center font-light text-sm text-muted-foreground" data-testid="pp-loading">Loading PayPal…</div>;
 
   if (!enabled) {
@@ -29,7 +31,7 @@ export default function PayPalCheckout({ items, onSuccess, amount }) {
 
   return (
     <div className="mt-6" data-testid="pp-buttons-wrap">
-      <PayPalScriptProvider options={{ 'client-id': clientId, currency: 'USD', intent: 'capture' }}>
+      <PayPalScriptProvider options={ppOptions}>
         <PayPalButtons
           style={{ layout: 'vertical', color: 'black', shape: 'rect', label: 'paypal' }}
           createOrder={async () => {

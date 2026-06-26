@@ -28,8 +28,7 @@ export default function CheckoutReturn() {
       }
     };
     tick();
-     
-  }, [sessionId]);
+  }, [sessionId, api, clearCart, navigate]);
 
   return (
     <div className="max-w-xl mx-auto px-6 py-32 text-center" data-testid="checkout-return">

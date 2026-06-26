@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { Trash2, Edit3, Plus, X } from 'lucide-react';
+import { Trash2, Edit3, Plus, X, Share2 } from 'lucide-react';
+import AdminSocial from './AdminSocial';
 
 function AdminShell({ children }) {
   const { user, logout } = useApp();
@@ -25,6 +26,7 @@ function AdminShell({ children }) {
           { to: '/admin/products', label: 'Products' },
           { to: '/admin/consignments', label: 'Consignments' },
           { to: '/admin/orders', label: 'Orders' },
+          { to: '/admin/social', label: 'Social' },
         ].map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `overline pb-3 ${isActive ? 'border-b-2 border-foreground' : 'text-muted-foreground'}`} data-testid={`admin-nav-${n.label}`}>{n.label}</NavLink>
         ))}
@@ -111,28 +113,44 @@ function Products() {
   const { api } = useApp();
   const [list, setList] = useState([]);
   const [editing, setEditing] = useState(null);
+  const [shareNew, setShareNew] = useState(true);
   const load = () => api.get('/products?limit=200').then((r) => setList(r.data.items || []));
-  useEffect(() => { load(); }, []);  // eslint-disable-line
+  useEffect(() => { load(); }, []);
   const save = async (data) => {
     try {
       if (editing && editing.id) await api.put(`/admin/products/${editing.id}`, data);
-      else await api.post('/admin/products', data);
-      toast.success('Saved'); setEditing(null); load();
+      else await api.post(`/admin/products?share_to_social=${shareNew}`, data);
+      toast.success(shareNew && !editing?.id ? 'Saved & shared to social' : 'Saved'); setEditing(null); load();
     } catch (e) { toast.error(e.response?.data?.detail || 'Save failed'); }
   };
   const del = async (id) => { if (!window.confirm('Delete?')) return; await api.delete(`/admin/products/${id}`); toast.success('Deleted'); load(); };
+  const reshare = async (id) => {
+    try { const { data } = await api.post(`/admin/products/${id}/share`); toast.success('Shared to enabled channels'); }
+    catch (e) { toast.error('Share failed'); }
+  };
   return (
     <div data-testid="admin-products">
       <div className="flex justify-between items-center mb-6">
         <h2 className="font-display text-2xl">Products ({list.length})</h2>
         <button onClick={() => setEditing({})} className="bg-foreground text-background px-5 py-3 overline" data-testid="new-product">+ New Product</button>
       </div>
-      {editing && <ProductForm initial={editing.id ? editing : null} onSave={save} onCancel={() => setEditing(null)} />}
+      {editing && (
+        <>
+          {!editing.id && (
+            <label className="flex items-center gap-3 cursor-pointer mb-4">
+              <input type="checkbox" checked={shareNew} onChange={(e) => setShareNew(e.target.checked)} data-testid="share-new-toggle" />
+              <span className="text-sm font-light">Auto-share to social channels after save</span>
+            </label>
+          )}
+          <ProductForm initial={editing.id ? editing : null} onSave={save} onCancel={() => setEditing(null)} />
+        </>
+      )}
       <div className="space-y-2">
         {list.map((p) => (
           <div key={p.id} className="flex items-center gap-4 border border-border p-3" data-testid={`pp-row-${p.id}`}>
             <div className="w-12 h-14 bg-muted">{p.images?.[0] && <img src={p.images[0]} alt="" className="w-full h-full object-cover" />}</div>
             <div className="flex-1"><div className="font-display">{p.title}</div><div className="overline text-muted-foreground">{p.designer} · ${p.price.toLocaleString()}</div></div>
+            <button onClick={() => reshare(p.id)} title="Re-share to social" data-testid={`share-${p.id}`}><Share2 size={16} strokeWidth={1.3} /></button>
             <button onClick={() => setEditing(p)} data-testid={`edit-${p.id}`}><Edit3 size={16} strokeWidth={1.3} /></button>
             <button onClick={() => del(p.id)} className="text-destructive" data-testid={`del-${p.id}`}><Trash2 size={16} strokeWidth={1.3} /></button>
           </div>

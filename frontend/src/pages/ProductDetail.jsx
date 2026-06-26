@@ -20,7 +20,10 @@ export default function ProductDetail() {
 
   if (!data) return <div className="max-w-7xl mx-auto px-6 py-24 text-center font-light text-muted-foreground" data-testid="product-loading">Loading…</div>;
   const { product, similar } = data;
-  // eslint-disable-next-line react-hooks/rules-of-hooks
+  return <ProductDetailInner product={product} similar={similar} t={t} api={api} user={user} addToCart={addToCart} navigate={navigate} activeImg={activeImg} setActiveImg={setActiveImg} />;
+}
+
+function ProductDetailInner({ product, similar, t, api, user, addToCart, navigate, activeImg, setActiveImg }) {
   const [tTitle, tDesc] = useTranslated([product.title, product.description], `prod:${product.id}:full`);
 
   const handleAdd = () => { addToCart(product); toast.success('Added to your bag'); };

@@ -1,0 +1,20 @@
+{
+  "summary": "Verified iteration_3 hook-order bug fix in ProductDetail.jsx (split into outer + ProductDetailInner). Product page renders, language switch translates title+description via /api/translate, add-to-cart increments header badge, and backend smoke (GET /api/products, POST /api/auth/login) is healthy. ZERO 'Rendered more hooks' warnings and zero console errors.",
+  "tested_scope": ["frontend", "backend", "integration"],
+  "passed": [
+    "GET /api/products → 200, total=20 items",
+    "POST /api/auth/login admin@luxe.com/admin123 → 200, returns {token, user}",
+    "POST /api/translate → 200, returns FR translation (~5s LLM latency)",
+    "/product/{id} renders title, description, gallery, price, Add to Bag (data-testid=product-page)",
+    "Add-to-cart: header cart count went from no-badge to '1' after clicking add-to-cart-btn",
+    "Language switch EN→FR: header nav translated (FEMMES/SACS/MONTRES/BIJOUX/CHAUSSURES/CRÉATEURS), static labels translated (ÉTAT/TAILLE/MATIÈRE/MESURES/RÉFÉRENCE), and product title 'Capucines BB in Galet' → 'Capucines BB en Galet', description translated to French",
+    "0 'Rendered more hooks' React warnings in console across multiple test runs (bug from iteration_3 FIXED)",
+    "0 console errors / pageerrors on product detail page"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Translation requires ~10-12s wait in tests due to LLM latency + debouncing; UI shows English first then updates. 5 /api/translate requests captured during the FR switch (one per active useTranslated batch, including header/category/breadcrumb/product). Component split fix is verified working."
+}

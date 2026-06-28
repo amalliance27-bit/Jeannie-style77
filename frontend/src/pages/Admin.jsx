@@ -152,6 +152,7 @@ function Products() {
             <div className="flex-1"><div className="font-display">{p.title}</div><div className="overline text-muted-foreground">{p.designer} · ${p.price.toLocaleString()}</div></div>
             <button onClick={() => reshare(p.id)} title="Re-share to social" data-testid={`share-${p.id}`}><Share2 size={16} strokeWidth={1.3} /></button>
             <button onClick={() => setEditing(p)} data-testid={`edit-${p.id}`}><Edit3 size={16} strokeWidth={1.3} /></button>
+            <button onClick={async () => { try { toast.info('Reprocessing…'); await api.post(`/admin/products/${p.id}/reprocess`); toast.success('Reprocessed'); load(); } catch { toast.error('Failed'); } }} title="Reprocess images" data-testid={`reproc-${p.id}`}><RefreshCw size={14} strokeWidth={1.3} /></button>
             <button onClick={() => del(p.id)} className="text-destructive" data-testid={`del-${p.id}`}><Trash2 size={16} strokeWidth={1.3} /></button>
           </div>
         ))}

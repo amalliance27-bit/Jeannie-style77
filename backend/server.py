@@ -261,7 +261,7 @@ async def upload_file(file: UploadFile = File(...), enhance: bool = True):
     if not (is_image and enhance):
         fname = f"{uuid.uuid4().hex}.{raw_ext}"
         (UPLOAD_DIR / fname).write_bytes(content)
-        return {"url": f"/uploads/{fname}", "filename": fname, "enhanced": False}
+        return {"url": f"/api/uploads/{fname}", "filename": fname, "enhanced": False}
     # RealReal-style enhancement: bg removal + studio backdrop + 4:5 crop + sharpen + WebP
     try:
         from rembg import remove
@@ -302,12 +302,12 @@ async def upload_file(file: UploadFile = File(...), enhance: bool = True):
         l = (thumb.width - side) // 2; t = (thumb.height - side) // 2
         thumb = thumb.crop((l, t, l + side, t + side)).resize((600, 600), Image.LANCZOS)
         thumb.save(UPLOAD_DIR / thumb_name, "WEBP", quality=84, method=6)
-        return {"url": f"/uploads/{fname}", "thumb_url": f"/uploads/{thumb_name}", "filename": fname, "enhanced": True}
+        return {"url": f"/api/uploads/{fname}", "thumb_url": f"/api/uploads/{thumb_name}", "filename": fname, "enhanced": True}
     except Exception as e:
         logging.exception(f"image enhance failed, saving raw: {e}")
         fname = f"{uuid.uuid4().hex}.{raw_ext}"
         (UPLOAD_DIR / fname).write_bytes(content)
-        return {"url": f"/uploads/{fname}", "filename": fname, "enhanced": False, "error": str(e)}
+        return {"url": f"/api/uploads/{fname}", "filename": fname, "enhanced": False, "error": str(e)}
 
 
 @api.post("/admin/products/{pid}/reprocess")
@@ -341,7 +341,7 @@ async def admin_reprocess_images(pid: str, _=Depends(require_admin)):
             bg = bg.filter(ImageFilter.UnsharpMask(1.2, 110, 2))
             fn = f"{uuid.uuid4().hex}.webp"
             bg.save(UPLOAD_DIR / fn, "WEBP", quality=86, method=6)
-            new_urls.append(f"/uploads/{fn}")
+            new_urls.append(f"/api/uploads/{fn}")
         except Exception as e:
             logging.exception(f"reprocess failed for {src}: {e}")
             new_urls.append(src)
@@ -1004,7 +1004,7 @@ async def root():
 
 # --------------------------- Setup ---------------------------
 app.include_router(api)
-app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
+app.mount("/api/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

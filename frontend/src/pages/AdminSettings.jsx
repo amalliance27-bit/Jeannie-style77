@@ -138,6 +138,28 @@ export default function AdminSettings() {
             <StatusPill result={testResults.resend} />
           </div>
         </Card>
+
+        <Card title="Zelle" icon={Wallet} note="Shown to buyers who choose 'Bank / P2P Transfer' at checkout. Buyer sends money manually and includes the reference code.">
+          <F label="Zelle Handle (email or phone)" value={s.zelle_handle} onChange={(v) => upd('zelle_handle', v)} placeholder="payments@jjbstylish.com" testId="s-zelle-h" />
+          <F label="Display Label (optional)" value={s.zelle_label} onChange={(v) => upd('zelle_label', v)} placeholder="Zelle to payments@jjbstylish.com" testId="s-zelle-l" />
+        </Card>
+
+        <Card title="Venmo" icon={Wallet}>
+          <F label="Venmo Handle" value={s.venmo_handle} onChange={(v) => upd('venmo_handle', v)} placeholder="@jjbstylish" testId="s-venmo-h" />
+          <F label="Display Label (optional)" value={s.venmo_label} onChange={(v) => upd('venmo_label', v)} placeholder="Venmo @jjbstylish" testId="s-venmo-l" />
+        </Card>
+
+        <Card title="CashApp" icon={Wallet}>
+          <F label="CashApp Handle" value={s.cashapp_handle} onChange={(v) => upd('cashapp_handle', v)} placeholder="$jjbstylish" testId="s-cashapp-h" />
+          <F label="Display Label (optional)" value={s.cashapp_label} onChange={(v) => upd('cashapp_label', v)} placeholder="CashApp $jjbstylish" testId="s-cashapp-l" />
+        </Card>
+
+        <Card title="Bank Wire (optional)" icon={CreditCard} note="Freeform bank wire details shown to high-ticket buyers. Leave blank to disable.">
+          <div>
+            <Label className="overline">Wire Instructions</Label>
+            <Textarea value={s.bank_wire_details || ''} onChange={(e) => upd('bank_wire_details', e.target.value)} rows={4} className="mt-1 rounded-none" placeholder="Bank: … / Account: … / Routing: … / SWIFT: …" data-testid="s-wire" />
+          </div>
+        </Card>
       </div>
 
       <div className="mt-8 flex flex-col sm:flex-row gap-3 items-start sm:items-center">

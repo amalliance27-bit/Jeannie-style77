@@ -631,6 +631,15 @@ class SiteSettingsIn(BaseModel):
     paypal_mode: Optional[str] = None  # sandbox|live
     resend_api_key: Optional[str] = None
     from_email: Optional[str] = None
+    # P2P transfer handles (customer-facing manual payment)
+    zelle_handle: Optional[str] = None
+    zelle_label: Optional[str] = None
+    venmo_handle: Optional[str] = None
+    venmo_label: Optional[str] = None
+    cashapp_handle: Optional[str] = None
+    cashapp_label: Optional[str] = None
+    # Optional: crypto/wire additions
+    bank_wire_details: Optional[str] = None
 
 
 def _mask(v: Optional[str]) -> Optional[str]:
@@ -1090,11 +1099,25 @@ async def manual_order(data: ManualOrderIn, user=Depends(get_current_user)):
             "created_at": now_iso(),
         }
     )
+    instructions_defaults = {
+        "zelle": {"handle": "payments@jjbstylish.com", "label": "Zelle to payments@jjbstylish.com"},
+        "venmo": {"handle": "@jjbstylish", "label": "Venmo @jjbstylish"},
+        "cashapp": {"handle": "$jjbstylish", "label": "CashApp $jjbstylish"},
+    }
+    site = await _get_site_settings()
+    override = {
+        "zelle": {"handle": site.get("zelle_handle"), "label": site.get("zelle_label")},
+        "venmo": {"handle": site.get("venmo_handle"), "label": site.get("venmo_label")},
+        "cashapp": {"handle": site.get("cashapp_handle"), "label": site.get("cashapp_label")},
+    }
+    chosen = override.get(data.method) or {}
+    fallback = instructions_defaults.get(data.method, {})
     instructions = {
-        "zelle": {"handle": "payments@luxeconsign.com", "label": "Zelle to payments@luxeconsign.com"},
-        "venmo": {"handle": "@luxeconsign", "label": "Venmo @luxeconsign"},
-        "cashapp": {"handle": "$luxeconsign", "label": "CashApp $luxeconsign"},
-    }.get(data.method, {})
+        "handle": chosen.get("handle") or fallback.get("handle"),
+        "label": chosen.get("label") or (f"{data.method.title()} to {chosen.get('handle')}" if chosen.get("handle") else fallback.get("label")),
+    }
+    if site.get("bank_wire_details"):
+        instructions["bank_wire_details"] = site["bank_wire_details"]
     return {
         "order_id": order_id,
         "amount": order["total"],

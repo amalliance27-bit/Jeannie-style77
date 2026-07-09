@@ -21,15 +21,16 @@ function AdminShell({ children }) {
         </div>
         <button onClick={logout} className="overline link-underline" data-testid="admin-logout">Sign Out</button>
       </div>
-      <nav className="flex gap-8 border-b border-border mb-10">
+      <nav className="flex gap-6 md:gap-8 border-b border-border mb-10 overflow-x-auto -mx-6 px-6 md:mx-0 md:px-0">
         {[
           { to: '/admin', label: 'Dashboard', end: true },
           { to: '/admin/products', label: 'Products' },
           { to: '/admin/consignments', label: 'Consignments' },
           { to: '/admin/orders', label: 'Orders' },
           { to: '/admin/social', label: 'Social' },
+          { to: '/admin/settings', label: 'Settings' },
         ].map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `overline pb-3 ${isActive ? 'border-b-2 border-foreground' : 'text-muted-foreground'}`} data-testid={`admin-nav-${n.label}`}>{n.label}</NavLink>
+          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `overline pb-3 whitespace-nowrap ${isActive ? 'border-b-2 border-foreground' : 'text-muted-foreground'}`} data-testid={`admin-nav-${n.label}`}>{n.label}</NavLink>
         ))}
       </nav>
       {children}

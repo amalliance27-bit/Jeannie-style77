@@ -29,6 +29,17 @@ export default function Account() {
         <button onClick={logout} className="overline link-underline" data-testid="logout-btn">{t('account.signout')}</button>
       </div>
 
+      {user.role === 'admin' && (
+        <div className="mb-10 border border-accent bg-accent/5 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" data-testid="admin-cta">
+          <div>
+            <div className="overline text-accent">Administrator Access</div>
+            <div className="font-display text-xl mt-1">Open the Admin Console</div>
+            <p className="text-sm font-light text-muted-foreground mt-1">Manage products, consignments, orders, and social channel credentials.</p>
+          </div>
+          <Link to="/admin" className="bg-foreground text-background px-6 py-3 overline hover:opacity-80 transition whitespace-nowrap" data-testid="open-admin">Open Admin →</Link>
+        </div>
+      )}
+
       <Tabs defaultValue="orders">
         <TabsList className="bg-transparent justify-start gap-8 border-b border-border rounded-none w-full h-auto p-0">
           <TabsTrigger value="orders" className="rounded-none data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-foreground px-0 pb-3 overline" data-testid="tab-orders">{t('account.orders')}</TabsTrigger>

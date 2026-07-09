@@ -90,7 +90,7 @@ export default function Header() {
               <User size={18} strokeWidth={1.25} />
             </Link>
             {user?.role === 'admin' && (
-              <Link to="/admin" className="overline text-accent hidden md:inline-block" data-testid="admin-link">Admin</Link>
+              <Link to="/admin" className="overline text-accent px-2 py-1 border border-accent" data-testid="admin-link">Admin</Link>
             )}
             <Link to="/cart" className="p-2 relative" data-testid="cart-btn">
               <ShoppingBag size={18} strokeWidth={1.25} />

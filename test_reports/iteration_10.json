@@ -1,0 +1,32 @@
+{
+  "summary": "Re-verify of Klarna/Afterpay fix from iteration_9. All 4 review claims now PASS. METHODS array in /app/frontend/src/pages/Checkout.jsx lines 10-16 now contains all 5 entries (stripe, klarna, afterpay, paypal, manual). /checkout renders 5 pm-* buttons; selecting Klarna swaps the pay button to data-testid='pay-klarna' with text 'Checkout — Klarna'; selecting Afterpay swaps it to data-testid='pay-afterpay' with text 'Checkout — Afterpay'. Admin /admin/settings still renders the 'Klarna & Afterpay (BNPL)' card (data-testid=card-Klarna & Afterpay (BNPL)) with the full 4-step instructions + eligibility helper, positioned in DOM order immediately after the 'Bank Wire (optional)' card (they render side-by-side in a two-column grid at the same row).",
+  "tested_scope": ["frontend"],
+  "passed": [
+    "/checkout renders exactly 5 payment option buttons: pm-stripe, pm-klarna, pm-afterpay, pm-paypal, pm-manual (each count=1)",
+    "Clicking pm-klarna switches the pay button to data-testid='pay-klarna' with visible text 'Checkout — Klarna'",
+    "Clicking pm-afterpay switches the pay button to data-testid='pay-afterpay' with visible text 'Checkout — Afterpay'",
+    "/admin/settings shows the 'Klarna & Afterpay (BNPL)' card next to (grid-adjacent, after in DOM) the Bank Wire card — both count=1",
+    "BNPL card retains the 4-step ordered instructions and eligibility text ($35 Klarna / $1–$2000 Afterpay) as verified in iteration_9"
+  ],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Checkout.jsx line 157: pay-button label still hardcodes English 'Klarna'/'Afterpay' instead of using t('checkout.klarna')/t('checkout.afterpay'). Low priority i18n polish carried over from iter_9.",
+    "Direct URL navigation to /admin/settings still hard-redirects to /login on cold page load — pre-existing session-rehydration issue flagged in iter_7/8/9, still open. Workaround: SPA-navigate via header ADMIN → Settings tab (used again for this test).",
+    "Bank Wire and BNPL cards render side-by-side in the two-column grid, both at y=1956. DOM order is Bank Wire → BNPL, which satisfies the 'after Bank Wire' spec, but visually they appear at the same vertical position. If a strict below-relationship is desired, use a single column or reorder rows."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only)", "frontend": "4 of 4 review claims PASS (100%)"},
+  "test_credentials": "admin@luxe.com / admin123 · demo@luxe.com / password123 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None. Added 1 Capucines BB item to demo user's cart via /shop → product → Add to Bag to reach /checkout (same non-destructive path as iter_9).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Klarna/Afterpay UI feature is complete. If backend wiring is next: verify POST /api/checkout/stripe accepts payment_method='klarna'|'afterpay' and forwards to Stripe payment_method_types. Screenshots: /app/.screenshots/checkout_5methods.png, /app/.screenshots/checkout_afterpay_selected.png, /app/.screenshots/admin_settings_bnpl_verified.png.",
+  "rca of the issue": "N/A — previous iter_9 bug (missing METHODS entries) has been resolved. Verified via live DOM: pm-klarna and pm-afterpay selectors now exist and function as specified."
+}

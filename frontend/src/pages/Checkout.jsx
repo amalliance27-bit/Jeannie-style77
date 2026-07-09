@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/contexts/AppContext';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CreditCard, Wallet, Banknote, Check } from 'lucide-react';
+import { CreditCard, Wallet, Banknote, Check, CalendarClock } from 'lucide-react';
 import { toast } from 'sonner';
 import PayPalCheckout from '@/components/PayPalCheckout';
 
 const METHODS = [
   { id: 'stripe', icon: CreditCard, key: 'checkout.stripe', sub: 'Visa · Mastercard · Amex · Apple Pay · Google Pay' },
+  { id: 'klarna', icon: CalendarClock, key: 'checkout.klarna', sub: 'Klarna — Pay in 4 interest-free installments' },
+  { id: 'afterpay', icon: CalendarClock, key: 'checkout.afterpay', sub: 'Afterpay / Clearpay — Pay every 2 weeks, no interest' },
   { id: 'paypal', icon: Wallet, key: 'checkout.paypal', sub: 'Pay with PayPal balance, bank, or card' },
   { id: 'manual', icon: Banknote, key: 'checkout.manual', sub: 'Zelle · Venmo · CashApp — instructions sent after' },
 ];

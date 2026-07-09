@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { Trash2, Edit3, Plus, X, Share2, RefreshCw } from 'lucide-react';
 import AdminSocial from './AdminSocial';
+import AdminSettings from './AdminSettings';
 
 function AdminShell({ children }) {
   const { user, logout } = useApp();
@@ -228,6 +229,8 @@ export default function Admin() {
         <Route path="products" element={<Products />} />
         <Route path="consignments" element={<Consignments />} />
         <Route path="orders" element={<Orders />} />
+        <Route path="social" element={<AdminSocial />} />
+        <Route path="settings" element={<AdminSettings />} />
       </Routes>
     </AdminShell>
   );

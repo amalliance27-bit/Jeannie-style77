@@ -605,6 +605,120 @@ async def public_social_handles():
     return s.get("handles", {})
 
 
+# --------------------------- Site Settings (branding, payments, policies) ---------------------------
+async def _get_site_settings():
+    s = await db.settings.find_one({"_id": "site"}) or {}
+    s.pop("_id", None)
+    return s
+
+
+class SiteSettingsIn(BaseModel):
+    # branding
+    site_name: Optional[str] = None
+    logo_url: Optional[str] = None
+    accent_color: Optional[str] = None
+    footer_tagline: Optional[str] = None
+    # policies / contact
+    free_shipping_threshold: Optional[float] = None
+    return_window_days: Optional[int] = None
+    contact_email: Optional[str] = None
+    contact_phone: Optional[str] = None
+    contact_hours: Optional[str] = None
+    # payments (encrypted-at-rest by MongoDB; treated as write-only from client)
+    stripe_secret_key: Optional[str] = None
+    paypal_client_id: Optional[str] = None
+    paypal_client_secret: Optional[str] = None
+    paypal_mode: Optional[str] = None  # sandbox|live
+    resend_api_key: Optional[str] = None
+    from_email: Optional[str] = None
+
+
+def _mask(v: Optional[str]) -> Optional[str]:
+    if not v:
+        return v
+    return f"{'*' * max(0, len(v) - 4)}{v[-4:]}"
+
+
+@api.get("/admin/settings")
+async def admin_get_settings(_=Depends(require_admin)):
+    s = await _get_site_settings()
+    # mask secret fields so they don't leak back
+    for k in ("stripe_secret_key", "paypal_client_secret", "resend_api_key"):
+        if s.get(k):
+            s[k + "_set"] = True
+            s[k] = _mask(s.get(k))
+    return s
+
+
+@api.put("/admin/settings")
+async def admin_put_settings(data: SiteSettingsIn, _=Depends(require_admin)):
+    payload = {k: v for k, v in data.model_dump().items() if v is not None and v != ""}
+    # Ignore masked round-trips (frontend sends '****abcd' if user didn't change it)
+    for k in ("stripe_secret_key", "paypal_client_secret", "resend_api_key"):
+        if k in payload and str(payload[k]).startswith("****"):
+            payload.pop(k)
+    payload["updated_at"] = now_iso()
+    await db.settings.update_one({"_id": "site"}, {"$set": payload}, upsert=True)
+    # Live-apply payment/email keys to running process (so restart isn't required for user-pasted keys)
+    global PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_MODE, PAYPAL_BASE, RESEND_API_KEY, FROM_EMAIL, STRIPE_API_KEY
+    if payload.get("paypal_client_id") is not None:
+        PAYPAL_CLIENT_ID = payload["paypal_client_id"]
+    if payload.get("paypal_client_secret") is not None:
+        PAYPAL_CLIENT_SECRET = payload["paypal_client_secret"]
+    if payload.get("paypal_mode"):
+        PAYPAL_MODE = payload["paypal_mode"]
+        PAYPAL_BASE = "https://api-m.sandbox.paypal.com" if PAYPAL_MODE == "sandbox" else "https://api-m.paypal.com"
+    if payload.get("resend_api_key") is not None:
+        RESEND_API_KEY = payload["resend_api_key"]
+    if payload.get("from_email"):
+        FROM_EMAIL = payload["from_email"]
+    if payload.get("stripe_secret_key") is not None:
+        STRIPE_API_KEY = payload["stripe_secret_key"]
+    return {"ok": True}
+
+
+@api.get("/site/settings")
+async def public_site_settings():
+    s = await _get_site_settings()
+    # only expose public-safe fields
+    return {
+        "site_name": s.get("site_name") or "JJBSTYLISH",
+        "logo_url": s.get("logo_url"),
+        "accent_color": s.get("accent_color"),
+        "footer_tagline": s.get("footer_tagline"),
+        "free_shipping_threshold": s.get("free_shipping_threshold"),
+        "return_window_days": s.get("return_window_days"),
+        "contact_email": s.get("contact_email"),
+        "contact_phone": s.get("contact_phone"),
+        "contact_hours": s.get("contact_hours"),
+    }
+
+
+@api.post("/admin/settings/test/{provider}")
+async def admin_test_provider(provider: str, _=Depends(require_admin)):
+    if provider == "paypal":
+        try:
+            await _paypal_token()
+            return {"ok": True, "message": "PayPal credentials valid"}
+        except HTTPException as e:
+            return {"ok": False, "message": e.detail}
+        except Exception as e:
+            return {"ok": False, "message": str(e)}
+    if provider == "resend":
+        ok = await send_email(FROM_EMAIL, "JJBSTYLISH — Resend connection test", "<p>If you can read this, Resend is working.</p>")
+        return {"ok": ok, "message": "Test email dispatched to sender address" if ok else "Failed — check RESEND_API_KEY"}
+    if provider == "stripe":
+        # A soft check — creating a $1 session against real API costs nothing pre-payment.
+        try:
+            stripe = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="https://example.com/webhook")
+            req = CheckoutSessionRequest(amount=1.0, currency="usd", success_url="https://example.com/s", cancel_url="https://example.com/c", metadata={"test": "1"})
+            s = await stripe.create_checkout_session(req)
+            return {"ok": bool(s.session_id), "message": "Stripe key accepted"}
+        except Exception as e:
+            return {"ok": False, "message": str(e)[:200]}
+    raise HTTPException(400, "Unknown provider")
+
+
 @api.get("/admin/social/log")
 async def admin_social_log(_=Depends(require_admin)):
     return await db.social_posts.find({}, {"_id": 0}).sort([("created_at", -1)]).limit(50).to_list(50)

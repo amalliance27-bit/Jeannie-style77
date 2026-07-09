@@ -36,11 +36,17 @@ export default function AdminSocial() {
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    const { data } = await api.get('/admin/social/settings');
-    setS({ handles: {}, wa_recipients: [], ...data });
-    setWaText((data.wa_recipients || []).join('\n'));
-    setLoading(false);
-    api.get('/admin/social/log').then((r) => setLog(r.data || [])).catch(() => {});
+    try {
+      const { data } = await api.get('/admin/social/settings');
+      setS({ handles: {}, wa_recipients: [], ...data });
+      setWaText((data.wa_recipients || []).join('\n'));
+      const logRes = await api.get('/admin/social/log').catch(() => ({ data: [] }));
+      setLog(logRes.data || []);
+    } catch (e) {
+      toast.error('Could not load social settings');
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => { load(); }, []);  // eslint-disable-line
 

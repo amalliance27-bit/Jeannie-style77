@@ -1,0 +1,85 @@
+{
+  "summary": "Iteration_7 review of AdminSettings + Social-not-blank + mobile-scroll fixes. Backend endpoints (GET/PUT /api/admin/settings, GET /api/site/settings, POST /api/admin/settings/test/{provider}) all work: 11/11 pytest passing including masked-secret round-trip, public endpoint leak-check, and stripe/paypal/resend test-connection. Frontend was BROKEN by orphan syntax (lines 238-243 of Admin.jsx) causing webpack compile error 'Missing semicolon' — fixed by testing agent so app compiles. After fix: /admin, /admin/social, /admin/settings pages all render with correct testids and content; Stripe test-connection returns 'connected' in the UI; Save All Settings persists and toasts success. HOWEVER two of the review's UI claims are NOT applied in code: (1) Admin nav still has only 5 tabs — 'Settings' tab is missing from the nav array in Admin.jsx (users cannot reach /admin/settings via UI, only via direct URL). (2) Admin nav is still `flex gap-8`, NOT `overflow-x-auto` — at 375px viewport the nav's scrollWidth is 511 vs clientWidth 327 with overflow-x: visible, so tabs are clipped and unscrollable on mobile. Global body/html overflow-x:hidden IS applied and Home/Shop/Cart/Admin body scrollWidth == clientWidth == 375 (no horizontal body scroll — that piece of the fix works).",
+  "tested_scope": ["backend", "frontend", "integration"],
+  "passed": [
+    "Admin login admin@luxe.com/admin123 -> 200 + JWT (token stored in localStorage as luxe_token)",
+    "GET /api/admin/settings returns dict; secrets are masked when present (11 pytest cases pass)",
+    "PUT /api/admin/settings persists site_name, contact_email, free_shipping_threshold, paypal_client_id, paypal_mode",
+    "PUT /api/admin/settings ignores masked-secret round-trip: sending '****1234' does NOT overwrite stored secret (last-4 preserved)",
+    "GET /api/site/settings (unauthenticated) returns site_name + public fields; does NOT expose stripe_secret_key, paypal_client_secret, paypal_client_id, resend_api_key",
+    "POST /api/admin/settings/test/stripe returns {ok:true, message:'Stripe key accepted'} (seed sk_test_emergent works)",
+    "POST /api/admin/settings/test/paypal returns 200 with ok/message structure (no 500)",
+    "POST /api/admin/settings/test/{unknown} returns 400",
+    "POST /api/admin/settings/test/* without admin auth -> 401",
+    "GET /api/admin/social/settings + /api/admin/social/log both return 200 with valid shape",
+    "Frontend body-level horizontal scroll fix works: at 375px on Home, Shop, Cart, Admin — document.scrollWidth == clientWidth == 375 (no horizontal body scroll)",
+    "/admin/social renders (not blank): admin-social=1, save-social button present, 6 Section cards (Public Handles, Facebook, Instagram, WhatsApp, TikTok, Master Switch) — the reported blank-tab regression is FIXED",
+    "/admin/settings (when reached via SPA nav) renders admin-settings=1, save-settings button, 5 cards (Branding, Contact & Policies, Stripe, PayPal, Resend), test-stripe/test-paypal/test-resend all present",
+    "UI: Test-connection button for Stripe shows 'connected' pill after click",
+    "UI: 'Save All Settings' triggers toast 'Settings saved — payment keys are live now'"
+  ],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Admin.jsx (AdminShell nav)",
+        "issue": "Settings tab is MISSING from the nav array. Review claims 6 tabs including Settings but only 5 tabs are rendered: Dashboard, Products, Consignments, Orders, Social. AdminSettings route works at /admin/settings but is UNREACHABLE via UI — no link exists in the header/nav.",
+        "selector": "[data-testid=\"admin-shell\"] nav a",
+        "priority": "CRITICAL"
+      },
+      {
+        "component": "Admin.jsx (AdminShell nav)",
+        "issue": "Nav still uses `flex gap-8` — NOT `overflow-x-auto` as the review claims. At 375px the nav has scrollWidth=511 vs clientWidth=327 and computed overflow-x:'visible'. Rightmost tabs (e.g. Social, and Settings when added) are visually clipped and users cannot scroll horizontally within the nav on mobile. Screenshot admin_nav_mobile.png shows Dashboard cut off on the left.",
+        "selector": "nav.flex.gap-8.border-b",
+        "priority": "HIGH"
+      },
+      {
+        "component": "Admin.jsx",
+        "issue": "COMPILE BLOCKER (fixed by testing agent): Lines 238-243 contained orphan JSX fragments after the Admin() function's closing brace: `e path=\"orders\" element={<Orders />} /> </Routes> </AdminShell> ); }`. Webpack failed with 'Parsing error: Missing semicolon (238:1)' and the entire frontend would not build. Testing agent deleted the orphan lines so the app compiles. Root cause: partial/duplicated block leftover from a prior edit. Recommend main agent review Admin.jsx tail for any missed structural changes.",
+        "selector": "N/A (source file)",
+        "priority": "CRITICAL"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Direct-URL navigation to /admin, /admin/social, /admin/settings after page reload",
+        "issue": "Full-page load of an admin route while a valid luxe_token exists in localStorage still redirects to /login before AppContext re-hydrates the user object. Playwright had to use in-app router pushState to reach /admin/settings; page.goto('/admin/settings') consistently redirected to /login. This isn't part of this review's scope but blocks bookmarking + hard-refresh of admin pages.",
+        "affected_selectors": ["[data-testid=\"admin-shell\"]"]
+      }
+    ],
+    "design_issues": [
+      {
+        "screen": "/admin on mobile 375x812",
+        "issues": [
+          "Nav tabs overflow horizontally with no visible scroll indicator; user sees Dashboard label clipped on left. Consequence of `flex gap-8` without overflow-x-auto and without scroll-snap."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_settings_and_admin.py",
+    "/app/test_reports/pytest/iter7_settings.xml"
+  ],
+  "action_items": [
+    "Add `{ to: '/admin/settings', label: 'Settings' }` to the nav array in /app/frontend/src/pages/Admin.jsx (~line 30) so the 6th tab is reachable via UI.",
+    "Change nav className from `flex gap-8 border-b border-border mb-10` to `flex gap-8 overflow-x-auto border-b border-border mb-10 whitespace-nowrap -mx-6 px-6 md:mx-0 md:px-0` (or similar) so tabs are horizontally scrollable on mobile as the fix summary claimed.",
+    "Investigate why direct URL to /admin/* redirects to /login even with a valid luxe_token in localStorage (looks like the user object isn't rehydrated synchronously in AppContext; add a loading gate before <Navigate to=/login> or persist user JSON alongside token).",
+    "(Already done by testing agent) Verify no more orphan JSX at bottom of Admin.jsx after your next edit — the file previously had 6 lines of duplicate/broken code after the exported default function."
+  ],
+  "critical_code_review_comments": [
+    "Admin.jsx had a syntax-breaking tail — implies main-agent edit was applied to only part of the file. Recommend running lint after every edit that spans a component boundary.",
+    "AppContext apparently keeps user in in-memory state only; localStorage stores luxe_token but not the user object. Any hard refresh on an admin route flashes user==null → <Navigate to='/login'>. This should be resolved by either storing user JSON in localStorage, OR by AdminShell showing a loader while user is being fetched from /api/auth/me.",
+    "AdminSettings.jsx: on save it deletes fields starting with '****' — but if a user's real key happens to start with 4 asterisks (very unlikely, but possible), it would be silently dropped. Consider using a boolean `_dirty` flag instead of prefix matching.",
+    "Backend admin_test_provider PayPal branch returns 200+{ok:false} even when creds are unset — the review expected specific message 'PayPal not configured'. Current implementation surfaces the raw PayPal HTTP error message; fine for debugging but doesn't match the fix spec exactly."
+  ],
+  "updated_files": [
+    "/app/frontend/src/pages/Admin.jsx (removed 6 lines of orphan JSX at end that were blocking compile)",
+    "/app/backend/tests/test_settings_and_admin.py (new pytest suite, 11 cases)"
+  ],
+  "success_rate": {"backend": "100% (11/11 pytest passing)", "frontend": "60% (Social fix works, Settings page renders + saves + test-connection works, but Settings not reachable via nav UI and mobile nav still overflows)"},
+  "seed_data_creation": "PUT /api/admin/settings during tests set site_name='JJBSTYLISH-TEST' (then 'JJBSTYLISH-UI-TEST' from UI test), contact_email='TEST_concierge@example.com', free_shipping_threshold=750, paypal_client_id='TEST_pp_client_id_xyz', paypal_client_secret='REAL_SECRET_1234' (masked). Main agent may want to reset these to production defaults.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend settings API is solid. Focus next iteration on: (a) confirming Admin.jsx nav now includes a 6th Settings link with data-testid='admin-nav-Settings'; (b) confirming nav className has overflow-x-auto and tab list is horizontally scrollable at 375px (verify computed style.overflowX == 'auto'); (c) hard-refresh on /admin/settings should render the settings page not redirect to /login. Test creds admin@luxe.com/admin123. Login flow via [data-testid='login-email'], [data-testid='login-password'], [data-testid='login-submit']. Token stored under localStorage key 'luxe_token'. After login, admin can be reached via 'Admin' link in the header. If direct URL still redirects, use in-app SPA nav (click a NavLink or use window.history.pushState + PopStateEvent).",
+  "rca of the issue": "Frontend compile-blocker RCA: The main agent applied structural edits to Admin.jsx (adding AdminSettings import + Route) but left behind 6 lines of the previous return-block after the new `}`. Node/babel parser fails at 'e path=\"orders\"…' since it's not valid JS. Reproduction: view lines 237-243 of the file (pre-fix) or run `yarn build`. Mitigation: after modifying a JSX file's structural boundaries, run ESLint/tsc; testing agent already deleted the orphan lines so the app compiles again. Mobile-nav RCA: The main agent's message asserted `nav is now overflow-x-auto with 6 tabs including Settings` but the actual code in Admin.jsx still has `<nav className='flex gap-8 border-b border-border mb-10'>` and only 5 nav objects — the change was described in the PR summary but not present in the file. Global body overflow-x:hidden IS applied in index.css line 34, so pages don't scroll horizontally, but the *nav itself* clips its own items."
+}

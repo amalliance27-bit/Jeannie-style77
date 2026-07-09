@@ -1,0 +1,149 @@
+import React, { useEffect, useState } from 'react';
+import { useApp } from '@/contexts/AppContext';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { toast } from 'sonner';
+import { CreditCard, Palette, Truck, Mail, Wallet, CheckCircle2, XCircle } from 'lucide-react';
+
+function Card({ title, icon: Icon, children, note }) {
+  return (
+    <div className="border border-border p-5 md:p-6" data-testid={`card-${title}`}>
+      <div className="flex items-center gap-3 mb-1">
+        {Icon && <Icon size={18} strokeWidth={1.3} />}
+        <h3 className="font-display text-lg md:text-xl">{title}</h3>
+      </div>
+      {note && <p className="text-xs font-light text-muted-foreground mb-4">{note}</p>}
+      <div className="space-y-3 mt-4">{children}</div>
+    </div>
+  );
+}
+
+function F({ label, value, onChange, placeholder, type = 'text', testId }) {
+  return (
+    <div>
+      <Label className="overline">{label}</Label>
+      <Input type={type} value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="mt-1 rounded-none border-0 border-b border-foreground focus-visible:ring-0" data-testid={testId} />
+    </div>
+  );
+}
+
+export default function AdminSettings() {
+  const { api } = useApp();
+  const [s, setS] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [testResults, setTestResults] = useState({});
+
+  const load = async () => {
+    try { const { data } = await api.get('/admin/settings'); setS(data || {}); }
+    catch { toast.error('Could not load settings'); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []);  // eslint-disable-line
+
+  const upd = (k, v) => setS((x) => ({ ...x, [k]: v }));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      // Strip masked fields — user must retype to change
+      const payload = { ...s };
+      ['stripe_secret_key', 'paypal_client_secret', 'resend_api_key'].forEach((k) => {
+        if (typeof payload[k] === 'string' && payload[k].startsWith('****')) delete payload[k];
+      });
+      delete payload.stripe_secret_key_set; delete payload.paypal_client_secret_set; delete payload.resend_api_key_set;
+      delete payload.updated_at;
+      await api.put('/admin/settings', payload);
+      toast.success('Settings saved — payment keys are live now');
+      load();
+    } catch (e) { toast.error(e.response?.data?.detail || 'Save failed'); }
+    finally { setSaving(false); }
+  };
+
+  const test = async (provider) => {
+    setTestResults((r) => ({ ...r, [provider]: { loading: true } }));
+    try {
+      const { data } = await api.post(`/admin/settings/test/${provider}`);
+      setTestResults((r) => ({ ...r, [provider]: data }));
+      if (data.ok) toast.success(`${provider}: ${data.message}`); else toast.error(`${provider}: ${data.message}`);
+    } catch (e) {
+      setTestResults((r) => ({ ...r, [provider]: { ok: false, message: 'Request failed' } }));
+    }
+  };
+
+  if (loading) return <div className="font-light text-muted-foreground" data-testid="settings-loading">Loading settings…</div>;
+
+  const StatusPill = ({ result }) => {
+    if (!result) return null;
+    if (result.loading) return <span className="overline text-muted-foreground">testing…</span>;
+    return result.ok
+      ? <span className="inline-flex items-center gap-1 overline text-accent"><CheckCircle2 size={14} strokeWidth={1.4} /> connected</span>
+      : <span className="inline-flex items-center gap-1 overline text-destructive"><XCircle size={14} strokeWidth={1.4} /> {result.message?.slice(0, 40)}</span>;
+  };
+
+  return (
+    <div data-testid="admin-settings">
+      <h2 className="font-display text-2xl mb-2">Site Settings</h2>
+      <p className="text-sm font-light text-muted-foreground mb-8">All settings save to the database and apply live — no server restart needed. Payment secrets are stored masked; retype to change.</p>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">
+        <Card title="Branding" icon={Palette}>
+          <F label="Site Name" value={s.site_name} onChange={(v) => upd('site_name', v)} placeholder="JJBSTYLISH" testId="s-name" />
+          <F label="Logo URL (optional)" value={s.logo_url} onChange={(v) => upd('logo_url', v)} placeholder="https://…" testId="s-logo" />
+          <F label="Accent Color (hex)" value={s.accent_color} onChange={(v) => upd('accent_color', v)} placeholder="#8C7355" testId="s-accent" />
+          <div>
+            <Label className="overline">Footer Tagline</Label>
+            <Textarea value={s.footer_tagline || ''} onChange={(e) => upd('footer_tagline', e.target.value)} rows={2} className="mt-1 rounded-none" data-testid="s-tagline" />
+          </div>
+        </Card>
+
+        <Card title="Contact & Policies" icon={Truck}>
+          <F label="Contact Email" value={s.contact_email} onChange={(v) => upd('contact_email', v)} placeholder="concierge@jjbstylish.com" testId="s-cemail" />
+          <F label="Contact Phone" value={s.contact_phone} onChange={(v) => upd('contact_phone', v)} placeholder="+1 (888) 555-JJBS" testId="s-cphone" />
+          <F label="Support Hours" value={s.contact_hours} onChange={(v) => upd('contact_hours', v)} placeholder="Mon–Sun · 9am–10pm ET" testId="s-chours" />
+          <F label="Free Shipping Threshold (USD)" type="number" value={s.free_shipping_threshold} onChange={(v) => upd('free_shipping_threshold', parseFloat(v) || 0)} placeholder="500" testId="s-freeship" />
+          <F label="Return Window (days)" type="number" value={s.return_window_days} onChange={(v) => upd('return_window_days', parseInt(v, 10) || 0)} placeholder="14" testId="s-return" />
+        </Card>
+
+        <Card title="Stripe Payments" icon={CreditCard} note="Live-applied when saved. Paste your Stripe secret key (sk_live_… or sk_test_…).">
+          <F label={s.stripe_secret_key_set ? "Stripe Secret Key (retype to change)" : "Stripe Secret Key"} value={s.stripe_secret_key} onChange={(v) => upd('stripe_secret_key', v)} placeholder="sk_test_…" type="password" testId="s-stripe" />
+          <div className="flex items-center justify-between pt-2">
+            <button onClick={() => test('stripe')} className="overline link-underline" data-testid="test-stripe">Test connection</button>
+            <StatusPill result={testResults.stripe} />
+          </div>
+        </Card>
+
+        <Card title="PayPal Payments" icon={Wallet} note="Sandbox for testing, Live for production. Get creds at developer.paypal.com.">
+          <div>
+            <Label className="overline">Mode</Label>
+            <select value={s.paypal_mode || 'sandbox'} onChange={(e) => upd('paypal_mode', e.target.value)} className="mt-1 w-full border-0 border-b border-foreground bg-transparent py-2 font-light" data-testid="s-pp-mode">
+              <option value="sandbox">Sandbox (testing)</option>
+              <option value="live">Live (production)</option>
+            </select>
+          </div>
+          <F label="Client ID" value={s.paypal_client_id} onChange={(v) => upd('paypal_client_id', v)} placeholder="AeA…" testId="s-pp-id" />
+          <F label={s.paypal_client_secret_set ? "Client Secret (retype to change)" : "Client Secret"} value={s.paypal_client_secret} onChange={(v) => upd('paypal_client_secret', v)} placeholder="EG…" type="password" testId="s-pp-secret" />
+          <div className="flex items-center justify-between pt-2">
+            <button onClick={() => test('paypal')} className="overline link-underline" data-testid="test-paypal">Test connection</button>
+            <StatusPill result={testResults.paypal} />
+          </div>
+        </Card>
+
+        <Card title="Resend (Emails)" icon={Mail} note="Sends order + consignment confirmations. Get a free API key at resend.com.">
+          <F label={s.resend_api_key_set ? "Resend API Key (retype to change)" : "Resend API Key"} value={s.resend_api_key} onChange={(v) => upd('resend_api_key', v)} placeholder="re_…" type="password" testId="s-resend" />
+          <F label="Sender Email (must be a verified domain in Resend)" value={s.from_email} onChange={(v) => upd('from_email', v)} placeholder="concierge@jjbstylish.com" testId="s-from" />
+          <div className="flex items-center justify-between pt-2">
+            <button onClick={() => test('resend')} className="overline link-underline" data-testid="test-resend">Send test email</button>
+            <StatusPill result={testResults.resend} />
+          </div>
+        </Card>
+      </div>
+
+      <div className="mt-8 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+        <button disabled={saving} onClick={save} className="w-full sm:w-auto bg-foreground text-background px-8 py-3 overline disabled:opacity-50" data-testid="save-settings">{saving ? 'Saving…' : 'Save All Settings'}</button>
+        <span className="text-xs font-light text-muted-foreground">Secrets are stored masked. Blanks are ignored — retype to update.</span>
+      </div>
+    </div>
+  );
+}

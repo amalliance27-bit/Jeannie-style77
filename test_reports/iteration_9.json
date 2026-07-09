@@ -1,0 +1,52 @@
+{
+  "summary": "Frontend-only verification of Klarna & Afterpay BNPL feature. AdminSettings BNPL card LANDED correctly — full 4-step instructions, valid link to https://dashboard.stripe.com/settings/payment_methods, positioned after Bank Wire card. HOWEVER the /checkout page changes did NOT fully land: the METHODS array in /app/frontend/src/pages/Checkout.jsx still has ONLY 3 items (stripe, paypal, manual) — the klarna and afterpay entries are missing. Live DOM confirms only 3 pm-* buttons render (pm-stripe, pm-paypal, pm-manual). pm-klarna and pm-afterpay do NOT exist. Users cannot select Klarna or Afterpay, so pay-klarna / pay-afterpay buttons are unreachable. The pay-button conditional on line 154 already accepts 'klarna'/'afterpay' and startStripe already forwards payment_method — the ONLY missing piece is the two entries in the METHODS array (lines 10-14). Translations for checkout.klarna / checkout.afterpay were added correctly for EN. Regression: existing Stripe/PayPal/Manual checkout selectors and pay-stripe button still work.",
+  "tested_scope": ["frontend"],
+  "passed": [
+    "AdminSettings BNPL card renders with data-testid='card-Klarna & Afterpay (BNPL)' after Bank Wire",
+    "BNPL card contains 4 ordered <li> instructions matching review spec",
+    "BNPL card link href = https://dashboard.stripe.com/settings/payment_methods (target=_blank, rel=noopener)",
+    "Eligibility helper text (min $35 Klarna, $1–$2000 Afterpay) present",
+    "Existing pm-stripe, pm-paypal, pm-manual selectors render on /checkout",
+    "pay-stripe button labelled 'CHECKOUT — CREDIT / DEBIT CARD' visible & clickable (regression OK)",
+    "translations.js EN entries for checkout.klarna ('Klarna — Pay in 4') and checkout.afterpay ('Afterpay — Pay in 4') present"
+  ],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Checkout.jsx METHODS array (lines 10-14)",
+        "issue": "Review claim #1 FAILS: METHODS still has only 3 items. Missing klarna and afterpay entries. `grep -n \"id: 'klarna'\\|id: 'afterpay'\\|pm-klarna\\|pm-afterpay\" /app/frontend/src/pages/Checkout.jsx` returns 0 matches. Live DOM at /checkout shows only 3 pm-* buttons (pm-stripe, pm-paypal, pm-manual). Users have NO way to select klarna/afterpay from UI.",
+        "selector": "[data-testid='pm-klarna'], [data-testid='pm-afterpay']",
+        "priority": "CRITICAL"
+      },
+      {
+        "component": "Checkout.jsx pay button (line 155)",
+        "issue": "Review claims #2 and #3 UNTESTABLE: because pm-klarna / pm-afterpay selectors do not render, setMethod('klarna'|'afterpay') can never be called from UI. pay-klarna / pay-afterpay data-testids are therefore unreachable. Underlying code IS ready — the conditional `(method === 'stripe' || method === 'klarna' || method === 'afterpay')` and the dynamic label ternary would work if METHODS included klarna/afterpay.",
+        "selector": "[data-testid='pay-klarna'], [data-testid='pay-afterpay']",
+        "priority": "CRITICAL"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "URGENT: Add 2 entries to METHODS array in /app/frontend/src/pages/Checkout.jsx (between stripe and paypal, or wherever). Recommend importing CalendarClock or similar icons. Example diff:\n  const METHODS = [\n    { id: 'stripe', icon: CreditCard, key: 'checkout.stripe', sub: 'Visa · Mastercard · Amex · Apple Pay · Google Pay' },\n    { id: 'klarna', icon: CalendarClock, key: 'checkout.klarna', sub: '4 interest-free installments · min $35' },\n    { id: 'afterpay', icon: CalendarClock, key: 'checkout.afterpay', sub: 'Pay in 4 · $1–$2000' },\n    { id: 'paypal', icon: Wallet, key: 'checkout.paypal', sub: 'Pay with PayPal balance, bank, or card' },\n    { id: 'manual', icon: Banknote, key: 'checkout.manual', sub: 'Zelle · Venmo · CashApp — instructions sent after' },\n  ];\n  (Also add CalendarClock to the lucide-react import on line 6.)",
+    "After the edit, verify with: `grep -c \"id: 'klarna'\\|id: 'afterpay'\" /app/frontend/src/pages/Checkout.jsx` should return 2.",
+    "Same pattern as iter_7→iter_8 Admin.jsx bug: main agent claimed METHODS 'now has 5 items' but on-disk file was never updated. Recommend the main agent grep for the new IDs immediately after every search_replace to confirm the edit persisted BEFORE invoking testing agent.",
+    "(Nice-to-have, low priority) checkout.klarna and checkout.afterpay translations only exist for EN. Other 7 locales (fr, es, ht, ru, zh, it, hy) will fall back to the raw key string. Consider adding translations or a graceful fallback."
+  ],
+  "critical_code_review_comments": [
+    "Checkout.jsx line 155 constructs the pay-button label as `${t('cta.checkout')} — ${method === 'klarna' ? 'Klarna' : method === 'afterpay' ? 'Afterpay' : t('checkout.stripe')}` — the Klarna/Afterpay labels are hardcoded English rather than using t('checkout.klarna')/t('checkout.afterpay'). Once entries are added, prefer i18n keys.",
+    "Direct URL navigation to /admin/settings still hard-redirects to /login on cold page load (AppContext user not rehydrated from localStorage). Pre-existing issue flagged in iter_7 and iter_8 — still open. Testing had to SPA-navigate via header ADMIN link → Settings tab.",
+    "startStripe forwards `payment_method: method` to /api/checkout/stripe. Verify backend accepts and passes to Stripe payment_method_types (out-of-scope for this frontend-only review, but worth confirming when Klarna/Afterpay are wired in)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only review)", "frontend": "2 of 5 review claims PASS (40%)"},
+  "test_credentials": "admin@luxe.com / admin123 · demo@luxe.com / password123 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None. Added 1 Capucines BB item to demo user's cart via /shop → product → Add to Bag flow to reach /checkout. Non-destructive; can be cleared.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "After main agent adds klarna+afterpay entries to METHODS in Checkout.jsx: (1) grep -c \"id: 'klarna'\" and \"id: 'afterpay'\" should each return 1. (2) On /checkout with a non-empty cart (login as demo@luxe.com/password123, add any product to bag), 5 pm-* data-testids should render. (3) Clicking pm-klarna should switch the pay button testid to pay-klarna with text 'CHECKOUT — Klarna'. (4) Same for pm-afterpay → pay-afterpay 'CHECKOUT — Afterpay'. (5) Clicking pay-klarna should POST /api/checkout/stripe with payment_method='klarna' in the body — verify via network tab. Screenshots saved: /app/.screenshots/checkout_iter9.png (only 3 methods shown), /app/.screenshots/admin_settings_bnpl_iter9b.png (BNPL card OK).",
+  "rca of the issue": "Same failure mode as iter_7→iter_8 for Admin.jsx: the main agent asserted a code change to Checkout.jsx METHODS array in the review request ('METHODS array now has 5 items'), but the on-disk file lines 10-14 show only 3 items. The pay-button conditional (line 154) and the label ternary (line 155) already reference 'klarna' and 'afterpay' strings, and translations.js has both new i18n keys, and AdminSettings.jsx has the BNPL card — so 3 of the 4 file-edits in this feature landed. Only the METHODS array edit did not. Likely cause: the search_replace old_str for METHODS did not match uniquely and the edit silently no-op'd, OR the agent viewed a stale diff. Mitigation: main agent must add exactly 2 entries { id: 'klarna', … } and { id: 'afterpay', … } to the METHODS array and also add CalendarClock (or equivalent) to the lucide-react import, then re-invoke testing agent."
+}

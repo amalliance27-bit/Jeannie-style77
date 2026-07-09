@@ -35,7 +35,7 @@ export default function Checkout() {
       const { data } = await api.post('/checkout/stripe', {
         items: cart.map((i) => ({ product_id: i.id, quantity: i.quantity })),
         origin_url: window.location.origin,
-        payment_method: 'stripe',
+        payment_method: method,  // stripe | klarna | afterpay — all route through Stripe Checkout
       });
       window.location.href = data.url;
     } catch (e) {
@@ -151,8 +151,8 @@ export default function Checkout() {
             <div className="text-xs text-muted-foreground font-light mt-1">{t('cart.shipping')}</div>
             <div className="flex justify-between font-display text-xl mt-6"><span>{t('cart.total')}</span><span>${subtotal.toLocaleString()}</span></div>
 
-            {method === 'stripe' && (
-              <button disabled={loading} onClick={startStripe} className="mt-8 w-full bg-foreground text-background px-8 py-4 overline disabled:opacity-50" data-testid="pay-stripe">{loading ? t('checkout.processing') : `${t('cta.checkout')} — ${t('checkout.stripe')}`}</button>
+            {(method === 'stripe' || method === 'klarna' || method === 'afterpay') && (
+              <button disabled={loading} onClick={startStripe} className="mt-8 w-full bg-foreground text-background px-8 py-4 overline disabled:opacity-50" data-testid={`pay-${method}`}>{loading ? t('checkout.processing') : `${t('cta.checkout')} — ${method === 'klarna' ? 'Klarna' : method === 'afterpay' ? 'Afterpay' : t('checkout.stripe')}`}</button>
             )}
             {method === 'paypal' && (
               <PayPalCheckout items={cart} amount={subtotal} onSuccess={onPayPalSuccess} />

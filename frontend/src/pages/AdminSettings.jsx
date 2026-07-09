@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { CreditCard, Palette, Truck, Mail, Wallet, CheckCircle2, XCircle } from 'lucide-react';
+import { CreditCard, Palette, Truck, Mail, Wallet, CheckCircle2, XCircle, CalendarClock } from 'lucide-react';
 
 function Card({ title, icon: Icon, children, note }) {
   return (
@@ -159,6 +159,16 @@ export default function AdminSettings() {
             <Label className="overline">Wire Instructions</Label>
             <Textarea value={s.bank_wire_details || ''} onChange={(e) => upd('bank_wire_details', e.target.value)} rows={4} className="mt-1 rounded-none" placeholder="Bank: … / Account: … / Routing: … / SWIFT: …" data-testid="s-wire" />
           </div>
+        </Card>
+
+        <Card title="Klarna & Afterpay (BNPL)" icon={CalendarClock} note="Buy Now Pay Later methods are handled by Stripe. Once enabled in your Stripe Dashboard they appear automatically at checkout — no extra keys needed.">
+          <ol className="text-sm font-light space-y-2 list-decimal ml-5">
+            <li>Sign in to your <a href="https://dashboard.stripe.com/settings/payment_methods" target="_blank" rel="noopener noreferrer" className="link-underline text-accent">Stripe Dashboard → Payment Methods</a>.</li>
+            <li>Toggle on <strong>Klarna</strong> and <strong>Afterpay / Clearpay</strong>.</li>
+            <li>Approve Stripe's short activation flow (business info, average order value, country).</li>
+            <li>Done — the checkout page now shows Klarna and Afterpay as separate options for eligible orders.</li>
+          </ol>
+          <p className="text-xs font-light text-muted-foreground pt-2">Eligibility rules (min $35 for Klarna, $1–$2000 for Afterpay in the US) are enforced by Stripe automatically. Buyers see live installment previews.</p>
         </Card>
       </div>
 

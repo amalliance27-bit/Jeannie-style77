@@ -77,7 +77,7 @@ function ProductForm({ initial, onSave, onCancel }) {
     upd('_pending_file', fd);
     setGenLoading(true); setPreview({ studio: null, tryons: [], selected: new Set() });
     try {
-      const fd2 = new FormData(); fd2.append('file', file); fd2.append('variants', '4');
+      const fd2 = new FormData(); fd2.append('file', file); fd2.append('variants', '4'); fd2.append('category', f.category || '');
       const { data } = await api.post('/admin/images/tryons', fd2, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
       const all = [];
       if (data.studio) all.push(data.studio);

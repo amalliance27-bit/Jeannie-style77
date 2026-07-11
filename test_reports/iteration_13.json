@@ -1,0 +1,37 @@
+{
+  "summary": "Backend-only regression on /api/admin/images/tryons after adding `category` multipart form field + category-aware prompts (7 branches in _tryon_prompts). All 3 acceptance tests PASS (Handbags, Jewelry, no-category fallback). Prior regression suite (test_tryons.py) also still 3/3 PASS. Total 6/6 green.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_tryons_category.py",
+    "/app/backend/tests/test_tryons.py",
+    "/app/test_reports/pytest/iter13_tryons_category.xml",
+    "/app/test_reports/pytest/iter13_tryons_regression.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py:342 caps variants via `max(1, min(variants, 4))` — good clamp. Fallback for unknown category branches to apparel framing, which is a sensible default.",
+    "server.py:347 signature `category: str = ''` correctly picks up multipart form field (FastAPI auto-parses non-File form fields for multipart requests). Verified end-to-end with `data={'category': ...}` from requests.",
+    "Category matching in _tryon_prompts is case-insensitive via `.lower()` and covers common synonyms (bag/handbag, watch/watches, shoe/sneakers/heels/boots, jewelry sub-types). Good coverage.",
+    "Non-blocking: server.py is still ~1283 lines — consider modularizing (auth/products/admin/tryons) in a future refactor. Not a functional issue.",
+    "Non-blocking: tryon variant failures are swallowed with logging.exception and the endpoint always returns 200 even if 0 tryons produced. Acceptable given studio (rembg) always succeeds, but frontend should handle `tryons: []` gracefully (already does per iter12 verification)."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "100% (6/6 pytest pass: 3 new category tests + 3 prior regression, total ~72s)",
+    "frontend": "N/A (skipped per review_request)"
+  },
+  "test_credentials": "admin@luxe.com / admin123 (verified)",
+  "seed_data_creation": "None — used in-memory PIL-generated JPEG",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The `category` param on /api/admin/images/tryons is fully validated. New tests live in /app/backend/tests/test_tryons_category.py (Handbags, Jewelry, fallback). Each request uses variants=1 to keep total wall time bounded (~12s per category). Studio variant is always produced by the deterministic rembg pipeline; Nano Banana tryons succeeded 1/1 in all three runs during this iteration. Frontend was intentionally not tested this iteration (already validated in iter_12).",
+  "rca of the issue": "N/A — no issue. Feature works as designed; category form field flows from Admin.jsx handleFile -> backend admin_generate_tryons(category:str='') -> _tryon_prompts(category, variants) which branches into 7 category-specific framings (handbags/jewelry/watches/shoes/accessories/apparel-fallback)."
+}

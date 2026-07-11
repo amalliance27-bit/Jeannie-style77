@@ -311,16 +311,40 @@ async def upload_file(file: UploadFile = File(...), enhance: bool = True):
 
 
 # --------------------------- Virtual Try-On (Nano Banana) ---------------------------
-TRYON_PROMPTS = [
-    "Show this exact garment worn by a Black woman fashion model, full-body, professional studio photography, clean off-white backdrop, editorial lighting, 4:5 vertical crop, photorealistic, high fashion",
-    "Show this exact garment worn by a South Asian woman fashion model, full-body, professional studio photography, clean off-white backdrop, editorial lighting, 4:5 vertical crop, photorealistic, high fashion",
-    "Show this exact garment worn by an East Asian woman fashion model, full-body, professional studio photography, clean off-white backdrop, editorial lighting, 4:5 vertical crop, photorealistic, high fashion",
-    "Show this exact garment worn by a White woman fashion model, full-body, professional studio photography, clean off-white backdrop, editorial lighting, 4:5 vertical crop, photorealistic, high fashion",
+_MODELS = [
+    "Black woman",
+    "South Asian woman",
+    "East Asian woman",
+    "White woman",
 ]
 
 
+def _tryon_prompts(category: str, variants: int) -> List[str]:
+    """Category-aware prompts that keep the actual product as the focal point."""
+    cat = (category or "").lower()
+    if cat in ("handbags", "bag", "handbag"):
+        framing = "hero product shot: model holds the exact handbag prominently against her body, tight torso-and-hand crop, the bag fills most of the frame"
+    elif cat in ("jewelry", "necklace", "bracelet", "ring", "earrings"):
+        framing = "extreme close-up on the exact jewelry piece worn on the model (neck / wrist / hand / ear as appropriate), macro focus on the item, minimal skin visible, jewelry fills the frame"
+    elif cat in ("watches", "watch"):
+        framing = "close-up on the model's wrist wearing the exact watch, watch fills most of the frame, elegant hand pose"
+    elif cat in ("shoes", "shoe", "sneakers", "heels", "boots"):
+        framing = "low-angle shot showcasing the exact footwear on the model's feet, shoes fill the lower two-thirds of frame, tight ankle-and-foot crop"
+    elif cat in ("accessories", "sunglasses", "scarf", "hat", "belt"):
+        framing = "tight face/torso crop that centers the exact accessory on the model, the item is the clear visual anchor"
+    else:  # apparel: Women / Men clothing
+        framing = "medium torso-to-thigh crop of model wearing the exact garment, garment fills the frame, minimal background, waist-up framing when appropriate"
+
+    base = (
+        "IMPORTANT: keep the exact item shown in the reference photo — same color, texture, hardware, logos, stitching, and proportions. Do not change or embellish the item. "
+        f"{framing}. Professional editorial fashion photography, clean off-white studio backdrop, soft directional lighting, 4:5 vertical aspect, photorealistic, high resolution."
+    )
+    prompts = [f"{base} Model: {_MODELS[i % len(_MODELS)]}, elegant natural pose that highlights the item." for i in range(max(1, min(variants, 4)))]
+    return prompts
+
+
 @api.post("/admin/images/tryons")
-async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4, _=Depends(require_admin)):
+async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4, category: str = "", _=Depends(require_admin)):
     if not EMERGENT_LLM_KEY:
         raise HTTPException(503, "EMERGENT_LLM_KEY not configured")
     raw = await file.read()
@@ -352,12 +376,12 @@ async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4,
     import base64 as _b64
     tryons: List[Dict[str, Any]] = []
     b64_input = _b64.b64encode(raw).decode("utf-8")
-    prompts = TRYON_PROMPTS[: max(1, min(variants, 4))]
+    prompts = _tryon_prompts(category, variants)
     try:
         from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent  # type: ignore
         for i, prompt in enumerate(prompts):
             try:
-                chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"tryon-{uuid.uuid4().hex[:8]}", system_message="You are a fashion photography AI.")
+                chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"tryon-{uuid.uuid4().hex[:8]}", system_message="You are a fashion photography AI focused on faithful product representation.")
                 chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
                 msg = UserMessage(text=prompt, file_contents=[ImageContent(b64_input)])
                 _text, images = await chat.send_message_multimodal_response(msg)

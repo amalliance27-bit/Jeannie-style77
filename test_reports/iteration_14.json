@@ -1,0 +1,41 @@
+{
+  "summary": "Frontend-only Lightbox integration test across ProductDetail, Admin ProductForm existing images, and Admin AI variant modal. Found CRITICAL bug in ProductDetail: Lightbox component is not imported/rendered so 'Click to enlarge' has no effect. Admin ProductForm images grid works correctly (open/next/prev/escape all pass). Admin AI variant modal wiring code-verified (variant-toggle button is a sibling of the click-to-enlarge div, so clicking the checkbox will not open the lightbox); end-to-end upload not exercised due to 30-60s AI generation cost.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "ProductDetail (/product/:id)",
+        "issue": "Clicking the main image ('Click to enlarge' overlay) does NOT open the Lightbox. Root cause: /app/frontend/src/pages/ProductDetail.jsx sets a local `zoom` state via setZoom(true) at line 50 but the file NEVER imports Lightbox and NEVER renders <Lightbox> anywhere in the JSX. `zoom` is dead state. Verified live: no [data-testid='lightbox'] element appears after click.",
+        "selector": "[data-testid='active-image']",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Public product page 'Click to enlarge'",
+        "issue": "Lightbox never mounts because it is not imported or rendered in ProductDetail.jsx. Keyboard nav / prev / next / counter cannot be tested until this is fixed.",
+        "affected_selectors": ["[data-testid='lightbox']", "[data-testid='lightbox-next']", "[data-testid='lightbox-prev']", "[data-testid='lightbox-close']"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "In /app/frontend/src/pages/ProductDetail.jsx (a) add `import Lightbox from '@/components/Lightbox';` and (b) render `{zoom && <Lightbox images={(product.images||[]).map(u=>({url:u}))} startIndex={activeImg} onClose={() => setZoom(false)} />}` inside ProductDetailInner (e.g. right before the closing </div> of product-page). Without this the entire public-side lightbox feature is broken."
+  ],
+  "critical_code_review_comments": [
+    "ProductDetail.jsx: zoom state has no consumer -> feature completely broken on public product page. This is the primary regression of the Lightbox story.",
+    "Lightbox.jsx: uses React.useState but imports only { useEffect, useCallback } from 'react' — relies on default React import (line 1). This works but is inconsistent; consider `const [i, setI] = useState(startIndex)` with named import for clarity.",
+    "Lightbox.jsx: startIndex is captured only on mount via useState(startIndex). If the parent re-opens the lightbox at a different index without unmounting first, the state will not update. Current usage always unmounts on close (via `{zoom && <Lightbox ...>}`) so this is fine — but worth a comment.",
+    "Admin.jsx line 181 (variant-toggle-{i}) button does NOT call e.stopPropagation on its onClick. It is a sibling of the click-to-enlarge div (not nested inside it) so bubbling is not an issue — verified by DOM tree. Confirmed intended behavior: image click opens lightbox, checkbox button click toggles selection only.",
+    "Consider adding `stopPropagation` on the .aspect-[4/5] click-to-enlarge div in the variant modal so it does not bubble to the modal backdrop (currently the modal backdrop has no click-to-close handler, so no bug — but defensive)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "60% (1 of 3 surfaces broken)"},
+  "test_credentials": "admin@luxe.com / admin123 (verified working)",
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Verified WORKING: Admin ProductForm existing image grid — clicking [data-testid='pf-img-0'] opens [data-testid='lightbox'] with counter '1 / 2', [data-testid='lightbox-next'] navigates, keyboard ArrowLeft/ArrowRight work, Escape closes. Verified BROKEN: ProductDetail — [data-testid='active-image'] click does not open lightbox (Lightbox not imported/rendered in ProductDetail.jsx). NOT tested end-to-end: AI variant upload flow (would take 30-60s per run) — code path reviewed: variant-toggle button is a sibling of the click-to-enlarge div so they do not conflict. After the ProductDetail fix, please retest public /product/{id} lightbox + arrow keys + escape.",
+  "rca of the issue": "Story adds Lightbox to 3 surfaces. Admin.jsx correctly imports (line 11) and renders (line 203) Lightbox. ProductDetail.jsx was updated to add `zoom` state (line 28) and setZoom(true) onClick (line 50) but the corresponding import and JSX render of <Lightbox> were never added. Verified by grep: only two hits for zoom in ProductDetail.jsx and zero for 'Lightbox'. Reproduction: 1) open any /product/{id}, 2) click the main image, 3) observe overlay says 'Click to enlarge' but no fullscreen viewer appears; 4) DOM has no [data-testid='lightbox']. Mitigation: add import + conditional render as described in action_items."
+}

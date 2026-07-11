@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Trash2, Edit3, Plus, X, Share2, RefreshCw, Check } from 'lucide-react';
 import AdminSocial from './AdminSocial';
 import AdminSettings from './AdminSettings';
+import Lightbox from '@/components/Lightbox';
 
 function AdminShell({ children }) {
   const { user, logout } = useApp();
@@ -67,6 +68,7 @@ function ProductForm({ initial, onSave, onCancel }) {
   const { api } = useApp();
   const [preview, setPreview] = useState(null); // { studio, tryons, selected:Set }
   const [genLoading, setGenLoading] = useState(false);
+  const [zoom, setZoom] = useState(null); // { images, index }
   const B = process.env.REACT_APP_BACKEND_URL;
 
   const handleFile = async (e) => {
@@ -129,8 +131,8 @@ function ProductForm({ initial, onSave, onCancel }) {
         <Label className="overline">Images</Label>
         <div className="flex flex-wrap gap-3 mt-2">
           {(f.images || []).map((src, i) => (
-            <div key={i} className="relative w-20 h-24 bg-muted">
-              <img src={src} alt="" className="w-full h-full object-cover" />
+            <div key={i} className="relative w-20 h-24 bg-muted group">
+              <img src={src} alt="" className="w-full h-full object-cover cursor-zoom-in" onClick={() => setZoom({ images: (f.images || []).map((u) => ({ url: u })), index: i })} data-testid={`pf-img-${i}`} />
               <button onClick={() => upd('images', f.images.filter((_, j) => j !== i))} className="absolute -top-2 -right-2 bg-foreground text-background rounded-full p-1"><X size={10} /></button>
             </div>
           ))}
@@ -169,17 +171,20 @@ function ProductForm({ initial, onSave, onCancel }) {
                   {(preview?.items || []).map((it, i) => {
                     const selected = preview.selected.has(i);
                     return (
-                      <button key={i} onClick={() => toggleSel(i)} className={`text-left border-2 ${selected ? 'border-accent' : 'border-transparent'} p-1 relative`} data-testid={`variant-${i}`}>
-                        <div className="aspect-[4/5] bg-muted overflow-hidden">
+                      <div key={i} className={`border-2 ${selected ? 'border-accent' : 'border-transparent'} p-1 relative`} data-testid={`variant-${i}`}>
+                        <div className="aspect-[4/5] bg-muted overflow-hidden relative group cursor-zoom-in" onClick={() => setZoom({ images: preview.items.map((x) => ({ url: `${B}${x.url}`, label: x.label })), index: i })}>
                           <img src={`${B}${it.url}`} alt={it.label} className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition flex items-center justify-center opacity-0 group-hover:opacity-100">
+                            <span className="overline text-white">Click to enlarge</span>
+                          </div>
                         </div>
-                        <div className="mt-2 flex items-center justify-between">
+                        <button onClick={() => toggleSel(i)} className="mt-2 flex items-center justify-between w-full" data-testid={`variant-toggle-${i}`}>
                           <span className="overline">{it.label}</span>
                           <span className={`w-4 h-4 border ${selected ? 'bg-accent border-accent' : 'border-border'} inline-flex items-center justify-center`}>
                             {selected && <Check size={10} className="text-white" strokeWidth={3} />}
                           </span>
-                        </div>
-                      </button>
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -195,6 +200,7 @@ function ProductForm({ initial, onSave, onCancel }) {
           </div>
         </div>
       )}
+      {zoom && <Lightbox images={zoom.images} startIndex={zoom.index} onClose={() => setZoom(null)} />}
     </div>
   );
 }

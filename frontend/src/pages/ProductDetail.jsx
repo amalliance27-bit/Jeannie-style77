@@ -25,6 +25,7 @@ export default function ProductDetail() {
 
 function ProductDetailInner({ product, similar, t, api, user, addToCart, navigate, activeImg, setActiveImg }) {
   const [tTitle, tDesc] = useTranslated([product.title, product.description], `prod:${product.id}:full`);
+  const [zoom, setZoom] = React.useState(false);
 
   const handleAdd = () => { addToCart(product); toast.success('Added to your bag'); };
   const handleWishlist = async () => {
@@ -46,8 +47,11 @@ function ProductDetailInner({ product, similar, t, api, user, addToCart, navigat
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Image gallery */}
         <div className="lg:col-span-7">
-          <div className="aspect-[4/5] bg-muted overflow-hidden mb-4" data-testid="active-image">
+          <div className="aspect-[4/5] bg-muted overflow-hidden mb-4 relative group cursor-zoom-in" data-testid="active-image" onClick={() => setZoom(true)}>
             <img src={product.images?.[activeImg]} alt={product.title} className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition flex items-center justify-center opacity-0 group-hover:opacity-100">
+              <span className="overline text-white bg-black/40 px-3 py-1.5">Click to enlarge</span>
+            </div>
           </div>
           <div className="grid grid-cols-5 gap-3">
             {(product.images || []).map((src, i) => (

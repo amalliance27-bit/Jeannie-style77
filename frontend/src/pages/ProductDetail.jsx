@@ -115,6 +115,7 @@ function ProductDetailInner({ product, similar, t, api, user, addToCart, navigat
           </div>
         </section>
       )}
+      {zoom && <Lightbox images={(product.images || []).map((u) => ({ url: u, label: product.title }))} startIndex={activeImg} onClose={() => setZoom(false)} />}
     </div>
   );
 }

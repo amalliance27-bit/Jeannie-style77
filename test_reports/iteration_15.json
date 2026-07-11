@@ -1,0 +1,38 @@
+{
+  "summary": "Retest of ProductDetail Lightbox after main agent claimed to have added the missing import on line 7. VERIFIED: the import was NOT actually added. Clicking the main image still throws `ReferenceError: Lightbox is not defined` and crashes the ProductDetailInner component. Feature remains BROKEN.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "ProductDetail (/product/:id)",
+        "issue": "Uncaught runtime error: `ReferenceError: Lightbox is not defined` thrown from ProductDetailInner when user clicks the main image. Root cause: /app/frontend/src/pages/ProductDetail.jsx STILL does not import Lightbox. grep -n 'Lightbox' returns only line 118 (the JSX usage); there is no `import Lightbox from '@/components/Lightbox'` anywhere in the file. The main agent's fix note in this iteration's prompt (line 7 import) was NOT actually saved to disk.",
+        "selector": "[data-testid='active-image']",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Public product page 'Click to enlarge' lightbox",
+        "issue": "Lightbox never mounts; the render throws ReferenceError instead. Prev/Next/Escape/Counter cannot be tested because the component crashes on click.",
+        "affected_selectors": ["[data-testid='lightbox']", "[data-testid='lightbox-next']", "[data-testid='lightbox-prev']", "[data-testid='lightbox-close']"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Actually add `import Lightbox from '@/components/Lightbox';` to /app/frontend/src/pages/ProductDetail.jsx (currently missing). Recommended placement: after line 6 `import ProductCard from '@/components/ProductCard';`. Verify with `grep -n \"import Lightbox\" /app/frontend/src/pages/ProductDetail.jsx` which should return one line. The JSX render on line 118 is already correct."
+  ],
+  "critical_code_review_comments": [
+    "ProductDetail.jsx: import statement claimed to be at line 7 in the prompt was NOT persisted. Line 7 is still `import { toast } from 'sonner';`. Only two references to `Lightbox` exist in the file (line 118 usage only). This is a regression retest failure — the reported fix was never applied.",
+    "Consider adding a lightweight React ErrorBoundary around ProductDetailInner so future missing-import regressions don't render as an unrecoverable red overlay for shoppers."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "0% (Lightbox on ProductDetail still broken — import not applied)"},
+  "test_credentials": "n/a — public product page, no login needed for this test",
+  "seed_data_creation": "Used existing product 929a6fea-c65d-47ae-a55d-2084e2e6f3f5 (Capucines BB — 2 images) to have a case with prev/next available.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "The reported ‘Lightbox import added on line 7’ was NOT actually saved. grep -n Lightbox /app/frontend/src/pages/ProductDetail.jsx returns only 1 hit (line 118 usage). Runtime error confirmed: `ReferenceError: Lightbox is not defined` inside ProductDetailInner, screenshot saved (webpack overlay in test output). Once the import is truly added, retest using product id `929a6fea-c65d-47ae-a55d-2084e2e6f3f5` (2 images) — verify (a) click on [data-testid='active-image'] opens [data-testid='lightbox'] with counter `1 / 2`, (b) [data-testid='lightbox-next'] moves to `2 / 2`, (c) [data-testid='lightbox-prev'] moves back to `1 / 2`, (d) ArrowRight/ArrowLeft keys navigate, (e) Escape and [data-testid='lightbox-close'] both close the overlay. Admin-side lightbox surfaces were already verified in iteration_14.",
+  "rca of the issue": "ProductDetail.jsx references <Lightbox> as JSX at line 118 but never imports the module. Because the reference is behind `zoom && ...` the module load compiles fine and the page renders normally, but at click time `setZoom(true)` triggers a re-render whose JSX evaluates `React.createElement(Lightbox, ...)` where Lightbox is an undeclared identifier → ReferenceError. Reproduction: 1) open https://curated-luxury-goods.preview.emergentagent.com/product/929a6fea-c65d-47ae-a55d-2084e2e6f3f5 ; 2) click the main product image; 3) Uncaught runtime error overlay appears with `Lightbox is not defined` at ProductDetailInner. Mitigation (one-line fix): add `import Lightbox from '@/components/Lightbox';` at the top of ProductDetail.jsx alongside the other component imports. The rest of the code (state, JSX render, onClose handler, image mapping) is already correct."
+}

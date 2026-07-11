@@ -310,6 +310,71 @@ async def upload_file(file: UploadFile = File(...), enhance: bool = True):
         return {"url": f"/api/uploads/{fname}", "filename": fname, "enhanced": False, "error": str(e)}
 
 
+# --------------------------- Virtual Try-On (Nano Banana) ---------------------------
+TRYON_PROMPTS = [
+    "Show this exact garment worn by a Black woman fashion model, full-body, professional studio photography, clean off-white backdrop, editorial lighting, 4:5 vertical crop, photorealistic, high fashion",
+    "Show this exact garment worn by a South Asian woman fashion model, full-body, professional studio photography, clean off-white backdrop, editorial lighting, 4:5 vertical crop, photorealistic, high fashion",
+    "Show this exact garment worn by an East Asian woman fashion model, full-body, professional studio photography, clean off-white backdrop, editorial lighting, 4:5 vertical crop, photorealistic, high fashion",
+    "Show this exact garment worn by a White woman fashion model, full-body, professional studio photography, clean off-white backdrop, editorial lighting, 4:5 vertical crop, photorealistic, high fashion",
+]
+
+
+@api.post("/admin/images/tryons")
+async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4, _=Depends(require_admin)):
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(503, "EMERGENT_LLM_KEY not configured")
+    raw = await file.read()
+    if len(raw) > 12 * 1024 * 1024:
+        raise HTTPException(413, "File too large")
+    # 1. Studio-cleaned variant (existing rembg pipeline)
+    studio_url = None
+    try:
+        from rembg import remove
+        from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+        import io as _io
+        cut = ImageOps.exif_transpose(Image.open(_io.BytesIO(remove(raw))).convert("RGBA"))
+        bbox = cut.getbbox()
+        if bbox:
+            pad = int(max(cut.width, cut.height) * 0.08)
+            cut = cut.crop((max(0,bbox[0]-pad),max(0,bbox[1]-pad),min(cut.width,bbox[2]+pad),min(cut.height,bbox[3]+pad)))
+        bg = Image.new("RGB", (1200,1500), (246,244,240))
+        sc = min(1200*0.86/cut.width, 1500*0.86/cut.height)
+        cut = cut.resize((int(cut.width*sc), int(cut.height*sc)), Image.LANCZOS)
+        bg.paste(cut, ((1200-cut.width)//2,(1500-cut.height)//2), cut)
+        bg = ImageEnhance.Contrast(ImageEnhance.Color(bg).enhance(1.05)).enhance(1.04).filter(ImageFilter.UnsharpMask(1.2,110,2))
+        studio_fn = f"{uuid.uuid4().hex}_studio.webp"
+        bg.save(UPLOAD_DIR / studio_fn, "WEBP", quality=86, method=6)
+        studio_url = f"/api/uploads/{studio_fn}"
+    except Exception as e:
+        logging.exception(f"studio enhance failed: {e}")
+
+    # 2. Nano Banana try-on variants
+    import base64 as _b64
+    tryons: List[Dict[str, Any]] = []
+    b64_input = _b64.b64encode(raw).decode("utf-8")
+    prompts = TRYON_PROMPTS[: max(1, min(variants, 4))]
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent  # type: ignore
+        for i, prompt in enumerate(prompts):
+            try:
+                chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"tryon-{uuid.uuid4().hex[:8]}", system_message="You are a fashion photography AI.")
+                chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
+                msg = UserMessage(text=prompt, file_contents=[ImageContent(b64_input)])
+                _text, images = await chat.send_message_multimodal_response(msg)
+                if images:
+                    img_bytes = _b64.b64decode(images[0]["data"])
+                    fn = f"{uuid.uuid4().hex}_tryon{i}.png"
+                    (UPLOAD_DIR / fn).write_bytes(img_bytes)
+                    tryons.append({"url": f"/api/uploads/{fn}", "label": ["Model A","Model B","Model C","Model D"][i]})
+            except Exception as ie:
+                logging.exception(f"tryon variant {i} failed: {ie}")
+    except Exception as e:
+        logging.exception(f"tryon generation failed: {e}")
+
+    return {"studio": {"url": studio_url, "label": "Studio Shot"} if studio_url else None, "tryons": tryons}
+
+
+
 @api.post("/admin/products/{pid}/reprocess")
 async def admin_reprocess_images(pid: str, _=Depends(require_admin)):
     p = await db.products.find_one({"id": pid})

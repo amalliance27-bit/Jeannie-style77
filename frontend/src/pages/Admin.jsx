@@ -65,11 +65,48 @@ function ProductForm({ initial, onSave, onCancel }) {
   const [f, setF] = useState(initial || { title: '', designer: '', category: 'Handbags', price: 0, condition: 'Excellent', description: '', images: [], authenticated: true, in_stock: true });
   const upd = (k, v) => setF((s) => ({ ...s, [k]: v }));
   const { api } = useApp();
+  const [preview, setPreview] = useState(null); // { studio, tryons, selected:Set }
+  const [genLoading, setGenLoading] = useState(false);
+  const B = process.env.REACT_APP_BACKEND_URL;
+
   const handleFile = async (e) => {
     const file = e.target.files?.[0]; if (!file) return;
+    e.target.value = '';
     const fd = new FormData(); fd.append('file', file);
-    const { data } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-    upd('images', [...(f.images || []), `${process.env.REACT_APP_BACKEND_URL}${data.url}`]);
+    // Simple direct upload path (no try-on) — used when user hits Skip AI
+    upd('_pending_file', fd);
+    setGenLoading(true); setPreview({ studio: null, tryons: [], selected: new Set() });
+    try {
+      const fd2 = new FormData(); fd2.append('file', file); fd2.append('variants', '4');
+      const { data } = await api.post('/admin/images/tryons', fd2, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
+      const all = [];
+      if (data.studio) all.push(data.studio);
+      (data.tryons || []).forEach((t) => all.push(t));
+      // pre-select the studio shot
+      const sel = new Set(); if (data.studio) sel.add(0);
+      setPreview({ items: all, selected: sel });
+    } catch (err) {
+      toast.error('AI try-on failed. You can still upload the plain photo.');
+      // fallback: plain upload
+      try {
+        const { data: up } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+        upd('images', [...(f.images || []), `${B}${up.url}`]);
+      } catch { toast.error('Upload failed'); }
+      setPreview(null);
+    } finally { setGenLoading(false); }
+  };
+
+  const toggleSel = (idx) => setPreview((p) => {
+    const sel = new Set(p.selected); if (sel.has(idx)) sel.delete(idx); else sel.add(idx);
+    return { ...p, selected: sel };
+  });
+
+  const commitPreview = () => {
+    const urls = (preview.items || []).filter((_, i) => preview.selected.has(i)).map((it) => `${B}${it.url}`);
+    if (urls.length === 0) { toast.info('Select at least one image'); return; }
+    upd('images', [...(f.images || []), ...urls]);
+    setPreview(null);
+    toast.success(`Added ${urls.length} image${urls.length>1?'s':''}`);
   };
   return (
     <div className="border border-border p-6 mb-8" data-testid="product-form">
@@ -190,6 +227,53 @@ function Consignments() {
             <div className="mt-4 flex gap-2">
               {['approved','rejected','listed','paid_out'].map((s) => (
                 <button key={s} onClick={() => setStatus(c.id, s)} className="overline border border-border px-3 py-1.5 hover:bg-foreground hover:text-background transition" data-testid={`set-${c.id}-${s}`}>{s}</button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Orders() {
+  const { api } = useApp();
+  const [list, setList] = useState([]);
+  useEffect(() => { api.get('/admin/orders').then((r) => setList(r.data || [])); }, [api]);
+  return (
+    <div data-testid="admin-orders">
+      <h2 className="font-display text-2xl mb-6">Orders ({list.length})</h2>
+      <div className="space-y-2">
+        {list.map((o) => (
+          <div key={o.id} className="border border-border p-4 flex justify-between" data-testid={`ord-${o.id}`}>
+            <div>
+              <div className="overline">#{o.id.slice(0,8).toUpperCase()} · {o.payment_method}</div>
+              <div className="font-display text-lg mt-1">${o.amount?.toLocaleString()} · {o.user_email || 'guest'}</div>
+              <div className="text-xs font-light text-muted-foreground mt-1">{(o.items || []).map(i => i.title).join(', ')}</div>
+            </div>
+            <span className="overline text-accent self-center">{o.status}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function Admin() {
+  return (
+    <AdminShell>
+      <Routes>
+        <Route index element={<Dashboard />} />
+        <Route path="products" element={<Products />} />
+        <Route path="consignments" element={<Consignments />} />
+        <Route path="orders" element={<Orders />} />
+        <Route path="social" element={<AdminSocial />} />
+        <Route path="settings" element={<AdminSettings />} />
+      </Routes>
+    </AdminShell>
+  );
+}
+   <button key={s} onClick={() => setStatus(c.id, s)} className="overline border border-border px-3 py-1.5 hover:bg-foreground hover:text-background transition" data-testid={`set-${c.id}-${s}`}>{s}</button>
               ))}
             </div>
           </div>

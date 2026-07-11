@@ -1,0 +1,60 @@
+{
+  "summary": "Backend AI try-on endpoint works flawlessly (studio + all 4 Nano Banana variants returned in ~46s). However, the frontend is completely broken: Admin.jsx has a syntax error preventing compilation, AND the preview modal JSX (data-testid='preview-modal', variant-0..4, preview-add) is entirely missing from ProductForm — feature is NOT usable in the UI even after fixing the syntax error.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Admin.jsx",
+        "issue": "SYNTAX ERROR: leftover duplicate/stray code from a prior version starting at line 276 (button/}})/div fragments after the first `export default function Admin()` on line 262, then a duplicate `Orders` and duplicate `export default function Admin` at lines 286-322). Webpack fails to compile: 'Unexpected token (277:14)'. Entire frontend is broken until this is deleted.",
+        "selector": "N/A",
+        "priority": "CRITICAL"
+      },
+      {
+        "component": "ProductForm (Admin.jsx)",
+        "issue": "Preview modal JSX is completely missing. `preview` state is populated by handleFile() but nothing renders it — there is no <div data-testid='preview-modal'>...</div> block, no variant checkboxes (data-testid='variant-0' … 'variant-4'), no 'Add Selected' button (data-testid='preview-add'). Selecting variants and adding to product.images is impossible from the UI. The whole reason for the new endpoint is inaccessible from the frontend.",
+        "selector": "[data-testid='preview-modal'], [data-testid='variant-0'..'variant-4'], [data-testid='preview-add']",
+        "priority": "CRITICAL"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Admin > Products > + New Product > Upload garment photo -> preview modal -> select variants -> Add Selected -> Save",
+        "issue": "End-to-end flow cannot be tested via UI because (a) frontend won't compile and (b) modal JSX is absent. Backend call is wired in handleFile() and works when invoked, but there is no UI to select variants or commit them to product.images.",
+        "affected_selectors": ["[data-testid='preview-modal']", "[data-testid='variant-0']", "[data-testid='variant-1']", "[data-testid='variant-2']", "[data-testid='variant-3']", "[data-testid='variant-4']", "[data-testid='preview-add']"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_tryons.py",
+    "/app/test_reports/pytest/tryons_results.xml"
+  ],
+  "action_items": [
+    "CRITICAL: Delete stray leftover code in /app/frontend/src/pages/Admin.jsx from line 276 through end of file (everything after the FIRST `export default function Admin()` closing at line 275). Frontend will not compile until this is removed.",
+    "CRITICAL: Add the preview modal JSX inside ProductForm. It must render when `preview` is truthy, show a loading state while genLoading is true, list preview.items with checkboxes (data-testid='variant-0'..'variant-4'), have an 'Add Selected' button (data-testid='preview-add') calling commitPreview(), a Cancel/Close button, and root container data-testid='preview-modal'. `preview.items` contains {url, label} objects; use `${B}${it.url}` for image src.",
+    "Consider labeling the first variant explicitly as 'Studio Shot' (already in data.studio.label) so admin knows which one is the rembg-cleaned original vs Model A/B/C/D."
+  ],
+  "critical_code_review_comments": [
+    "Admin.jsx file is 322 lines with duplicate function definitions — clear evidence of a botched merge/edit. Main agent must clean this up.",
+    "ProductForm implements preview STATE but forgot to implement preview VIEW — half the feature.",
+    "handleFile() calls upd('_pending_file', fd) which stores a FormData into product state — dead code / leftover, should be removed.",
+    "Consider extracting the rembg studio-cleaning logic into a shared helper — currently duplicated across /api/uploads, /api/admin/images/tryons, and /api/admin/products/{pid}/reprocess.",
+    "server.py is 1259 lines — should be split into modules (auth, products, admin, payments, tryons, social)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_tryons.py (new)"
+  ],
+  "success_rate": {
+    "backend": "100%",
+    "frontend": "0% (does not compile)"
+  },
+  "test_credentials": "admin@luxe.com / admin123 (verified working)",
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend /api/admin/images/tryons is fully verified (test_tryons.py — 3/3 pass, ~46s). Once main agent (1) removes the duplicate/stray lines 276-322 in Admin.jsx and (2) implements the preview modal JSX with data-testids preview-modal / variant-0..variant-4 / preview-add, run a Playwright test: login as admin, go to /admin/products, click '+ New Product', upload a garment image via [data-testid='pf-upload'], wait ~60s for preview modal to appear, verify 5 variants render, toggle a couple of checkboxes, click 'Add Selected', verify images appear in the form, fill required fields (title/designer/price/description), click Save, then verify via GET /api/products the newly-created product has the selected image URLs.",
+  "rca of the issue": "Two problems in /app/frontend/src/pages/Admin.jsx: (1) An incomplete edit left the file with a duplicate tail — the first Admin export ends at line 275, but lines 276-322 contain orphaned JSX fragments plus a duplicate `Orders` component and duplicate `export default function Admin`. Webpack babel-loader throws 'Unexpected token (277:14)'. Fix: delete everything from line 276 onwards. (2) Even after removing that, the ProductForm component only manages `preview` state; the JSX to render the preview modal (with variant checkboxes and Add Selected button) is absent. Fix: add `{preview && (<div data-testid='preview-modal'>…{genLoading ? <spinner/> : preview.items.map((it,i)=><label key={i} data-testid={`variant-${i}`}><input type='checkbox' checked={preview.selected.has(i)} onChange={()=>toggleSel(i)}/><img src={`${B}${it.url}`}/>{it.label}</label>)}<button data-testid='preview-add' onClick={commitPreview}>Add Selected</button>…</div>)}` inside ProductForm's return."
+}

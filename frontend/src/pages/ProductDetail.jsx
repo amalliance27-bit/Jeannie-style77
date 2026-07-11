@@ -4,6 +4,7 @@ import { useApp } from '@/contexts/AppContext';
 import { useTranslated } from '@/hooks/useTranslated';
 import AuthenticatedBadge from '@/components/AuthenticatedBadge';
 import ProductCard from '@/components/ProductCard';
+import Lightbox from '@/components/Lightbox';
 import { toast } from 'sonner';
 import { Heart, ShoppingBag, ChevronRight, BadgeCheck, Truck, RefreshCw } from 'lucide-react';
 

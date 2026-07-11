@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { Trash2, Edit3, Plus, X, Share2, RefreshCw } from 'lucide-react';
+import { Trash2, Edit3, Plus, X, Share2, RefreshCw, Check } from 'lucide-react';
 import AdminSocial from './AdminSocial';
 import AdminSettings from './AdminSettings';
 
@@ -144,6 +144,57 @@ function ProductForm({ initial, onSave, onCancel }) {
         <button onClick={() => onSave(f)} className="bg-foreground text-background px-6 py-3 overline" data-testid="pf-save">Save</button>
         <button onClick={onCancel} className="overline link-underline">Cancel</button>
       </div>
+
+      {(genLoading || preview) && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" data-testid="preview-modal">
+          <div className="bg-background w-full max-w-5xl max-h-[90vh] overflow-y-auto p-6 md:p-8">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <h3 className="font-display text-2xl">AI Image Studio</h3>
+                <p className="text-xs font-light text-muted-foreground mt-1">Select the variants you want to add to this product.</p>
+              </div>
+              <button onClick={() => !genLoading && setPreview(null)} className="p-2" data-testid="preview-close"><X size={18} /></button>
+            </div>
+            {genLoading ? (
+              <div className="py-24 text-center">
+                <div className="animate-pulse font-display text-xl">Generating studio shot + try-on models…</div>
+                <p className="mt-3 text-sm font-light text-muted-foreground">This takes about 30–60 seconds. Nano Banana is composing a 4-model editorial spread.</p>
+              </div>
+            ) : (
+              <>
+                {(preview?.items?.length || 0) === 0 && (
+                  <p className="font-light text-muted-foreground py-12 text-center">No variants generated. Try re-uploading a cleaner flat-lay photo.</p>
+                )}
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+                  {(preview?.items || []).map((it, i) => {
+                    const selected = preview.selected.has(i);
+                    return (
+                      <button key={i} onClick={() => toggleSel(i)} className={`text-left border-2 ${selected ? 'border-accent' : 'border-transparent'} p-1 relative`} data-testid={`variant-${i}`}>
+                        <div className="aspect-[4/5] bg-muted overflow-hidden">
+                          <img src={`${B}${it.url}`} alt={it.label} className="w-full h-full object-cover" />
+                        </div>
+                        <div className="mt-2 flex items-center justify-between">
+                          <span className="overline">{it.label}</span>
+                          <span className={`w-4 h-4 border ${selected ? 'bg-accent border-accent' : 'border-border'} inline-flex items-center justify-center`}>
+                            {selected && <Check size={10} className="text-white" strokeWidth={3} />}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-8 flex justify-between items-center">
+                  <span className="overline text-muted-foreground">{preview?.selected?.size || 0} selected</span>
+                  <div className="flex gap-3">
+                    <button onClick={() => setPreview(null)} className="overline link-underline" data-testid="preview-cancel">Cancel</button>
+                    <button onClick={commitPreview} className="bg-foreground text-background px-6 py-3 overline" data-testid="preview-add">Add Selected →</button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -227,53 +278,6 @@ function Consignments() {
             <div className="mt-4 flex gap-2">
               {['approved','rejected','listed','paid_out'].map((s) => (
                 <button key={s} onClick={() => setStatus(c.id, s)} className="overline border border-border px-3 py-1.5 hover:bg-foreground hover:text-background transition" data-testid={`set-${c.id}-${s}`}>{s}</button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Orders() {
-  const { api } = useApp();
-  const [list, setList] = useState([]);
-  useEffect(() => { api.get('/admin/orders').then((r) => setList(r.data || [])); }, [api]);
-  return (
-    <div data-testid="admin-orders">
-      <h2 className="font-display text-2xl mb-6">Orders ({list.length})</h2>
-      <div className="space-y-2">
-        {list.map((o) => (
-          <div key={o.id} className="border border-border p-4 flex justify-between" data-testid={`ord-${o.id}`}>
-            <div>
-              <div className="overline">#{o.id.slice(0,8).toUpperCase()} · {o.payment_method}</div>
-              <div className="font-display text-lg mt-1">${o.amount?.toLocaleString()} · {o.user_email || 'guest'}</div>
-              <div className="text-xs font-light text-muted-foreground mt-1">{(o.items || []).map(i => i.title).join(', ')}</div>
-            </div>
-            <span className="overline text-accent self-center">{o.status}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export default function Admin() {
-  return (
-    <AdminShell>
-      <Routes>
-        <Route index element={<Dashboard />} />
-        <Route path="products" element={<Products />} />
-        <Route path="consignments" element={<Consignments />} />
-        <Route path="orders" element={<Orders />} />
-        <Route path="social" element={<AdminSocial />} />
-        <Route path="settings" element={<AdminSettings />} />
-      </Routes>
-    </AdminShell>
-  );
-}
-   <button key={s} onClick={() => setStatus(c.id, s)} className="overline border border-border px-3 py-1.5 hover:bg-foreground hover:text-background transition" data-testid={`set-${c.id}-${s}`}>{s}</button>
               ))}
             </div>
           </div>

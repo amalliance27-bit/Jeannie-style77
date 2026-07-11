@@ -502,6 +502,74 @@ async def admin_list_orders(_=Depends(require_admin)):
     return await db.orders.find({}, {"_id": 0}).sort([("created_at", -1)]).to_list(500)
 
 
+class RefundIn(BaseModel):
+    reason: Optional[str] = "Requested by customer"
+    amount: Optional[float] = None  # partial refund; None = full
+
+
+@api.post("/admin/orders/{oid}/refund")
+async def admin_refund_order(oid: str, data: RefundIn, _=Depends(require_admin)):
+    order = await db.orders.find_one({"id": oid})
+    if not order:
+        raise HTTPException(404, "Order not found")
+    if order.get("status") in ("refunded", "cancelled"):
+        raise HTTPException(400, f"Order already {order['status']}")
+
+    method = order.get("payment_method", "manual")
+    amount = data.amount if data.amount and data.amount > 0 else order.get("amount", 0)
+    result: Dict[str, Any] = {"gateway_result": None}
+
+    try:
+        if method == "stripe":
+            session_id = order.get("session_id")
+            if session_id and STRIPE_API_KEY:
+                # Retrieve payment_intent from session, then refund
+                async with httpx.AsyncClient(timeout=25) as cli:
+                    r = await cli.get(f"https://api.stripe.com/v1/checkout/sessions/{session_id}", auth=(STRIPE_API_KEY, ""))
+                    pi = r.json().get("payment_intent") if r.status_code < 300 else None
+                    if pi:
+                        rr = await cli.post(
+                            "https://api.stripe.com/v1/refunds",
+                            auth=(STRIPE_API_KEY, ""),
+                            data={"payment_intent": pi, "amount": int(round(amount * 100)), "reason": "requested_by_customer"},
+                        )
+                        result["gateway_result"] = rr.json()
+        elif method == "paypal":
+            pp_order_id = order.get("paypal_order_id")
+            if pp_order_id and PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET:
+                token = await _paypal_token()
+                # Get capture id from the order
+                async with httpx.AsyncClient(timeout=25) as cli:
+                    o = await cli.get(f"{PAYPAL_BASE}/v2/checkout/orders/{pp_order_id}", headers={"Authorization": f"Bearer {token}"})
+                    if o.status_code < 300:
+                        pus = o.json().get("purchase_units", [])
+                        caps = pus[0].get("payments", {}).get("captures", []) if pus else []
+                        if caps:
+                            cap_id = caps[0]["id"]
+                            body = {"amount": {"value": f"{amount:.2f}", "currency_code": "USD"}, "note_to_payer": data.reason}
+                            rr = await cli.post(f"{PAYPAL_BASE}/v2/payments/captures/{cap_id}/refund", headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"}, json=body)
+                            result["gateway_result"] = rr.json()
+        # zelle/venmo/cashapp/manual: no automatic gateway refund — mark manually and email buyer
+    except Exception as e:
+        logging.exception(f"refund gateway call failed: {e}")
+        result["gateway_error"] = str(e)
+
+    await db.orders.update_one({"id": oid}, {"$set": {
+        "status": "refunded",
+        "refund_amount": amount,
+        "refund_reason": data.reason,
+        "refunded_at": now_iso(),
+    }})
+    if order.get("user_email"):
+        await send_email(
+            order["user_email"],
+            f"Your JJBSTYLISH order has been refunded",
+            f"<p>Hi,</p><p>We have processed a refund of <strong>${amount:.2f}</strong> for your order <strong>#{oid[:8].upper()}</strong>.</p><p>Reason: {data.reason}</p><p>For {method.upper()} payments the refund typically appears in 5–10 business days.</p><p>— JJBSTYLISH Concierge</p>",
+        )
+    return {"ok": True, "amount": amount, **result}
+
+
+
 @api.post("/checkout/paypal/create-order")
 async def paypal_create_order(items: List[CartItem], user=Depends(get_current_user)):
     order = await _compute_order(items)

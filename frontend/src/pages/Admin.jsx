@@ -219,7 +219,16 @@ function Products() {
       toast.success(shareNew && !editing?.id ? 'Saved & shared to social' : 'Saved'); setEditing(null); load();
     } catch (e) { toast.error(e.response?.data?.detail || 'Save failed'); }
   };
-  const del = async (id) => { if (!window.confirm('Delete?')) return; await api.delete(`/admin/products/${id}`); toast.success('Deleted'); load(); };
+  const del = async (id) => {
+    if (!window.confirm('Delete this product? This cannot be undone.')) return;
+    try {
+      await api.delete(`/admin/products/${id}`);
+      toast.success('Product deleted');
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Delete failed — check your admin session');
+    }
+  };
   const reshare = async (id) => {
     try { const { data } = await api.post(`/admin/products/${id}/share`); toast.success('Shared to enabled channels'); }
     catch (e) { toast.error('Share failed'); }
@@ -296,19 +305,36 @@ function Consignments() {
 function Orders() {
   const { api } = useApp();
   const [list, setList] = useState([]);
-  useEffect(() => { api.get('/admin/orders').then((r) => setList(r.data || [])); }, [api]);
+  const load = () => api.get('/admin/orders').then((r) => setList(r.data || [])).catch(() => {});
+  useEffect(() => { load(); }, []);  // eslint-disable-line
+  const refund = async (o) => {
+    const amt = window.prompt(`Refund amount for order #${o.id.slice(0,8).toUpperCase()}? (Leave blank for full: $${o.amount})`, '');
+    const reason = window.prompt('Reason for refund?', 'Requested by customer') || 'Requested by customer';
+    if (!window.confirm(`Confirm refund of ${amt || 'full amount'} for ${o.payment_method} order?`)) return;
+    try {
+      const { data } = await api.post(`/admin/orders/${o.id}/refund`, { reason, amount: amt ? parseFloat(amt) : null });
+      toast.success(`Refunded $${data.amount.toFixed(2)}`);
+      load();
+    } catch (e) { toast.error(e.response?.data?.detail || 'Refund failed'); }
+  };
   return (
     <div data-testid="admin-orders">
       <h2 className="font-display text-2xl mb-6">Orders ({list.length})</h2>
       <div className="space-y-2">
         {list.map((o) => (
-          <div key={o.id} className="border border-border p-4 flex justify-between" data-testid={`ord-${o.id}`}>
-            <div>
+          <div key={o.id} className="border border-border p-4 flex flex-col md:flex-row md:justify-between gap-3" data-testid={`ord-${o.id}`}>
+            <div className="flex-1">
               <div className="overline">#{o.id.slice(0,8).toUpperCase()} · {o.payment_method}</div>
               <div className="font-display text-lg mt-1">${o.amount?.toLocaleString()} · {o.user_email || 'guest'}</div>
               <div className="text-xs font-light text-muted-foreground mt-1">{(o.items || []).map(i => i.title).join(', ')}</div>
+              {o.refund_amount && <div className="overline text-destructive mt-2">Refunded ${o.refund_amount} · {o.refund_reason}</div>}
             </div>
-            <span className="overline text-accent self-center">{o.status}</span>
+            <div className="flex items-center gap-3">
+              <span className={`overline ${o.status === 'refunded' ? 'text-destructive' : 'text-accent'}`}>{o.status}</span>
+              {o.status !== 'refunded' && o.status !== 'cancelled' && (
+                <button onClick={() => refund(o)} className="overline border border-border px-3 py-1.5 hover:bg-destructive hover:text-white hover:border-destructive transition" data-testid={`refund-${o.id}`}>Refund</button>
+              )}
+            </div>
           </div>
         ))}
       </div>

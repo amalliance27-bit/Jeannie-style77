@@ -1,0 +1,52 @@
+{
+  "summary": "Ran iteration_19 backend tests targeting the new 'every try-on image MUST contain a human' guarantee. All 5 pytest cases pass structurally (endpoint responds 200, studio image present, admin-settings PUT persists, /api/uploads static serves images). HOWEVER the human-detection guard _has_human_subject() is BROKEN: opencv-python-headless 5.0.0.93 (currently installed) does NOT expose cv2.CascadeClassifier and ships an EMPTY cv2/data/ directory (no haarcascade_*.xml files). Consequence: _has_human_subject() returns False for EVERY generated image → every variant is retried 3x and then dropped → the endpoint ALWAYS returns tryons:[] (empty list) regardless of category. Backend logs confirm: 24/24 attempts across 4 category tests hit 'no human detected, retrying' → 'skipped after 3 failed attempts'. User-visible impact: admin sees only the deterministic studio shot, ZERO Nano Banana model variants — the exact feature the iteration was meant to enable is fully broken.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "/api/admin/images/tryons",
+        "issue": "opencv-python-headless 5.0.0.93 has no cv2.CascadeClassifier attribute and its cv2/data/ dir is empty (no XML cascades). _has_human_subject() therefore returns False for every image, so every Nano Banana variant is dropped after 3 retries. Response always contains tryons:[] regardless of category. Feature is completely broken end-to-end (admin gets no model variants).",
+        "priority": "CRITICAL"
+      },
+      {
+        "endpoint": "requirements.txt",
+        "issue": "opencv-python-headless is installed but NOT listed in /app/backend/requirements.txt — the pin will be lost on next env rebuild. Must be added and pinned to a 4.x version (e.g. opencv-python-headless==4.10.0.84) which actually ships CascadeClassifier + Haar XML data.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "server.py:_has_human_subject",
+        "issue": "The outer try/except in _has_human_subject swallows ImportError silently and returns True — but the failure mode we hit is per-cascade AttributeError inside the inner try (which continues the loop) so the outer 'return True' safety net never fires. Behavior would be much safer if any TRUE exception path (missing cascade files, missing CascadeClassifier symbol) returned True (accept) rather than False (drop). Currently the code fails closed and silently blocks 100% of images."
+      }
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter19_tryons_human_detection.py",
+    "/app/test_reports/pytest/iter19_tryons_human.xml"
+  ],
+  "action_items": [
+    "URGENT: Downgrade opencv-python-headless to 4.10.0.84 (or any 4.x). Run: pip install 'opencv-python-headless==4.10.0.84' && sudo supervisorctl restart backend. Then re-run pytest /app/backend/tests/test_iter19_tryons_human_detection.py — expect tryons list to be non-empty for at least one category.",
+    "Add 'opencv-python-headless==4.10.0.84' to /app/backend/requirements.txt so it survives fresh installs.",
+    "Consider hardening _has_human_subject(): if cv2.CascadeClassifier is missing OR the XML file path does not exist on disk, log ONCE and return True (accept) — never fail-closed on a config/dependency problem, otherwise the whole feature silently stops working.",
+    "Optionally add a startup self-check that verifies the Haar cascade files load and logs a WARNING (or refuses to start) if they don't — would have caught this bug in seconds instead of after generation.",
+    "After the fix lands, main agent should re-verify by uploading a real product photo via /admin (New Product > any category) and confirming Model A/B/C/D thumbnails render (not just Studio Shot)."
+  ],
+  "critical_code_review_comments": [
+    "server.py:370 _has_human_subject — the 'fail-closed' design is dangerous. When cv2 is misconfigured (as it is right now), the function silently returns False for every image, so the retry logic drops 100% of AI output. The safer contract is: 'if detection is impossible, accept the image and log a WARNING'. Currently the outer try/except catches ImportError only; the per-cascade inner try/except swallows every AttributeError and lets the loop exit normally with return False.",
+    "server.py:436 admin_generate_tryons — creates a new LlmChat + session_id inside the retry loop for EACH attempt, so every retry is a fresh chat context. That is fine for correctness but noisy for logging/cost. Consider reusing one chat per variant.",
+    "server.py:340 _tryon_prompts — 'ABSOLUTE REQUIREMENT' wording is good; however Nano Banana ignores negative constraints frequently. The reliability really depends on the post-generation filter working — which is exactly the broken piece here.",
+    "requirements.txt — opencv-python-headless is a runtime dependency now (imported unconditionally on every /admin/images/tryons call). Not listing it in requirements.txt is a latent break-on-rebuild bug.",
+    "Test coverage gap: there is no assertion in the backend suite that at least ONE tryon variant is returned end-to-end. Because the review request explicitly permits empty tryons, the pytest suite currently 'passes' while the feature is 100% broken. Recommend adding a smoke test that runs the endpoint once with a real reference image and asserts len(tryons) >= 1 (with a generous timeout) — this would catch the silent-drop regression."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter19_tryons_human_detection.py (new — 5 tests, 145s wall time)"
+  ],
+  "success_rate": {"backend": "5/5 pytest cases pass structurally, but the feature is 0% functional (0 tryons returned across 4 category invocations, 24/24 Nano Banana attempts silently dropped)"},
+  "test_credentials": "admin@luxe.com / admin123 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None. The admin_settings regression test flips site_name to iter19-<pid> and restores prior value at end.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "The pytest suite at /app/backend/tests/test_iter19_tryons_human_detection.py is reusable. It downloads every returned tryon URL and independently applies cv2.CascadeClassifier to prove a human is visible. After the opencv downgrade fix, re-run it and expect at least Jewelry/Watches/no-category tests to log '[Category] returned N tryon variants: [...]' with N >= 1 and 'human detected via haarcascade_*.xml' for each. Backend logs at /var/log/supervisor/backend.err.log will confirm no more 'no human detected, retrying' spam.",
+  "rca of the issue": "Root cause: opencv-python-headless 5.0.0.93 dropped the built-in objdetect Python bindings AND removed the bundled Haar XML data files. Verified via `python -c 'import cv2; print(hasattr(cv2, \"CascadeClassifier\"))'` -> False, and `ls /root/.venv/lib/python3.11/site-packages/cv2/data/` -> only __pycache__ and __init__.py (no XMLs). The _has_human_subject() function catches the per-cascade AttributeError inside its inner try/except and continues the loop; after all 4 cascades fail it returns False. In admin_generate_tryons, False triggers a retry, and after 3 retries the variant is dropped. Net result: response.tryons is always []. Reproduction: `curl -X POST -H 'Authorization: Bearer $TOKEN' -F 'file=@any.jpg' -F 'category=Jewelry' https://curated-luxury-goods.preview.emergentagent.com/api/admin/images/tryons?variants=2` -> returns {studio:{...}, tryons:[]} every time. Mitigation: (a) downgrade opencv-python-headless to 4.10.0.84 (or 4.11/4.12/4.13 — any 4.x), (b) pin in requirements.txt, (c) change _has_human_subject to fail-OPEN (return True) when CascadeClassifier or cv2.data files are unavailable, and log a WARNING at import time."
+}

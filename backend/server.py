@@ -338,28 +338,60 @@ _MODELS = [
 
 
 def _tryon_prompts(category: str, variants: int) -> List[str]:
-    """Category-aware prompts that ALWAYS show the item worn/carried by a real model."""
+    """Universal 'always on a model' prompts. Category adds framing, but NEVER removes the model requirement."""
     cat = (category or "").lower()
     if cat in ("handbags", "bag", "handbag"):
-        framing = "The model MUST be holding or wearing the exact handbag prominently (crossbody, over-shoulder, or hand-carried). Tight torso-and-hand crop, the bag fills most of the frame. The bag is the visual anchor"
+        detail = "The bag is held, worn crossbody, or on the shoulder. Torso-and-hand crop."
     elif cat in ("jewelry", "necklace", "bracelet", "ring", "earrings"):
-        framing = "The model MUST be wearing the exact jewelry on the correct body part (necklace on neck / bracelet on wrist / ring on finger / earrings on ear). Extreme macro close-up, minimal skin visible, jewelry fills the frame"
+        detail = "The jewelry is worn on the correct body part (necklace/bracelet/ring/earring). Macro close-up of the worn item."
     elif cat in ("watches", "watch"):
-        framing = "The model MUST be wearing the exact watch on her wrist. Close-up on the wrist, watch fills most of the frame"
+        detail = "The watch is worn on the wrist. Close-up on the wrist."
     elif cat in ("shoes", "shoe", "sneakers", "heels", "boots"):
-        framing = "The model MUST be wearing the exact footwear on her feet. Low-angle shot, tight ankle-and-foot crop with just enough leg to show they are worn"
+        detail = "The footwear is worn on the feet. Low-angle ankle-and-foot crop with visible legs to confirm they are worn."
     elif cat in ("accessories", "sunglasses", "scarf", "hat", "belt"):
-        framing = "The model MUST be wearing the exact accessory (sunglasses on face / scarf around neck / hat on head / belt on waist). Tight face-or-torso crop"
+        detail = "The accessory is worn on the correct body part (sunglasses on the face, scarf on the neck, hat on the head, belt on the waist)."
     else:
-        framing = "The model MUST be physically wearing the exact garment on her body. Medium torso-to-thigh crop, garment fills the frame. NEVER show the garment floating, held, or on a hanger"
+        detail = "The garment is physically worn on the body. Torso-to-thigh crop."
 
-    base = (
-        "CRITICAL RULE 1: The output image MUST contain a real human fashion model. Never return an isolated product shot or a garment on a hanger. "
-        "CRITICAL RULE 2: The exact item shown in the reference photo MUST appear on the model — same color, texture, hardware, logos, stitching, and proportions. Do not alter the item. "
-        f"{framing}. Professional editorial fashion photography, clean off-white studio backdrop, soft directional lighting, 4:5 vertical aspect, photorealistic, high resolution."
+    universal = (
+        "ABSOLUTE REQUIREMENT: The generated image MUST contain a visible human fashion model wearing/holding the item from the reference photo. "
+        "Do NOT return an isolated product photo. Do NOT return the item on a mannequin, hanger, table, or floor. Do NOT crop out the human — at least the model's face, hand, wrist, ear, neck, foot, or torso must be clearly visible depending on the item. "
+        "The reference item MUST appear exactly as shown — same color, texture, hardware, logos, stitching, and proportions. Do not alter or embellish it. "
     )
-    prompts = [f"{base} Model: {_MODELS[i % len(_MODELS)]}, elegant natural pose that highlights the item being worn." for i in range(max(1, min(variants, 4)))]
+    prompts = []
+    for i in range(max(1, min(variants, 4))):
+        prompts.append(
+            f"{universal}{detail} Model: {_MODELS[i % len(_MODELS)]}, elegant natural pose. "
+            "Professional editorial fashion photography, clean off-white studio backdrop, soft directional lighting, 4:5 vertical aspect, photorealistic, high resolution."
+        )
     return prompts
+
+
+def _has_human_subject(png_bytes: bytes) -> bool:
+    """Fast Haar-cascade face + upper-body detection. Returns True if a person is visible."""
+    try:
+        import cv2
+        import numpy as np
+        arr = np.frombuffer(png_bytes, dtype=np.uint8)
+        img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if img is None:
+            return False
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        for cascade_file in ("haarcascade_frontalface_default.xml", "haarcascade_profileface.xml", "haarcascade_upperbody.xml", "haarcascade_fullbody.xml"):
+            path = cv2.data.haarcascades + cascade_file
+            try:
+                clf = cv2.CascadeClassifier(path)
+                if clf.empty():
+                    continue
+                hits = clf.detectMultiScale(gray, scaleFactor=1.15, minNeighbors=4, minSize=(60, 60))
+                if len(hits) > 0:
+                    return True
+            except Exception:
+                continue
+        return False
+    except Exception:
+        # If cv2 fails, don't block generation — accept the image
+        return True
 
 
 @api.post("/admin/images/tryons")
@@ -391,26 +423,42 @@ async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4,
     except Exception as e:
         logging.exception(f"studio enhance failed: {e}")
 
-    # 2. Nano Banana try-on variants
+    # 2. Nano Banana try-on variants — with model-presence validation + retries
     import base64 as _b64
     tryons: List[Dict[str, Any]] = []
     b64_input = _b64.b64encode(raw).decode("utf-8")
     prompts = _tryon_prompts(category, variants)
+    labels = ["Model A", "Model B", "Model C", "Model D"]
     try:
         from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent  # type: ignore
         for i, prompt in enumerate(prompts):
-            try:
-                chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"tryon-{uuid.uuid4().hex[:8]}", system_message="You are a fashion photography AI focused on faithful product representation.")
-                chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
-                msg = UserMessage(text=prompt, file_contents=[ImageContent(b64_input)])
-                _text, images = await chat.send_message_multimodal_response(msg)
-                if images:
+            saved = False
+            for attempt in range(3):  # up to 3 attempts per variant
+                try:
+                    aggressive = prompt if attempt == 0 else (
+                        prompt +
+                        f" ATTEMPT {attempt+1}: The previous output was rejected because no human model was visible. "
+                        "You MUST include a clearly-visible human model in this output. Show at least the model's face, hands, wrist, neck, ear, foot, or torso."
+                    )
+                    chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"tryon-{uuid.uuid4().hex[:8]}", system_message="You are a fashion photography AI. You MUST always place items on visible human models.")
+                    chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
+                    msg = UserMessage(text=aggressive, file_contents=[ImageContent(b64_input)])
+                    _text, images = await chat.send_message_multimodal_response(msg)
+                    if not images:
+                        continue
                     img_bytes = _b64.b64decode(images[0]["data"])
+                    if not _has_human_subject(img_bytes):
+                        logging.info(f"tryon variant {i} attempt {attempt+1}: no human detected, retrying")
+                        continue
                     fn = f"{uuid.uuid4().hex}_tryon{i}.png"
                     (UPLOAD_DIR / fn).write_bytes(img_bytes)
-                    tryons.append({"url": f"/api/uploads/{fn}", "label": ["Model A","Model B","Model C","Model D"][i]})
-            except Exception as ie:
-                logging.exception(f"tryon variant {i} failed: {ie}")
+                    tryons.append({"url": f"/api/uploads/{fn}", "label": labels[i]})
+                    saved = True
+                    break
+                except Exception as ie:
+                    logging.exception(f"tryon variant {i} attempt {attempt+1} error: {ie}")
+            if not saved:
+                logging.warning(f"tryon variant {i} skipped after 3 failed attempts (no human subject detected)")
     except Exception as e:
         logging.exception(f"tryon generation failed: {e}")
 

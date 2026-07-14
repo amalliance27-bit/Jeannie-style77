@@ -63,12 +63,24 @@ export default function AdminSettings() {
 
   const test = async (provider) => {
     setTestResults((r) => ({ ...r, [provider]: { loading: true } }));
+    // Auto-save current form state first so users don't have to remember to save before testing
+    try {
+      const payload = { ...s };
+      ['stripe_secret_key', 'paypal_client_secret', 'resend_api_key'].forEach((k) => {
+        if (typeof payload[k] === 'string' && payload[k].startsWith('****')) delete payload[k];
+      });
+      delete payload.stripe_secret_key_set; delete payload.paypal_client_secret_set; delete payload.resend_api_key_set; delete payload.updated_at;
+      await api.put('/admin/settings', payload);
+    } catch (e) {
+      setTestResults((r) => ({ ...r, [provider]: { ok: false, message: 'Save failed before test — check network' } }));
+      return;
+    }
     try {
       const { data } = await api.post(`/admin/settings/test/${provider}`);
       setTestResults((r) => ({ ...r, [provider]: data }));
       if (data.ok) toast.success(`${provider}: ${data.message}`); else toast.error(`${provider}: ${data.message}`);
     } catch (e) {
-      setTestResults((r) => ({ ...r, [provider]: { ok: false, message: 'Request failed' } }));
+      setTestResults((r) => ({ ...r, [provider]: { ok: false, message: e.response?.data?.detail || 'Request failed' } }));
     }
   };
 

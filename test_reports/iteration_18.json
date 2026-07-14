@@ -1,0 +1,32 @@
+{
+  "summary": "Verified iteration_18 follow-ups end-to-end. Backend pytest 5/5 pass covering (a) blank DB creds -> /admin/settings/test/paypal returns ok:false 'PayPal not configured...', (b) PUT bogus creds persists, (c) subsequent Test returns real PayPal 401 'Client Authentication failed / invalid_client', (d) /api/config/public exposes paypal_client_id + paypal_enabled=true and never leaks the secret, (e) /admin/images/tryons multipart with category=Handbags returns {studio, tryons} with all URLs reachable as images. Frontend Playwright confirmed AdminSettings Test Connection auto-saves before testing (network trace: PUT /admin/settings fired at idx 0, POST /admin/settings/test/paypal at idx 1) and the modified paypal_client_id 'iter18_verify_id_v2' persisted in DB. New Product > Handbags > upload photo produced all 5 variants (variant-0 studio + variant-1..4 Nano Banana models). Screenshot shows Model A/B/C/D as human women wearing/holding red garment on off-white studio backdrop, matching the 'CRITICAL RULE 1: real human fashion model' prompt directive.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter18_paypal_and_tryons.py",
+    "/app/test_reports/pytest/iter18_paypal_tryons.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py _paypal_creds() now reads settings from DB on every call — fixes the stale-globals bug that caused Test to always fail after saving. paypal_create_order and paypal_capture_order now derive base from _paypal_creds too (no more PAYPAL_BASE global leak).",
+    "server.py admin_test_provider(paypal) properly maps HTTPException 401 into ok:false + message, so the frontend can surface PayPal's real 'Client Authentication failed' text instead of a generic 500.",
+    "AdminSettings.jsx test() correctly strips masked secrets from the auto-save payload (avoids overwriting stored secrets with '****' round-trip) — same defensive stripping that save() uses. Good.",
+    "AdminSettings.jsx test() early-returns if the pre-test PUT fails, and shows a clear message; this prevents a confusing '401' when the real problem is a network hiccup.",
+    "_tryon_prompts() correctly uses 'CRITICAL RULE 1/2' language plus category-specific framing (Handbags/Jewelry/Watches/Shoes/Accessories/default garment). Verified in end-to-end UI test — all 4 Nano Banana variants returned human models wearing the item (no hangers, no floating items).",
+    "Minor: admin_put_settings still keeps live global-var mutations (PAYPAL_CLIENT_ID etc.) even though _paypal_creds no longer reads them. Harmless but dead code — consider removing for clarity.",
+    "Minor: AppContext hydrates user from GET /api/auth/me asynchronously, so a hard reload of /admin/settings briefly renders Navigate to /login before the token check completes. Pre-existing issue, not part of this iteration but worth noting."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter18_paypal_and_tryons.py (new)"
+  ],
+  "success_rate": {"backend": "100% (5/5)", "frontend": "100% (settings auto-save + tryons handbags flow verified)"},
+  "test_credentials": "admin@luxe.com / admin123 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "PayPal creds in DB were manipulated: (1) test fixture cleared them via motor to verify not-configured branch, restored after each test; (2) frontend test left paypal_client_id='iter18_verify_id_v2' + paypal_client_secret='bogus_secret' in DB — safe values, PayPal 401s are the expected test behavior.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "iter18 fully verified: (1) PayPal Test-Connection reads DB fresh + auto-saves from AdminSettings — both proven. (2) Nano Banana try-on prompts consistently produce human models wearing the item — Model A/B/C/D all showed a person wearing red garment when a red rectangle was uploaded. Reusable pytest file /app/backend/tests/test_iter18_paypal_and_tryons.py exercises both flows in ~28s and cleans up its own DB mutations. DB currently holds paypal_client_id='iter18_verify_id_v2' + paypal_client_secret='bogus_secret' (both bogus, safe for further testing). Note: hard-reload of /admin/* redirects to /login due to async user hydration in AppContext — use client-side nav via ADMIN link click instead of page.goto in future frontend scripts."
+}

@@ -190,17 +190,35 @@ async def send_email(to: str, subject: str, html: str):
 
 
 # --------------------------- PayPal helpers ---------------------------
+async def _paypal_creds():
+    """Read credentials from DB first, fall back to env. Always fresh."""
+    s = await db.settings.find_one({"_id": "site"}) or {}
+    cid = (s.get("paypal_client_id") or PAYPAL_CLIENT_ID or "").strip()
+    csec = (s.get("paypal_client_secret") or PAYPAL_CLIENT_SECRET or "").strip()
+    mode = (s.get("paypal_mode") or PAYPAL_MODE or "sandbox").strip().lower()
+    base = "https://api-m.sandbox.paypal.com" if mode == "sandbox" else "https://api-m.paypal.com"
+    return cid, csec, mode, base
+
+
 async def _paypal_token():
-    if not (PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET):
-        raise HTTPException(503, "PayPal not configured. Add PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in backend/.env")
+    cid, csec, _mode, base = await _paypal_creds()
+    if not (cid and csec):
+        raise HTTPException(503, "PayPal not configured. Save both Client ID and Client Secret in Admin → Settings.")
     async with httpx.AsyncClient(timeout=20) as cli:
         r = await cli.post(
-            f"{PAYPAL_BASE}/v1/oauth2/token",
+            f"{base}/v1/oauth2/token",
             data={"grant_type": "client_credentials"},
-            auth=(PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET),
+            auth=(cid, csec),
             headers={"Accept": "application/json"},
         )
-        r.raise_for_status()
+        if r.status_code >= 300:
+            # Surface PayPal's real error (invalid_client, etc.) — much better than a generic 500
+            try:
+                err = r.json()
+                detail = err.get("error_description") or err.get("error") or r.text
+            except Exception:
+                detail = r.text
+            raise HTTPException(401, f"PayPal rejected credentials ({r.status_code}): {detail}")
         return r.json()["access_token"]
 
 
@@ -320,26 +338,27 @@ _MODELS = [
 
 
 def _tryon_prompts(category: str, variants: int) -> List[str]:
-    """Category-aware prompts that keep the actual product as the focal point."""
+    """Category-aware prompts that ALWAYS show the item worn/carried by a real model."""
     cat = (category or "").lower()
     if cat in ("handbags", "bag", "handbag"):
-        framing = "hero product shot: model holds the exact handbag prominently against her body, tight torso-and-hand crop, the bag fills most of the frame"
+        framing = "The model MUST be holding or wearing the exact handbag prominently (crossbody, over-shoulder, or hand-carried). Tight torso-and-hand crop, the bag fills most of the frame. The bag is the visual anchor"
     elif cat in ("jewelry", "necklace", "bracelet", "ring", "earrings"):
-        framing = "extreme close-up on the exact jewelry piece worn on the model (neck / wrist / hand / ear as appropriate), macro focus on the item, minimal skin visible, jewelry fills the frame"
+        framing = "The model MUST be wearing the exact jewelry on the correct body part (necklace on neck / bracelet on wrist / ring on finger / earrings on ear). Extreme macro close-up, minimal skin visible, jewelry fills the frame"
     elif cat in ("watches", "watch"):
-        framing = "close-up on the model's wrist wearing the exact watch, watch fills most of the frame, elegant hand pose"
+        framing = "The model MUST be wearing the exact watch on her wrist. Close-up on the wrist, watch fills most of the frame"
     elif cat in ("shoes", "shoe", "sneakers", "heels", "boots"):
-        framing = "low-angle shot showcasing the exact footwear on the model's feet, shoes fill the lower two-thirds of frame, tight ankle-and-foot crop"
+        framing = "The model MUST be wearing the exact footwear on her feet. Low-angle shot, tight ankle-and-foot crop with just enough leg to show they are worn"
     elif cat in ("accessories", "sunglasses", "scarf", "hat", "belt"):
-        framing = "tight face/torso crop that centers the exact accessory on the model, the item is the clear visual anchor"
-    else:  # apparel: Women / Men clothing
-        framing = "medium torso-to-thigh crop of model wearing the exact garment, garment fills the frame, minimal background, waist-up framing when appropriate"
+        framing = "The model MUST be wearing the exact accessory (sunglasses on face / scarf around neck / hat on head / belt on waist). Tight face-or-torso crop"
+    else:
+        framing = "The model MUST be physically wearing the exact garment on her body. Medium torso-to-thigh crop, garment fills the frame. NEVER show the garment floating, held, or on a hanger"
 
     base = (
-        "IMPORTANT: keep the exact item shown in the reference photo — same color, texture, hardware, logos, stitching, and proportions. Do not change or embellish the item. "
+        "CRITICAL RULE 1: The output image MUST contain a real human fashion model. Never return an isolated product shot or a garment on a hanger. "
+        "CRITICAL RULE 2: The exact item shown in the reference photo MUST appear on the model — same color, texture, hardware, logos, stitching, and proportions. Do not alter the item. "
         f"{framing}. Professional editorial fashion photography, clean off-white studio backdrop, soft directional lighting, 4:5 vertical aspect, photorealistic, high resolution."
     )
-    prompts = [f"{base} Model: {_MODELS[i % len(_MODELS)]}, elegant natural pose that highlights the item." for i in range(max(1, min(variants, 4)))]
+    prompts = [f"{base} Model: {_MODELS[i % len(_MODELS)]}, elegant natural pose that highlights the item being worn." for i in range(max(1, min(variants, 4)))]
     return prompts
 
 
@@ -536,18 +555,19 @@ async def admin_refund_order(oid: str, data: RefundIn, _=Depends(require_admin))
                         result["gateway_result"] = rr.json()
         elif method == "paypal":
             pp_order_id = order.get("paypal_order_id")
-            if pp_order_id and PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET:
+            cid, cs, mode, base = await _paypal_creds()
+            if pp_order_id and cid and cs:
                 token = await _paypal_token()
                 # Get capture id from the order
                 async with httpx.AsyncClient(timeout=25) as cli:
-                    o = await cli.get(f"{PAYPAL_BASE}/v2/checkout/orders/{pp_order_id}", headers={"Authorization": f"Bearer {token}"})
+                    o = await cli.get(f"{base}/v2/checkout/orders/{pp_order_id}", headers={"Authorization": f"Bearer {token}"})
                     if o.status_code < 300:
                         pus = o.json().get("purchase_units", [])
                         caps = pus[0].get("payments", {}).get("captures", []) if pus else []
                         if caps:
                             cap_id = caps[0]["id"]
                             body = {"amount": {"value": f"{amount:.2f}", "currency_code": "USD"}, "note_to_payer": data.reason}
-                            rr = await cli.post(f"{PAYPAL_BASE}/v2/payments/captures/{cap_id}/refund", headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"}, json=body)
+                            rr = await cli.post(f"{base}/v2/payments/captures/{cap_id}/refund", headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"}, json=body)
                             result["gateway_result"] = rr.json()
         # zelle/venmo/cashapp/manual: no automatic gateway refund — mark manually and email buyer
     except Exception as e:
@@ -574,9 +594,10 @@ async def admin_refund_order(oid: str, data: RefundIn, _=Depends(require_admin))
 async def paypal_create_order(items: List[CartItem], user=Depends(get_current_user)):
     order = await _compute_order(items)
     token = await _paypal_token()
+    _cid, _cs, _mode, base = await _paypal_creds()
     async with httpx.AsyncClient(timeout=30) as cli:
         r = await cli.post(
-            f"{PAYPAL_BASE}/v2/checkout/orders",
+            f"{base}/v2/checkout/orders",
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
             json={"intent": "CAPTURE", "purchase_units": [{"amount": {"currency_code": "USD", "value": f"{order['total']:.2f}"}}]},
         )
@@ -602,9 +623,10 @@ async def paypal_create_order(items: List[CartItem], user=Depends(get_current_us
 @api.post("/checkout/paypal/capture/{order_id}")
 async def paypal_capture_order(order_id: str, user=Depends(get_current_user)):
     token = await _paypal_token()
+    _cid, _cs, _mode, base = await _paypal_creds()
     async with httpx.AsyncClient(timeout=30) as cli:
         r = await cli.post(
-            f"{PAYPAL_BASE}/v2/checkout/orders/{order_id}/capture",
+            f"{base}/v2/checkout/orders/{order_id}/capture",
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         )
         if r.status_code >= 300:
@@ -632,7 +654,8 @@ async def paypal_capture_order(order_id: str, user=Depends(get_current_user)):
 
 @api.get("/config/public")
 async def public_config():
-    return {"paypal_client_id": PAYPAL_CLIENT_ID, "paypal_enabled": bool(PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET)}
+    cid, csec, _mode, _base = await _paypal_creds()
+    return {"paypal_client_id": cid, "paypal_enabled": bool(cid and csec)}
 
 
 # --------------------------- Social posting ---------------------------

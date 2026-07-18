@@ -1,0 +1,39 @@
+{
+  "summary": "Iteration 20 verified: the MediaPipe migration + fail-open rewrite of _has_human_subject() completely resolves iteration_19's silent 100% drop bug. All 7 pytest cases pass in 53s. Unit tests confirm: (a) True for a real portrait, (b) False for a synthetic product-only rectangle, (c) True (fail-open) for undecodable bytes. E2E tests confirm the /api/admin/images/tryons endpoint returns 2/2 tryons for both Jewelry and no-category calls (up from 0/2 pre-fix); every returned URL is reachable via /api/uploads and yields valid image bytes (>1KB, PIL-verifiable). Regressions green: /api/uploads static mount serves studio images, PUT /api/admin/settings persists site_name. requirements.txt now correctly lists mediapipe==0.10.18, opencv-contrib-python==4.11.0.86 and opencv-python-headless==5.0.0.93 — cv2.__version__ resolves to 4.11.0 in-process because opencv-contrib-python wins the import order, so cv2.imdecode and cv2.cvtColor work fine.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "/api/admin/images/tryons",
+        "issue": "opencv-python-headless==5.0.0.93 is still listed in requirements.txt but is shadowed by opencv-contrib-python==4.11.0.86 at runtime (cv2.__version__ == 4.11.0). It is not causing any breakage because the code only uses cv2.imdecode/cv2.cvtColor which both packages export, but keeping two conflicting cv2 wheels installed is a foot-gun for future maintainers. Consider removing opencv-python-headless from requirements.txt or downgrading it to a matching 4.x version."
+      },
+      {
+        "endpoint": "server.py:_has_human_subject",
+        "issue": "MediaPipe emits noisy stderr on every call (InitializeLog / XNNPACK / inference_feedback_manager warnings). Not functional, but produces log spam under load. Consider suppressing absl logs at startup (absl.logging.set_verbosity(absl.logging.ERROR))."
+      }
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter20_mediapipe_tryons.py",
+    "/app/test_reports/pytest/iter20_results.xml"
+  ],
+  "action_items": [
+    "OPTIONAL: Deduplicate cv2 wheels in requirements.txt (remove opencv-python-headless==5.0.0.93 OR downgrade to a 4.x line). Runtime is fine today thanks to opencv-contrib-python==4.11.0.86 taking precedence, but the mixed install is a latent conflict.",
+    "OPTIONAL: Silence MediaPipe/absl warning spam via absl.logging.set_verbosity(absl.logging.ERROR) at import time so backend.err.log stays readable in production."
+  ],
+  "critical_code_review_comments": [
+    "server.py:370 _has_human_subject — now correctly fail-OPEN in every error path (return True on Exception, return True on cv2.imdecode==None). This is the right contract and directly closes the iteration_19 regression.",
+    "server.py:383 uses `with mp.solutions.face_detection.FaceDetection(...)` PER CALL — that reloads the tflite model every invocation (~50-100ms overhead per attempt). With up to 3 retries per variant x 2-4 variants that is ~1s of avoidable graph-build cost per request. Consider caching module-level singletons for face_detection and pose (thread-safety of mp Solution objects is fine for CPU inference).",
+    "server.py:437 admin_generate_tryons still builds a fresh LlmChat inside the retry loop — same comment as iter_19 review: fine for correctness, wasteful for cost/logging. Not a bug, just an efficiency note.",
+    "requirements.txt still ships two opencv wheels (opencv-contrib-python 4.11 AND opencv-python-headless 5.0). The current import order happens to pick the 4.11 one so cv2.imdecode works, but a fresh install on a slightly different Python/pip version could invert that ordering and re-break decoding silently. Prefer exactly one cv2 wheel."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter20_mediapipe_tryons.py"],
+  "success_rate": {"backend": "7/7 pytest cases pass (100%). 2/2 tryon variants returned per endpoint call. 0/2 pre-fix (iter19) -> 2/2 post-fix (iter20)."},
+  "test_credentials": "admin@luxe.com / admin123 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None. test_admin_settings_put_still_saves flips site_name to iter20-<pid> and restores the prior value on teardown.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "test_iter20_mediapipe_tryons.py is the canonical suite for the human-detection + tryons feature. Structure: (A) TestHasHumanSubjectUnit imports /app/backend/server._has_human_subject directly and checks portrait/product/junk cases. (B) TestTryonsEndpoint hits the live /api/admin/images/tryons with variants=2 for Jewelry and empty category, expects len(tryons)>=1 and every url downloadable+PIL-valid. (C) TestRegressions verifies /api/uploads static mount and PUT /api/admin/settings. Nano Banana takes 15-40s per attempt so total wall time is ~50s. Portrait fixture is downloaded live from https://storage.googleapis.com/mediapipe-assets/portrait.jpg — that URL was reachable on 2026-01. If it becomes unreachable, embed a small real face JPEG in the test file instead.",
+  "rca of the issue": "The iteration_19 blocker (opencv 5.0 missing CascadeClassifier + empty cv2/data/) is fully resolved. E1's fix: (1) swapped the detector to mediapipe.solutions.face_detection (model_selection=1, min_detection_confidence=0.3) with mediapipe.solutions.pose.Pose as fallback — both models ship with the mediapipe wheel so no external XML files are needed, (2) added a blanket try/except that fail-OPENs (returns True) on any exception, plus fail-OPEN on cv2.imdecode==None, so a broken detector can never silently drop 100% of AI output again, (3) pinned mediapipe==0.10.18 in requirements.txt. Verified in-process: face image -> True, product-only rectangle -> False, junk bytes -> True. Verified via HTTP: 2/2 variants returned for Jewelry and no-category (was 0/2 in iter_19)."
+}

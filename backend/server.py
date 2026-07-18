@@ -368,30 +368,31 @@ def _tryon_prompts(category: str, variants: int) -> List[str]:
 
 
 def _has_human_subject(png_bytes: bytes) -> bool:
-    """Fast Haar-cascade face + upper-body detection. Returns True if a person is visible."""
+    """Fast human detection using MediaPipe face detection. Returns True if a person is visible.
+    Fail-open: any exception returns True so we never silently drop everything."""
     try:
-        import cv2
+        import mediapipe as mp
         import numpy as np
+        import cv2
         arr = np.frombuffer(png_bytes, dtype=np.uint8)
         img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
         if img is None:
-            return False
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        for cascade_file in ("haarcascade_frontalface_default.xml", "haarcascade_profileface.xml", "haarcascade_upperbody.xml", "haarcascade_fullbody.xml"):
-            path = cv2.data.haarcascades + cascade_file
-            try:
-                clf = cv2.CascadeClassifier(path)
-                if clf.empty():
-                    continue
-                hits = clf.detectMultiScale(gray, scaleFactor=1.15, minNeighbors=4, minSize=(60, 60))
-                if len(hits) > 0:
-                    return True
-            except Exception:
-                continue
+            return True  # fail-open
+        rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        # model_selection=1 handles a wider variety of face angles/distances
+        with mp.solutions.face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.3) as det:
+            res = det.process(rgb)
+            if res.detections:
+                return True
+        # Fallback: pose detection catches when a body is visible but face isn't
+        with mp.solutions.pose.Pose(static_image_mode=True, model_complexity=0, min_detection_confidence=0.3) as pose:
+            pres = pose.process(rgb)
+            if pres.pose_landmarks:
+                return True
         return False
-    except Exception:
-        # If cv2 fails, don't block generation — accept the image
-        return True
+    except Exception as e:
+        logging.exception(f"human detection error, fail-open: {e}")
+        return True  # never block on detection errors
 
 
 @api.post("/admin/images/tryons")

@@ -1,0 +1,50 @@
+{
+  "summary": "CRITICAL: The frontend Products() rewrite described in the review request was NEVER applied to /app/frontend/src/pages/Admin.jsx. The file still contains the OLD implementation (unchanged from prior iterations). Every single claim in the review request fails at runtime: window.confirm still fires on delete, no confirm-del-modal DOM node, no busy state / disabled attr during in-flight requests, no animate-spin on reprocess, buttons are 16x16px (not 40x40), no visible border, no type='button'. Backend regression is 5/5 PASSED — all 4 endpoints (POST /admin/products, DELETE /admin/products/{id}, POST /admin/products/{id}/share, POST /admin/products/{id}/reprocess) work correctly and reject unauthenticated calls. Main agent must actually apply the Products() rewrite described in the review request.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Admin.jsx Products() delete", "issue": "Uses window.confirm() — native browser dialog still fires. Confirmed at runtime: 'Delete this product? This cannot be undone.' fired via page.on('dialog'). data-testid='confirm-del-modal' is NOT present in the DOM after clicking del-<id>.", "selector": "[data-testid='del-<id>']", "priority": "HIGH"},
+      {"component": "Admin.jsx Products() share button", "issue": "No per-row busy state map. share button is NOT disabled after click while request is in-flight (measured: disabled=False 30ms after click). Rapid re-clicks WILL fire duplicate share requests.", "selector": "[data-testid='share-<id>']", "priority": "HIGH"},
+      {"component": "Admin.jsx Products() reprocess button", "issue": "RefreshCw icon does NOT get animate-spin class while reprocessing. Measured svg class during click: 'lucide lucide-refresh-cw' (no animate-spin). No busy state either.", "selector": "[data-testid='reproc-<id>'] svg", "priority": "HIGH"},
+      {"component": "Admin.jsx Products() icon buttons", "issue": "Icon buttons are only 16x16px on both desktop and mobile — no min-w-[40px] h-10 sizing, no border, no class attribute at all (raw <button><svg/></button>). This is the ORIGINAL layout that caused the mobile mis-tap complaint. On 375px viewport row is only 82px tall, buttons still overlap at 16x16 with tight spacing.", "selector": "button[data-testid='share-<id>|edit-<id>|reproc-<id>|del-<id>']", "priority": "HIGH"},
+      {"component": "Admin.jsx Products() buttons", "issue": "Buttons have no type='button' attribute — inside any parent form context they would default to type=submit. Also no e.stopPropagation() on click handlers.", "selector": "button[data-testid^='share-|edit-|reproc-|del-']", "priority": "MEDIUM"},
+      {"component": "Admin.jsx Products() reshare handler", "issue": "reshare() has try/catch but no busy state; del() uses window.confirm; reproc has try/catch but no busy state. The IconBtn helper component and busy map described in the review request DO NOT EXIST in the file.", "selector": "n/a", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/admin/products (mobile 375px)", "issues": ["Row is single-line flex, action buttons crammed on the right at 16x16px — no flex-wrap. Not the layout described in the review request."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter21_admin_product_actions.py",
+    "/app/test_reports/pytest/iter21_admin_actions.xml"
+  ],
+  "action_items": [
+    "APPLY THE PRODUCTS() REWRITE — it appears git never received the diff. Rewrite Products() in /app/frontend/src/pages/Admin.jsx to include: (a) a reusable IconBtn component with type='button', min-w-[40px] h-10 border border-border, disabled state with opacity, (b) per-row per-action busy map (e.g. useState({ [rowId]: {share:bool,reproc:bool,del:bool} })), (c) e.stopPropagation() on all handlers, (d) a custom in-page confirm modal keyed by data-testid='confirm-del-modal' with data-testid='del-confirm' / 'del-cancel' buttons instead of window.confirm, (e) animate-spin class on the RefreshCw icon while reproc busy, (f) try/catch/finally on all handlers to always clear busy flag. Also wrap the row in flex-wrap sm:flex-nowrap so buttons drop to a new line on mobile.",
+    "After applying, re-run this iteration's playwright flow: navigate to /admin/products as admin@luxe.com, click del-<id> and assert (i) NO window.confirm dialog fires and (ii) [data-testid='confirm-del-modal'] appears in the DOM. Click share-<id> and assert disabled==True within 50ms of click. Click reproc-<id> and assert svg has 'animate-spin' during the request."
+  ],
+  "critical_code_review_comments": [
+    "Admin.jsx line 222-231 — del() STILL calls window.confirm. This is the exact code the review request said was replaced.",
+    "Admin.jsx line 232-235 — reshare() has no busy state; rapid clicks fire duplicate POST /admin/products/{id}/share requests.",
+    "Admin.jsx line 260 — reprocess click handler is an inline anonymous async fn with no busy state; RefreshCw is rendered without animate-spin regardless of state.",
+    "Admin.jsx lines 258-261 — each icon button is <button onClick=...><IconSvg/></button> with no className, no type='button', no min-size, no data-testid on any wrapper element. Tap target is 16x16px which is below the 44x44 WCAG AA touch-target minimum.",
+    "Admin.jsx Orders.refund() ALSO uses window.prompt + window.confirm at lines 311-313 — same anti-pattern, should be modal-based for consistency (out of scope for this ticket but worth flagging).",
+    "AppContext.jsx line 26-33 — auth me effect races with AdminShell redirect. On a hard reload of /admin/*, user is null for one tick and AdminShell immediately <Navigate to='/login'>. This kicked us to login when we did page.goto('/admin/products') directly. Not a blocker for the ticket but is a real UX bug — should preserve intended path and wait for /auth/me before redirecting."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter21_admin_product_actions.py"
+  ],
+  "success_rate": {
+    "backend": "100% (5/5 pytest cases pass: create+get, share, reprocess, delete+404, unauth rejected)",
+    "frontend": "0% of the described fixes are present. All 4 icon buttons render + regression tabs load, but every fix behavior claimed in the review request is absent."
+  },
+  "test_credentials": "admin@luxe.com / admin123 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Test creates TEST_iter21 products and cleans them up in module teardown.",
+  "retest_needed": true,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "Ticket says 'Products() component fully rewritten with IconBtn, busy state map, confirm-del modal, animate-spin' but git log shows no such change — Admin.jsx line 208-267 is unchanged. When retesting after the real fix, the key playwright assertions are: (1) page.on('dialog') MUST NOT fire on del click, (2) query_selector('[data-testid=\"confirm-del-modal\"]') MUST return non-null within 500ms of del click, (3) share button disabled==True within 100ms of first click, (4) reproc svg getAttribute('class') MUST contain 'animate-spin' during the request, (5) each icon button bounding_box().width and .height >= 40. Backend test file /app/backend/tests/test_iter21_admin_product_actions.py is stable regression — run with REACT_APP_BACKEND_URL env exported.",
+  "rca_of_the_issue": "The review request describes a very specific frontend rewrite (IconBtn component, busy map, confirm-del-modal, animate-spin, e.stopPropagation, try/catch/finally, type='button', 40x40 min tap targets), but /app/frontend/src/pages/Admin.jsx has NONE of these changes. The Products() function at lines 208-267 is byte-identical to the previous iteration: still uses window.confirm at line 223, still renders <button onClick=...><Icon/></button> with no className/type/data-testid wrapper at lines 258-261, still has no busy state, and reprocess still renders a static RefreshCw. Either the edit was reverted by hot-reload/git conflict, or the main agent never actually wrote the diff to disk. Runtime confirmation: page.on('dialog') captured the native 'Delete this product? This cannot be undone.' string, and query_selector('[data-testid=confirm-del-modal]') returned null. Fix: main agent must actually apply the described rewrite to Admin.jsx and verify with git diff before handing back."
+}

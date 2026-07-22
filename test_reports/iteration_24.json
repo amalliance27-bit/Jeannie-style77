@@ -1,0 +1,37 @@
+{
+  "summary": "Iteration_24 backend-only verification of the new safe destructive-import endpoints. Ran 8 pytest cases covering the confirm-guard, auto-snapshot, backups listing, restore endpoint, error surfacing for bad rows and the non-destructive regression path. ALL 8 tests PASSED. DB integrity confirmed: preview started at 18 products and ended at 18 products (verified via /admin/stats before and after the run). The destructive test was executed only within a snapshot->restore roundtrip on the same call, per the safety directive.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/admin/import/backups", "issue": "No admin endpoint exists to delete or prune stale backup collections; each destructive test run leaves behind a products_backup_<ts> collection forever. Preview DB now has 2 leftover backup collections from this iteration. Consider adding DELETE /admin/import/backups/{name} or a max-N retention."},
+      {"endpoint": "/api/admin/import/products (replace:true)", "issue": "When existing catalog is empty, backup_collection field in the response is null. Behaviour is correct (nothing to snapshot) but is not documented in the response contract; client code should tolerate null. Also: the auto-snapshot writes to db[backup_id] which for empty catalogs skips insert_many() but still returns the name as null, so no phantom collection is created — good."},
+      {"endpoint": "/api/admin/import/products", "issue": "skip_existing_ids returns reason='duplicate id' as an entry in errors[] which mixes real failures with expected skips. Consider a separate 'skipped_details' list so operators can distinguish silent-skip vs true insert errors."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter24_import_safety.py",
+    "/app/test_reports/pytest/iter24_import_safety.xml"
+  ],
+  "action_items": [
+    "(Optional) Add DELETE /admin/import/backups/{name} to prune snapshot collections; the DB will accumulate one collection per destructive import call.",
+    "(Optional) Split response 'errors' vs 'skipped_details' so duplicate-id skips are not reported as errors when skip_existing_ids=true."
+  ],
+  "critical_code_review_comments": [
+    "server.py:555 — confirm check is correct and defensive (both missing and wrong-case rejected).",
+    "server.py:560 — snapshot uses find({}, {'_id':0}).to_list(10000). Hard cap of 10000 will silently truncate the backup for larger catalogs and then delete_many({}) will wipe the untouched rows too. RECOMMEND removing the 10000 cap or paging with a cursor for production safety.",
+    "server.py:626 — restore also caps at 10000 documents in .to_list(10000); same silent-truncation risk on large backups.",
+    "server.py:602 — errors[:50] cap silently drops error rows beyond 50. Add a total_errors count so callers know rows were truncated.",
+    "server.py:609 — list_collection_names() scans every collection; fine at current scale, worth noting."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter24_import_safety.py"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "not tested (per request)"},
+  "test_credentials": "admin@luxe.com / admin123 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Test rows were TEST_-prefixed uuids and deleted in module teardown. Two products_backup_<ts> collections were created by the destructive test and left in place (no delete-backup API exists). DB product count restored to the original 18.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Preview DB stable at 18 products. Backup collections products_backup_20260722_201402 and products_backup_20260722_201511 exist (both count=20 — they snapshotted 18 real + 2 short-lived TEST_ rows added by non-destructive tests earlier in the same run). Safe to reuse /app/backend/tests/test_iter24_import_safety.py for regression; it self-heals by cleaning up TEST_ ids and validates snapshot->restore in a single test. Do NOT test destructive import without confirm:REPLACE + immediate restore in the same test — use the pattern in TestDestructiveReplaceWithAutoRestore.",
+  "rca_of_the_issue": "N/A — no bugs found. The three safety features from iteration_23 all work correctly: (1) 400 is returned for replace:true without confirm='REPLACE' and DB is untouched, (2) auto-snapshot to products_backup_{ts} runs before delete_many and the collection name is returned in the response, (3) errors[] surfaces the specific reason and index for bad rows (verified with a missing-title row). New endpoints /admin/import/backups (listing) and /admin/import/restore/{name} (upsert restore) also work: restore returned restored==original_count and all original product ids were present again."
+}

@@ -173,6 +173,40 @@ export default function AdminSettings() {
           </div>
         </Card>
 
+        <Card title="Catalog Export / Import" icon={Truck} note="Move products between environments (e.g. preview → production). Export downloads a JSON file; Import uploads one. Perfect for migrating your 50+ items after publishing.">
+          <div className="flex flex-col gap-3">
+            <button type="button" onClick={async () => {
+              try {
+                const { data } = await api.get('/admin/export/products');
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href = url; a.download = `jjbstylish-products-${new Date().toISOString().slice(0,10)}.json`; a.click();
+                URL.revokeObjectURL(url);
+                toast.success(`Exported ${data.count} products`);
+              } catch (e) { toast.error('Export failed'); }
+            }} className="bg-foreground text-background px-5 py-3 overline w-full sm:w-auto" data-testid="export-products">Download Products JSON</button>
+
+            <label className="inline-flex items-center justify-center border border-foreground px-5 py-3 overline cursor-pointer hover:bg-foreground hover:text-background transition" data-testid="import-products-label">
+              Upload Products JSON
+              <input type="file" accept="application/json,.json" className="hidden" data-testid="import-products-input" onChange={async (e) => {
+                const file = e.target.files?.[0]; if (!file) return;
+                e.target.value = '';
+                try {
+                  const text = await file.text();
+                  const parsed = JSON.parse(text);
+                  const products = parsed.products || (Array.isArray(parsed) ? parsed : []);
+                  if (!products.length) { toast.error('No products found in file'); return; }
+                  const replace = window.confirm(`Import ${products.length} products?\n\nOK = ADD to existing catalog (skips duplicate IDs)\nCancel = do nothing`);
+                  if (!replace) return;
+                  const { data: r } = await api.post('/admin/import/products', { products, replace: false, skip_existing_ids: true });
+                  toast.success(`Imported ${r.inserted} products (${r.skipped} skipped)`);
+                } catch (err) { toast.error('Import failed: ' + (err.message || err)); }
+              }} />
+            </label>
+            <p className="text-xs font-light text-muted-foreground">Tip: If you need production images too, contact Emergent Support to clone your preview MongoDB + uploads volume — it's a one-click operation on their side.</p>
+          </div>
+        </Card>
+
         <Card title="Klarna & Afterpay (BNPL)" icon={CalendarClock} note="Buy Now Pay Later methods are handled by Stripe. Once enabled in your Stripe Dashboard they appear automatically at checkout — no extra keys needed.">
           <ol className="text-sm font-light space-y-2 list-decimal ml-5">
             <li>Sign in to your <a href="https://dashboard.stripe.com/settings/payment_methods" target="_blank" rel="noopener noreferrer" className="link-underline text-accent">Stripe Dashboard → Payment Methods</a>.</li>

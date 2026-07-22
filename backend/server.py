@@ -506,6 +506,135 @@ async def admin_reprocess_images(pid: str, _=Depends(require_admin)):
     return {"ok": True, "images": new_urls}
 
 
+
+# --------------------------- Catalog Export / Import (cross-environment migration) ---------------------------
+@api.get("/admin/export/products")
+async def admin_export_products(_=Depends(require_admin)):
+    products = await db.products.find({}, {"_id": 0}).to_list(5000)
+    designers = await db.designers.find({}, {"_id": 0}).to_list(1000) if "designers" in await db.list_collection_names() else []
+    return {"exported_at": now_iso(), "version": 1, "products": products, "designers": designers, "count": len(products)}
+
+
+@api.get("/admin/export/full")
+async def admin_export_full(_=Depends(require_admin)):
+    """Full site export: products, orders, consignments, users (email/name only), settings (secrets stripped)."""
+    products = await db.products.find({}, {"_id": 0}).to_list(5000)
+    orders = await db.orders.find({}, {"_id": 0}).to_list(5000)
+    consignments = await db.consignments.find({}, {"_id": 0}).to_list(5000)
+    users_raw = await db.users.find({}, {"_id": 0, "password": 0}).to_list(5000)
+    settings = await db.settings.find_one({"_id": "site"}) or {}
+    # Strip secrets from settings before export
+    for k in ("stripe_secret_key", "paypal_client_secret", "resend_api_key"):
+        settings.pop(k, None)
+    settings.pop("_id", None)
+    social = await db.settings.find_one({"_id": "social"}) or {}
+    social.pop("_id", None)
+    for k in ("fb_page_token", "ig_token", "wa_token", "tt_token"):
+        social.pop(k, None)
+    return {
+        "exported_at": now_iso(),
+        "version": 1,
+        "counts": {"products": len(products), "orders": len(orders), "consignments": len(consignments), "users": len(users_raw)},
+        "products": products,
+        "orders": orders,
+        "consignments": consignments,
+        "users": users_raw,
+        "settings": {"site": settings, "social": social},
+    }
+
+
+class ImportProductsIn(BaseModel):
+    products: List[Dict[str, Any]]
+    replace: bool = False  # if True, wipe existing products first
+    skip_existing_ids: bool = True
+    confirm: Optional[str] = None  # must equal "REPLACE" to allow replace:true
+
+
+@api.post("/admin/import/products")
+async def admin_import_products(data: ImportProductsIn, _=Depends(require_admin)):
+    if data.replace and data.confirm != "REPLACE":
+        raise HTTPException(400, "Destructive replace requires confirm:\"REPLACE\" in the body. Refusing to wipe products.")
+    backup_id = None
+    if data.replace:
+        # Auto-snapshot current catalog before wiping
+        existing = await db.products.find({}, {"_id": 0}).to_list(10000)
+        backup_id = f"products_backup_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}"
+        if existing:
+            await db[backup_id].insert_many(existing)
+        await db.products.delete_many({})
+    inserted = 0
+    skipped = 0
+    errors: List[Dict[str, Any]] = []
+    for idx, p in enumerate(data.products):
+        if not isinstance(p, dict) or not p.get("title"):
+            skipped += 1
+            errors.append({"index": idx, "reason": "missing title or not a dict"})
+            continue
+        p.setdefault("id", str(uuid.uuid4()))
+        p.setdefault("created_at", now_iso())
+        p.setdefault("authenticated", True)
+        p.setdefault("in_stock", True)
+        p.setdefault("currency", "USD")
+        # Drop mongo _id and any non-serializable types
+        p.pop("_id", None)
+        # Coerce datetime fields to strings
+        for k, v in list(p.items()):
+            if isinstance(v, datetime):
+                p[k] = v.isoformat()
+        if data.skip_existing_ids:
+            existing = await db.products.find_one({"id": p["id"]}, {"_id": 1})
+            if existing:
+                skipped += 1
+                errors.append({"index": idx, "id": p["id"], "reason": "duplicate id"})
+                continue
+        try:
+            await db.products.insert_one(p)
+            inserted += 1
+        except Exception as e:
+            skipped += 1
+            errors.append({"index": idx, "id": p.get("id"), "reason": str(e)[:200]})
+            logging.exception(f"import row {idx} ({p.get('id')}) failed: {e}")
+    return {
+        "ok": True,
+        "inserted": inserted,
+        "skipped": skipped,
+        "total_sent": len(data.products),
+        "errors": errors[:50],  # cap error list
+        "backup_collection": backup_id,
+    }
+
+
+@api.get("/admin/import/backups")
+async def admin_list_backups(_=Depends(require_admin)):
+    names = [n for n in await db.list_collection_names() if n.startswith("products_backup_")]
+    out = []
+    for n in sorted(names, reverse=True):
+        try:
+            c = await db[n].count_documents({})
+            out.append({"name": n, "count": c})
+        except Exception:
+            continue
+    return out
+
+
+@api.post("/admin/import/restore/{backup_name}")
+async def admin_restore_backup(backup_name: str, _=Depends(require_admin)):
+    if not backup_name.startswith("products_backup_"):
+        raise HTTPException(400, "Invalid backup name")
+    if backup_name not in await db.list_collection_names():
+        raise HTTPException(404, "Backup not found")
+    docs = await db[backup_name].find({}, {"_id": 0}).to_list(10000)
+    restored = 0
+    for d in docs:
+        d.pop("_id", None)
+        try:
+            await db.products.update_one({"id": d.get("id")}, {"$set": d}, upsert=True)
+            restored += 1
+        except Exception as e:
+            logging.exception(f"restore row failed: {e}")
+    return {"ok": True, "restored": restored, "backup": backup_name}
+
+
 @api.get("/admin/stats")
 async def admin_stats(_=Depends(require_admin)):
     return {

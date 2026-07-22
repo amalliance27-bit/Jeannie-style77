@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, status as _fastapi_status, Query
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -554,14 +554,14 @@ async def admin_list_consignments(_=Depends(require_admin)):
 
 
 @api.put("/admin/consignments/{cid}/status")
-async def admin_set_consignment_status(cid: str, status: str, _=Depends(require_admin)):
-    if status not in ("submitted", "approved", "rejected", "listed", "paid_out"):
+async def admin_set_consignment_status(cid: str, new_status: str = Query("", alias="status"), _=Depends(require_admin)):
+    if new_status not in ("submitted", "approved", "rejected", "listed", "paid_out"):
         raise HTTPException(400, "Invalid status")
     c = await db.consignments.find_one({"id": cid})
     if not c:
         raise HTTPException(404, "Not found")
-    await db.consignments.update_one({"id": cid}, {"$set": {"status": status, "updated_at": now_iso()}})
-    await send_email(c["email"], f"Your JJBSTYLISH consignment is now {status}", f"<p>Hi {c.get('name','there')},</p><p>Your consignment of <strong>{c.get('designer')}</strong> ({c.get('category')}) has been updated to <strong>{status}</strong>.</p><p>— JJBSTYLISH Concierge</p>")
+    await db.consignments.update_one({"id": cid}, {"$set": {"status": new_status, "updated_at": now_iso()}})
+    await send_email(c["email"], f"Your JJBSTYLISH consignment is now {new_status}", f"<p>Hi {c.get('name','there')},</p><p>Your consignment of <strong>{c.get('designer')}</strong> ({c.get('category')}) has been updated to <strong>{new_status}</strong>.</p><p>— JJBSTYLISH Concierge</p>")
     return {"ok": True}
 
 

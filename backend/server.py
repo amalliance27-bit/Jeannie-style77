@@ -554,6 +554,25 @@ class ImportProductsIn(BaseModel):
 async def admin_import_products(data: ImportProductsIn, _=Depends(require_admin)):
     if data.replace and data.confirm != "REPLACE":
         raise HTTPException(400, "Destructive replace requires confirm:\"REPLACE\" in the body. Refusing to wipe products.")
+    total_sent = len(data.products)
+    validation_errors: List[Dict[str, Any]] = []
+    # Pre-validate ALL rows BEFORE any destructive action. If replace=True
+    # and any row fails validation, refuse to wipe — prevents data loss.
+    for idx, p in enumerate(data.products):
+        if not isinstance(p, dict) or not p.get("title"):
+            validation_errors.append({"index": idx, "reason": "missing title or not a dict"})
+    if data.replace and validation_errors:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "ok": False,
+                "reason": "Refusing destructive replace: some input rows are invalid. Fix the payload and retry.",
+                "validation_errors": validation_errors[:50],
+                "total_sent": total_sent,
+                "inserted": 0,
+                "backup_collection": None,
+            },
+        )
     backup_id = None
     if data.replace:
         # Auto-snapshot current catalog before wiping
@@ -563,12 +582,12 @@ async def admin_import_products(data: ImportProductsIn, _=Depends(require_admin)
             await db[backup_id].insert_many(existing)
         await db.products.delete_many({})
     inserted = 0
-    skipped = 0
-    errors: List[Dict[str, Any]] = []
+    dedup_skipped = 0            # legitimate dedup (skip_existing_ids=True)
+    insert_errors: List[Dict[str, Any]] = []      # DB insert failures — DATA LOSS RISK
+    dedup_details: List[Dict[str, Any]] = []      # cap-friendly dedup list
     for idx, p in enumerate(data.products):
         if not isinstance(p, dict) or not p.get("title"):
-            skipped += 1
-            errors.append({"index": idx, "reason": "missing title or not a dict"})
+            # already captured in validation_errors above
             continue
         p.setdefault("id", str(uuid.uuid4()))
         p.setdefault("created_at", now_iso())
@@ -584,24 +603,36 @@ async def admin_import_products(data: ImportProductsIn, _=Depends(require_admin)
         if data.skip_existing_ids:
             existing = await db.products.find_one({"id": p["id"]}, {"_id": 1})
             if existing:
-                skipped += 1
-                errors.append({"index": idx, "id": p["id"], "reason": "duplicate id"})
+                dedup_skipped += 1
+                if len(dedup_details) < 50:
+                    dedup_details.append({"index": idx, "id": p["id"], "reason": "duplicate id"})
                 continue
         try:
             await db.products.insert_one(p)
             inserted += 1
         except Exception as e:
-            skipped += 1
-            errors.append({"index": idx, "id": p.get("id"), "reason": str(e)[:200]})
+            insert_errors.append({"index": idx, "id": p.get("id"), "reason": str(e)[:200]})
             logging.exception(f"import row {idx} ({p.get('id')}) failed: {e}")
-    return {
-        "ok": True,
+    # Fail loudly if any doc failed validation or DB insert. Dedup skips are OK.
+    accounted = inserted + dedup_skipped
+    body = {
+        "ok": len(insert_errors) == 0 and len(validation_errors) == 0,
         "inserted": inserted,
-        "skipped": skipped,
-        "total_sent": len(data.products),
-        "errors": errors[:50],  # cap error list
+        "dedup_skipped": dedup_skipped,
+        # keep legacy 'skipped' key = dedup + validation + insert failures (for old clients)
+        "skipped": dedup_skipped + len(validation_errors) + len(insert_errors),
+        "total_sent": total_sent,
+        "validation_errors": validation_errors[:50],
+        "insert_errors": insert_errors[:50],
+        # legacy combined 'errors' key (dedup + validation + insert), for old clients
+        "errors": (dedup_details + validation_errors + insert_errors)[:50],
         "backup_collection": backup_id,
     }
+    if not body["ok"] or accounted != total_sent:
+        # Return 400 with body so caller can inspect what failed. FastAPI will
+        # surface the JSON payload in detail.
+        raise HTTPException(status_code=400, detail=body)
+    return body
 
 
 @api.get("/admin/import/backups")

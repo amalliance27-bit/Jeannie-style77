@@ -31,6 +31,11 @@ Generate a comprehensive e-commerce website for a luxury consignment model, insp
 - ✅ 8-language UI dictionary, editorial luxury design
 - ✅ All buyer pages + Sell intake + Account dashboard
 
+### Phase 4 (22 Jul 2026)
+- ✅ **Import safety hardening (`/api/admin/import/products`)**: endpoint now surfaces per-document `validation_errors` and `insert_errors` separately from legitimate `dedup_skipped`; returns HTTP 400 with structured `detail` on any failure. **NEW**: with `replace: True` + invalid input, endpoint pre-validates ALL rows and **refuses to wipe** — closes the data-loss vector that lost 50+ products earlier.
+- ✅ **Contract tests** added in `/app/backend/tests/test_iter23_export_import.py`: `test_invalid_row_returns_400_with_detail`, `test_replace_refuses_to_wipe_on_invalid_input`, `test_restore_reinserts_all` (strict count match after wipe+restore cycle).
+- ✅ **Preview catalog restored** from `products_backup_20260722_213916` (45-row backup) → 34 clean products in DB after removing test artifacts + one empty stub product.
+
 ### Phase 2 (24 Jun 2026)
 - ✅ **Admin Console** at `/admin` (login `admin@luxe.com` / `admin123`): dashboard stats, products CRUD with image upload, consignment approval workflow (submitted → approved/rejected/listed/paid_out), orders view
 - ✅ **PayPal Smart Buttons** wired via @paypal/react-paypal-js + httpx server-side capture. **Drop-in ready**: paste `PAYPAL_CLIENT_ID` + `PAYPAL_CLIENT_SECRET` in `backend/.env`, restart, done. Until then shows clean "Not Yet Configured" placeholder.

@@ -203,6 +203,7 @@ class TestReplaceImport:
                 },
             ],
             "replace": True,
+            "confirm": "REPLACE",
             "skip_existing_ids": False,
         }
         try:
@@ -228,9 +229,10 @@ class TestReplaceImport:
                 json={
                     "products": original_products,
                     "replace": True,
+                    "confirm": "REPLACE",
                     "skip_existing_ids": False,
                 },
-                timeout=60,
+                timeout=120,
             )
             assert restore.status_code == 200, restore.text
             after = requests.get(
@@ -238,6 +240,185 @@ class TestReplaceImport:
             ).json()
             assert after["products"] == original_count, (
                 f"restore failed: expected {original_count}, got {after['products']}"
+            )
+
+
+# ----------------------------- Insert-failure semantics -----------------------------
+class TestImportFailureSurfacing:
+    """The endpoint MUST fail loudly (non-2xx) if any document fails to
+    validate or insert. Dedup skips are still legitimate (200)."""
+
+    def test_invalid_row_returns_400_with_detail(self, admin_headers):
+        valid_id = f"TEST_iter23_valid_{uuid.uuid4().hex[:6]}"
+        payload = {
+            "products": [
+                # valid row
+                {
+                    "id": valid_id,
+                    "title": "TEST_iter23_valid",
+                    "designer": "TEST_iter23",
+                    "category": "Handbags",
+                    "price": 5,
+                    "condition": "Excellent",
+                    "description": "valid row",
+                },
+                # invalid row — no title
+                {"id": f"TEST_iter23_bad_{uuid.uuid4().hex[:6]}", "designer": "x"},
+            ],
+            "replace": False,
+            "skip_existing_ids": True,
+        }
+        try:
+            r = requests.post(
+                f"{BASE_URL}/api/admin/import/products",
+                headers=admin_headers,
+                json=payload,
+                timeout=30,
+            )
+            assert r.status_code == 400, f"expected 400 on bad row, got {r.status_code}: {r.text}"
+            body = r.json()
+            # FastAPI wraps HTTPException(detail=dict) as {"detail": {...}}
+            detail = body.get("detail", body)
+            assert detail.get("ok") is False
+            assert detail.get("inserted") == 1
+            assert len(detail.get("validation_errors", [])) == 1
+            assert detail["validation_errors"][0]["reason"].startswith("missing title")
+        finally:
+            # cleanup the valid row that DID get inserted before the failure
+            requests.delete(
+                f"{BASE_URL}/api/admin/products/{valid_id}",
+                headers=admin_headers, timeout=20,
+            )
+
+    def test_replace_refuses_to_wipe_on_invalid_input(self, admin_headers):
+        """CRITICAL: with replace=True, if ANY row fails validation, the
+        endpoint must refuse to wipe the catalog. Prevents partial-restore
+        data loss (the same category of bug that lost 50+ products earlier)."""
+        # snapshot count BEFORE the destructive call
+        pre = requests.get(
+            f"{BASE_URL}/api/admin/stats", headers=admin_headers, timeout=20
+        ).json()["products"]
+        assert pre >= 1
+        payload = {
+            "products": [
+                {
+                    "id": f"TEST_iter23_ok_{uuid.uuid4().hex[:6]}",
+                    "title": "TEST_iter23_ok",
+                    "designer": "TEST_iter23",
+                    "category": "Handbags",
+                    "price": 5,
+                    "condition": "Excellent",
+                    "description": "valid",
+                },
+                # invalid — no title
+                {"id": f"TEST_iter23_bad_{uuid.uuid4().hex[:6]}", "designer": "x"},
+            ],
+            "replace": True,
+            "confirm": "REPLACE",
+            "skip_existing_ids": False,
+        }
+        r = requests.post(
+            f"{BASE_URL}/api/admin/import/products",
+            headers=admin_headers,
+            json=payload,
+            timeout=30,
+        )
+        assert r.status_code == 400, r.text
+        detail = r.json().get("detail", {})
+        assert "Refusing destructive replace" in detail.get("reason", ""), detail
+        # DB must be UNCHANGED
+        post = requests.get(
+            f"{BASE_URL}/api/admin/stats", headers=admin_headers, timeout=20
+        ).json()["products"]
+        assert post == pre, (
+            f"catalog was mutated despite invalid input: pre={pre} post={post} — DATA LOSS"
+        )
+
+
+class TestRestorePathReinsertsEveryDocument:
+    """Contract test: after replace-wipe, the restore payload must re-insert
+    EVERY document (count strictly matches). Guards against the data-loss
+    incident that wiped 50+ products silently."""
+
+    def test_restore_reinserts_all(self, admin_headers):
+        # 1. snapshot
+        snap = requests.get(
+            f"{BASE_URL}/api/admin/export/products", headers=admin_headers, timeout=30
+        ).json()
+        original_count = snap["count"]
+        original_products = snap["products"]
+        assert original_count >= 1, "need >=1 product to run restore contract test"
+
+        # 2. destructive wipe with a single sentinel row (requires confirm=REPLACE)
+        sentinel_id = f"TEST_iter23_sentinel_{uuid.uuid4().hex[:6]}"
+        wipe = requests.post(
+            f"{BASE_URL}/api/admin/import/products",
+            headers=admin_headers,
+            json={
+                "products": [{
+                    "id": sentinel_id,
+                    "title": "TEST_iter23_sentinel",
+                    "designer": "TEST_iter23",
+                    "category": "Handbags",
+                    "price": 1,
+                    "condition": "Excellent",
+                    "description": "sentinel",
+                }],
+                "replace": True,
+                "confirm": "REPLACE",
+                "skip_existing_ids": False,
+            },
+            timeout=30,
+        )
+        assert wipe.status_code == 200, wipe.text
+        try:
+            # 3. restore ALL originals; assert inserted count == original_count
+            restore = requests.post(
+                f"{BASE_URL}/api/admin/import/products",
+                headers=admin_headers,
+                json={
+                    "products": original_products,
+                    "replace": True,
+                    "confirm": "REPLACE",
+                    "skip_existing_ids": False,
+                },
+                timeout=120,
+            )
+            assert restore.status_code == 200, (
+                f"restore returned non-2xx — DATA LOSS RISK: {restore.status_code} {restore.text}"
+            )
+            body = restore.json()
+            assert body["ok"] is True, f"restore reported ok=false: {body}"
+            assert body["inserted"] == original_count, (
+                f"restore re-inserted {body['inserted']} of {original_count} — MISSING DOCS: "
+                f"insert_errors={body.get('insert_errors')} "
+                f"validation_errors={body.get('validation_errors')}"
+            )
+            assert not body.get("insert_errors"), (
+                f"restore had insert_errors: {body['insert_errors']}"
+            )
+            assert not body.get("validation_errors"), (
+                f"restore had validation_errors: {body['validation_errors']}"
+            )
+            # 4. cross-check via /admin/stats
+            stats = requests.get(
+                f"{BASE_URL}/api/admin/stats", headers=admin_headers, timeout=20
+            ).json()
+            assert stats["products"] == original_count, (
+                f"post-restore stats mismatch: expected {original_count}, got {stats['products']}"
+            )
+        finally:
+            # best-effort cleanup: if the loop above left the DB in a partial
+            # state, force a final restore (idempotent because skip_existing_ids)
+            requests.post(
+                f"{BASE_URL}/api/admin/import/products",
+                headers=admin_headers,
+                json={
+                    "products": original_products,
+                    "replace": False,
+                    "skip_existing_ids": True,
+                },
+                timeout=120,
             )
 
 

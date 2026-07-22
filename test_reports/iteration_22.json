@@ -1,0 +1,35 @@
+{
+  "summary": "Iteration_22 verified the Admin > Products page rewrite from fresh browser context (cookies cleared). ALL 6 review items PASS end-to-end. 4 IconBtn buttons render at exactly 40x40 with border and type='button'; window.confirm no longer fires on delete; confirm-del-modal with del-cancel + del-confirm appears; created TEST_iter22_del then deleted it via the modal — row disappeared and modal closed; toast 'Product deleted' fires. Share button is disabled (disabled attr + opacity:0.4) for ~30-45ms during in-flight (very fast backend). Reprocess RefreshCw svg gets 'animate-spin' class continuously during the ~1s request and 'Reprocessing images…' + 'Images reprocessed' toasts render. Regression on Consignments/Orders/Social/Settings — all four load with admin-shell present. Only a minor code-quality nit remains (see critical review).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/test_reports/del_modal.png"
+  ],
+  "action_items": [
+    "OPTIONAL (code quality, non-blocking): Move the IconBtn component out of Products() to module scope. Currently defined at Admin.jsx:265-270 inside Products(), so IconBtn gets a new function reference on every render → React unmounts and remounts every action button on every state update. This works but (a) has perf overhead on a 77-row list, (b) breaks any external MutationObserver test tooling, (c) causes any per-button focus/tooltip state to reset. Fix: hoist IconBtn above Products() (or wrap with React.memo).",
+    "OPTIONAL (matching pattern): Orders.refund() at Admin.jsx:373-382 still uses window.prompt + window.confirm — same anti-pattern this ticket replaced for delete. Consider converting to an in-page modal for consistency (out of scope for this ticket)."
+  ],
+  "critical_code_review_comments": [
+    "Admin.jsx:265 — IconBtn is declared inside Products(). React sees a new component type per parent render, forcing full unmount/remount of the 4 icon buttons on every state change. Move to module scope or wrap with React.memo. Functional impact minimal but is a real perf + testability issue (broke MutationObserver-based instrumentation during this iteration).",
+    "Admin.jsx:373-382 — Orders.refund() uses window.prompt + window.confirm; same UX anti-pattern that the Products delete flow just fixed.",
+    "AppContext.jsx auth race (carried over from iter_21): Direct page.goto('/admin/products') on a fresh reload redirects to /login for one tick because AdminShell renders before /auth/me resolves. Workaround: navigate via SPA click. Real fix: gate AdminShell redirect on an 'authChecked' flag in AppContext."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "not-tested-this-iteration (frontend-only ticket)",
+    "frontend": "6/6 review items PASS (100%). Detailed sub-checks: 29/29 assertions PASS once fresh-query polling was used (the 2 initial mutation-observer misses were false negatives due to element remount)."
+  },
+  "test_credentials": "admin@luxe.com / admin123 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Created TEST_iter22_del (designer=TEST_iter22, price=1, no auto-share) and confirmed-deleted it via the new modal within the same test run. No residual test data left in the DB.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "The Products() rewrite is fully in place at Admin.jsx:208-330. When testing button state transitions (disabled/animate-spin), do NOT reuse a Playwright element handle across the click — IconBtn is redeclared inside Products() so React unmounts/remounts the button on every render, and the handle becomes stale/detached. Instead, re-query via page.evaluate(() => document.querySelector(...)) on every poll. Share endpoint responds in ~30-45ms so disabled window is very narrow — sample every 15ms for the first 100ms after click. Reprocess is ~1s so animate-spin is easy to observe. Login flow: fill email/password then click Sign In → user lands on /account. From /account click a[href='/admin'] to reach admin shell. Do NOT page.goto('/admin/products') on a fresh page — the auth race in AppContext will kick to /login. Use SPA clicks (data-testid='admin-nav-Products').",
+  "rca_of_the_issue": "Iteration_21 reported the Products() rewrite as missing. Iteration_22 confirmed the rewrite is present (Admin.jsx:208-330 contains IconBtn helper, busy state map, confirmDel state, custom modal). All described behaviors verified at runtime. The two apparent failures in the first round of testing (share never disabled, reproc no animate-spin) were resolved by switching from stale-element-handle sampling to fresh DOM query polling — IconBtn is redeclared inside Products() causing React to remount buttons per render, invalidating cached element handles. This is not a functional bug; the buttons DO get the correct attributes, they just come from freshly-mounted DOM nodes."
+}

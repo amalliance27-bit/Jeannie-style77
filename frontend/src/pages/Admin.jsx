@@ -210,8 +210,14 @@ function Products() {
   const [list, setList] = useState([]);
   const [editing, setEditing] = useState(null);
   const [shareNew, setShareNew] = useState(true);
-  const load = () => api.get('/products?limit=200').then((r) => setList(r.data.items || []));
+  const [busy, setBusy] = useState({}); // { [productId+action]: true }
+  const [confirmDel, setConfirmDel] = useState(null); // product id awaiting delete confirmation
+  const load = () => api.get('/products?limit=200').then((r) => setList(r.data.items || [])).catch(() => toast.error('Failed to load products'));
   useEffect(() => { load(); }, []);
+
+  const mark = (id, action, v) => setBusy((b) => ({ ...b, [`${id}:${action}`]: v }));
+  const isBusy = (id, action) => !!busy[`${id}:${action}`];
+
   const save = async (data) => {
     try {
       if (editing && editing.id) await api.put(`/admin/products/${editing.id}`, data);
@@ -219,20 +225,50 @@ function Products() {
       toast.success(shareNew && !editing?.id ? 'Saved & shared to social' : 'Saved'); setEditing(null); load();
     } catch (e) { toast.error(e.response?.data?.detail || 'Save failed'); }
   };
-  const del = async (id) => {
-    if (!window.confirm('Delete this product? This cannot be undone.')) return;
+
+  const doDelete = async (id) => {
+    mark(id, 'del', true);
     try {
       await api.delete(`/admin/products/${id}`);
       toast.success('Product deleted');
+      setConfirmDel(null);
       load();
     } catch (e) {
-      toast.error(e.response?.data?.detail || 'Delete failed — check your admin session');
-    }
+      toast.error(e.response?.data?.detail || 'Delete failed — session may have expired');
+    } finally { mark(id, 'del', false); }
   };
+
   const reshare = async (id) => {
-    try { const { data } = await api.post(`/admin/products/${id}/share`); toast.success('Shared to enabled channels'); }
-    catch (e) { toast.error('Share failed'); }
+    if (isBusy(id, 'share')) return;
+    mark(id, 'share', true);
+    try {
+      await api.post(`/admin/products/${id}/share`);
+      toast.success('Shared to enabled channels');
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Share failed');
+    } finally { mark(id, 'share', false); }
   };
+
+  const reprocess = async (id) => {
+    if (isBusy(id, 'reproc')) return;
+    mark(id, 'reproc', true);
+    toast.info('Reprocessing images…');
+    try {
+      await api.post(`/admin/products/${id}/reprocess`);
+      toast.success('Images reprocessed');
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Reprocess failed');
+    } finally { mark(id, 'reproc', false); }
+  };
+
+  const IconBtn = ({ onClick, title, testId, disabled, danger, children }) => (
+    <button type="button" onClick={(e) => { e.stopPropagation(); if (!disabled) onClick?.(); }} disabled={disabled} title={title} aria-label={title} data-testid={testId}
+      className={`inline-flex items-center justify-center min-w-[40px] h-10 px-2 border transition ${danger ? 'border-border text-destructive hover:bg-destructive hover:text-white hover:border-destructive' : 'border-border hover:bg-foreground hover:text-background'} disabled:opacity-40 disabled:cursor-not-allowed`}>
+      {children}
+    </button>
+  );
+
   return (
     <div data-testid="admin-products">
       <div className="flex justify-between items-center mb-6">
@@ -252,16 +288,43 @@ function Products() {
       )}
       <div className="space-y-2">
         {list.map((p) => (
-          <div key={p.id} className="flex items-center gap-4 border border-border p-3" data-testid={`pp-row-${p.id}`}>
-            <div className="w-12 h-14 bg-muted">{p.images?.[0] && <img src={p.images[0]} alt="" className="w-full h-full object-cover" />}</div>
-            <div className="flex-1"><div className="font-display">{p.title}</div><div className="overline text-muted-foreground">{p.designer} · ${p.price.toLocaleString()}</div></div>
-            <button onClick={() => reshare(p.id)} title="Re-share to social" data-testid={`share-${p.id}`}><Share2 size={16} strokeWidth={1.3} /></button>
-            <button onClick={() => setEditing(p)} data-testid={`edit-${p.id}`}><Edit3 size={16} strokeWidth={1.3} /></button>
-            <button onClick={async () => { try { toast.info('Reprocessing…'); await api.post(`/admin/products/${p.id}/reprocess`); toast.success('Reprocessed'); load(); } catch { toast.error('Failed'); } }} title="Reprocess images" data-testid={`reproc-${p.id}`}><RefreshCw size={14} strokeWidth={1.3} /></button>
-            <button onClick={() => del(p.id)} className="text-destructive" data-testid={`del-${p.id}`}><Trash2 size={16} strokeWidth={1.3} /></button>
+          <div key={p.id} className="flex flex-col sm:flex-row sm:items-center gap-3 border border-border p-3" data-testid={`pp-row-${p.id}`}>
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div className="w-12 h-14 bg-muted flex-shrink-0">{p.images?.[0] && <img src={p.images[0]} alt="" className="w-full h-full object-cover" />}</div>
+              <div className="flex-1 min-w-0">
+                <div className="font-display truncate">{p.title}</div>
+                <div className="overline text-muted-foreground truncate">{p.designer} · ${p.price.toLocaleString()}</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-end">
+              <IconBtn onClick={() => reshare(p.id)} title="Share to social" testId={`share-${p.id}`} disabled={isBusy(p.id, 'share')}>
+                <Share2 size={16} strokeWidth={1.3} />
+              </IconBtn>
+              <IconBtn onClick={() => setEditing(p)} title="Edit product" testId={`edit-${p.id}`}>
+                <Edit3 size={16} strokeWidth={1.3} />
+              </IconBtn>
+              <IconBtn onClick={() => reprocess(p.id)} title="Reprocess images" testId={`reproc-${p.id}`} disabled={isBusy(p.id, 'reproc')}>
+                <RefreshCw size={16} strokeWidth={1.3} className={isBusy(p.id, 'reproc') ? 'animate-spin' : ''} />
+              </IconBtn>
+              <IconBtn onClick={() => setConfirmDel(p.id)} title="Delete product" testId={`del-${p.id}`} disabled={isBusy(p.id, 'del')} danger>
+                <Trash2 size={16} strokeWidth={1.3} />
+              </IconBtn>
+            </div>
           </div>
         ))}
       </div>
+      {confirmDel && (
+        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" data-testid="confirm-del-modal" onClick={() => setConfirmDel(null)}>
+          <div className="bg-background p-6 md:p-8 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-display text-2xl">Delete Product?</h3>
+            <p className="mt-2 text-sm font-light text-muted-foreground">This will remove the product permanently. This cannot be undone.</p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setConfirmDel(null)} className="overline link-underline px-3 py-2" data-testid="del-cancel">Cancel</button>
+              <button type="button" onClick={() => doDelete(confirmDel)} disabled={isBusy(confirmDel, 'del')} className="bg-destructive text-white px-6 py-3 overline disabled:opacity-50" data-testid="del-confirm">{isBusy(confirmDel, 'del') ? 'Deleting…' : 'Delete'}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

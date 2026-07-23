@@ -207,7 +207,25 @@ export default function AdminSettings() {
           </div>
         </Card>
 
-        <Card title="Klarna & Afterpay (BNPL)" icon={CalendarClock} note="Buy Now Pay Later methods are handled by Stripe. Once enabled in your Stripe Dashboard they appear automatically at checkout — no extra keys needed.">
+        <Card title="Recover Lost Products from Uploads" icon={Truck} note="If product metadata (titles/prices) was lost but the uploaded IMAGES are still on disk, this scans /uploads/ for orphan images and creates DRAFT products (hidden from storefront) so you can quickly re-list them.">
+          <div className="flex flex-col gap-3">
+            <button type="button" onClick={async () => {
+              try {
+                const { data: dry } = await api.post('/admin/recover/orphan-uploads', { dry_run: true });
+                const n = dry.recoverable_groups || 0;
+                if (n === 0) { toast.info('No orphan uploads found to recover.'); return; }
+                if (!window.confirm(`Found ${n} orphan image group(s) with an original upload.\n\nCreate ${n} DRAFT products (hidden, in_stock=false)?\nYou can then edit titles/prices/designers in the Products tab.`)) return;
+                const { data: r } = await api.post('/admin/recover/orphan-uploads', { dry_run: false });
+                toast.success(`Recovered ${r.created} draft products. Go to Products tab to fill in details and publish.`);
+              } catch (err) {
+                toast.error('Recovery failed: ' + (err?.response?.data?.detail || err.message || err));
+              }
+            }} className="bg-foreground text-background px-5 py-3 overline w-full sm:w-auto" data-testid="recover-orphans-btn">Scan &amp; Recover Orphan Uploads</button>
+            <p className="text-xs font-light text-muted-foreground">Only groups containing the original uploaded photo are recovered. Standalone AI derivatives (try-on / studio) with no parent are skipped. Recovered drafts are marked <code>in_stock: false</code> and hidden from the storefront until you edit and publish them.</p>
+          </div>
+        </Card>
+
+        <Card title="Klarna &amp; Afterpay (BNPL)" icon={CalendarClock} note="Buy Now Pay Later methods are handled by Stripe. Once enabled in your Stripe Dashboard they appear automatically at checkout — no extra keys needed.">
           <ol className="text-sm font-light space-y-2 list-decimal ml-5">
             <li>Sign in to your <a href="https://dashboard.stripe.com/settings/payment_methods" target="_blank" rel="noopener noreferrer" className="link-underline text-accent">Stripe Dashboard → Payment Methods</a>.</li>
             <li>Toggle on <strong>Klarna</strong> and <strong>Afterpay / Clearpay</strong>.</li>

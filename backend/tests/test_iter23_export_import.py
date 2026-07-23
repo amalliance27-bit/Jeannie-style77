@@ -179,6 +179,16 @@ class TestReplaceImport:
         original_count = snap_data["count"]
         original_products = snap_data["products"]
         assert original_count >= 1
+        # SAFETY GUARD: if any product in the DB is missing a title, our
+        # validated restore would fail and leave the DB in a wiped state.
+        # Skip this destructive test in that scenario rather than lose data.
+        bad = [p for p in original_products if not p.get("title")]
+        if bad:
+            pytest.skip(
+                f"Skipping destructive replace test — {len(bad)} product(s) in "
+                f"current DB have missing/empty titles and would fail validated "
+                f"restore. Fix them in the Admin panel first."
+            )
 
         # 2. replace with a tiny 2-product payload
         tiny = {
@@ -348,6 +358,13 @@ class TestRestorePathReinsertsEveryDocument:
         original_count = snap["count"]
         original_products = snap["products"]
         assert original_count >= 1, "need >=1 product to run restore contract test"
+        # SAFETY GUARD: same as above
+        bad = [p for p in original_products if not p.get("title")]
+        if bad:
+            pytest.skip(
+                f"Skipping restore contract test — {len(bad)} product(s) have "
+                f"missing/empty titles. Fix them before re-running."
+            )
 
         # 2. destructive wipe with a single sentinel row (requires confirm=REPLACE)
         sentinel_id = f"TEST_iter23_sentinel_{uuid.uuid4().hex[:6]}"

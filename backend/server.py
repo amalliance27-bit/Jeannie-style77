@@ -666,6 +666,96 @@ async def admin_restore_backup(backup_name: str, _=Depends(require_admin)):
     return {"ok": True, "restored": restored, "backup": backup_name}
 
 
+class RecoverOrphansIn(BaseModel):
+    dry_run: bool = True  # default preview; must explicitly set false to create
+
+
+@api.post("/admin/recover/orphan-uploads")
+async def admin_recover_orphan_uploads(data: RecoverOrphansIn, _=Depends(require_admin)):
+    """Scan /uploads/ for image files that are NOT referenced by any existing
+    product doc, group them by base UUID (main + _t + _studio + _tryonN),
+    and (unless dry_run) create draft products so an admin can quickly re-list
+    items lost to prior DB-metadata corruption. The image FILES themselves
+    survived the incident — only the Mongo metadata was lost."""
+    import re
+    # Collect all image filenames referenced by any current product
+    referenced: set = set()
+    async for p in db.products.find({}, {"_id": 0, "images": 1}):
+        for img in (p.get("images") or []):
+            if isinstance(img, str):
+                m = re.search(r"/uploads/([^/?#]+)", img)
+                if m:
+                    referenced.add(m.group(1))
+    # Enumerate on-disk files
+    try:
+        all_files = set(os.listdir(UPLOAD_DIR))
+    except FileNotFoundError:
+        return {"ok": True, "groups": [], "created": 0, "dry_run": data.dry_run}
+    # Group orphans by base UUID (32-hex prefix)
+    hex32 = re.compile(r"^([0-9a-f]{32})(?:_(t|studio|tryon\d+))?\.(webp|png|jpg|jpeg)$", re.IGNORECASE)
+    groups: Dict[str, Dict[str, Any]] = {}
+    for f in all_files:
+        if f in referenced:
+            continue
+        m = hex32.match(f)
+        if not m:
+            continue
+        base = m.group(1)
+        suffix = m.group(2) or "main"
+        groups.setdefault(base, {"base": base, "files": []})
+        groups[base]["files"].append({"name": f, "kind": suffix})
+    # Sort files inside each group in preferred display order
+    order = {"main": 0, "tryon0": 1, "tryon1": 2, "tryon2": 3, "tryon3": 4, "studio": 5, "t": 9}
+    for g in groups.values():
+        g["files"].sort(key=lambda x: order.get(x["kind"], 99))
+    group_list = sorted(groups.values(), key=lambda g: g["base"])
+    if data.dry_run:
+        recoverable = [g for g in group_list if any(f["kind"] == "main" for f in g["files"])]
+        return {
+            "ok": True,
+            "dry_run": True,
+            "orphan_groups": len(group_list),
+            "recoverable_groups": len(recoverable),
+            "note": "Only groups with a genuine 'main' upload will be recovered as drafts. Standalone AI derivatives (tryon/studio) with no parent are skipped.",
+            "sample": recoverable[:10],
+        }
+    # Create drafts (only for orphan groups that contain a real "main" upload —
+    # AI derivatives like `_tryonN` and `_studio` files have their own random UUIDs
+    # and cannot be reliably grouped back to their parent product without DB metadata).
+    created = 0
+    now = now_iso()
+    for g in group_list:
+        # skip groups without a genuine main upload (these are orphaned AI outputs)
+        has_main = any(f["kind"] == "main" for f in g["files"])
+        if not has_main:
+            continue
+        images = [f"/api/uploads/{f['name']}" for f in g["files"] if f["kind"] not in ("t",)]
+        if not images:
+            continue
+        pid = str(uuid.uuid4())
+        doc = {
+            "id": pid,
+            "title": f"DRAFT — Recovered upload {g['base'][:8]}",
+            "designer": "",
+            "category": "Women",
+            "price": 0.0,
+            "condition": "Excellent",
+            "description": "This product entry was auto-recovered from an orphaned image upload. Please edit: fill in the real title, designer, price, condition, description, then set in_stock=true.",
+            "images": images,
+            "authenticated": True,
+            "in_stock": False,        # drafts hidden from storefront until admin fills them in
+            "currency": "USD",
+            "created_at": now,
+            "recovered": True,
+        }
+        try:
+            await db.products.insert_one(doc)
+            created += 1
+        except Exception as e:
+            logging.exception(f"orphan recovery insert failed for {g['base']}: {e}")
+    return {"ok": True, "dry_run": False, "orphan_groups": len(group_list), "created": created}
+
+
 @api.get("/admin/stats")
 async def admin_stats(_=Depends(require_admin)):
     return {
@@ -1185,7 +1275,10 @@ async def list_products(
     limit: int = 60,
     skip: int = 0,
 ):
-    query: Dict[str, Any] = {}
+    # Public storefront only shows items that are actively in_stock (sold-out
+    # and draft/recovered items with in_stock=false are hidden). Missing field
+    # is treated as True for backward compatibility with legacy seed data.
+    query: Dict[str, Any] = {"$or": [{"in_stock": True}, {"in_stock": {"$exists": False}}]}
     if category:
         query["category"] = category
     if designer:
@@ -1200,11 +1293,11 @@ async def list_products(
             rng["$lte"] = max_price
         query["price"] = rng
     if q:
-        query["$or"] = [
+        query["$and"] = [{"$or": [
             {"title": {"$regex": q, "$options": "i"}},
             {"designer": {"$regex": q, "$options": "i"}},
             {"description": {"$regex": q, "$options": "i"}},
-        ]
+        ]}]
 
     sort_map = {
         "newest": [("created_at", -1)],
@@ -1219,7 +1312,10 @@ async def list_products(
 
 @api.get("/products/featured")
 async def featured():
-    items = await db.products.find({"_id": 0} and {}, {"_id": 0}).sort([("created_at", -1)]).limit(8).to_list(8)
+    items = await db.products.find(
+        {"$or": [{"in_stock": True}, {"in_stock": {"$exists": False}}]},
+        {"_id": 0},
+    ).sort([("created_at", -1)]).limit(8).to_list(8)
     return items
 
 

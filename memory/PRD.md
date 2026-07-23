@@ -31,10 +31,12 @@ Generate a comprehensive e-commerce website for a luxury consignment model, insp
 - ✅ 8-language UI dictionary, editorial luxury design
 - ✅ All buyer pages + Sell intake + Account dashboard
 
-### Phase 4 (22 Jul 2026)
-- ✅ **Import safety hardening (`/api/admin/import/products`)**: endpoint now surfaces per-document `validation_errors` and `insert_errors` separately from legitimate `dedup_skipped`; returns HTTP 400 with structured `detail` on any failure. **NEW**: with `replace: True` + invalid input, endpoint pre-validates ALL rows and **refuses to wipe** — closes the data-loss vector that lost 50+ products earlier.
-- ✅ **Contract tests** added in `/app/backend/tests/test_iter23_export_import.py`: `test_invalid_row_returns_400_with_detail`, `test_replace_refuses_to_wipe_on_invalid_input`, `test_restore_reinserts_all` (strict count match after wipe+restore cycle).
-- ✅ **Preview catalog restored** from `products_backup_20260722_213916` (45-row backup) → 34 clean products in DB after removing test artifacts + one empty stub product.
+### Phase 4 (22–23 Jul 2026) — Data-loss Hardening + Try-on UX Fix + Recovery Tool
+- ✅ **Import safety** (`/api/admin/import/products`): surfaces per-doc `validation_errors` + `insert_errors`, returns HTTP 400 on mismatch, and with `replace: True` **pre-validates all rows and refuses to wipe** if any is invalid. Contract tests added.
+- ✅ **AI Try-On UX fix** (`Admin.jsx` line 80+): studio "no model" shot no longer pre-selected; first ON MODEL variant is default. Added colored badges (`ON MODEL` green / `NO MODEL` amber) on every variant. Warning banner when zero on-model shots generated.
+- ✅ **Orphan-uploads recovery tool** (`POST /api/admin/recover/orphan-uploads`): scans `/uploads/` for image files unlinked to any product, groups by base UUID (needs a `main` upload), creates DRAFT products (`in_stock: false`, hidden from storefront) with placeholder title `DRAFT — Recovered upload <base>` so admin can edit + publish. UI button added in `AdminSettings.jsx`.
+- ✅ **Public product endpoints filter** (`GET /api/products` + `/featured`): only return `in_stock: true` items → drafts + sold-outs hidden from storefront. Admin endpoints still see everything.
+- ✅ **Recovered 43 draft products** from orphan uploads in the preview DB (was 17 seed → now 17 visible + 44 drafts, 61 total).
 
 ### Phase 2 (24 Jun 2026)
 - ✅ **Admin Console** at `/admin` (login `admin@luxe.com` / `admin123`): dashboard stats, products CRUD with image upload, consignment approval workflow (submitted → approved/rejected/listed/paid_out), orders view

@@ -82,11 +82,20 @@ function ProductForm({ initial, onSave, onCancel }) {
       const fd2 = new FormData(); fd2.append('file', file); fd2.append('variants', '4'); fd2.append('category', f.category || '');
       const { data } = await api.post('/admin/images/tryons', fd2, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
       const all = [];
-      if (data.studio) all.push(data.studio);
-      (data.tryons || []).forEach((t) => all.push(t));
-      // pre-select the studio shot
-      const sel = new Set(); if (data.studio) sel.add(0);
-      setPreview({ items: all, selected: sel });
+      // Studio (background-removed cutout — NO model) — clearly labelled + tagged
+      if (data.studio) all.push({ ...data.studio, label: 'Product Only (no model)', kind: 'studio' });
+      // AI on-model try-on variants
+      (data.tryons || []).forEach((t, i) => all.push({ ...t, label: `On Model ${String.fromCharCode(65 + i)}`, kind: 'tryon' }));
+      // NEVER pre-select the studio shot. Only pre-select try-on variants (max 1)
+      // so the default action produces a model-worn image, not a background-removed cutout.
+      const sel = new Set();
+      const firstTryonIdx = all.findIndex((x) => x.kind === 'tryon');
+      if (firstTryonIdx !== -1) sel.add(firstTryonIdx);
+      const tryonCount = (data.tryons || []).length;
+      if (tryonCount === 0) {
+        toast.warning('AI could not place this item on a model. Only a background-removed shot is available — try a cleaner photo for on-model results.');
+      }
+      setPreview({ items: all, selected: sel, tryonCount });
     } catch (err) {
       toast.error('AI try-on failed. You can still upload the plain photo.');
       // fallback: plain upload
@@ -167,13 +176,25 @@ function ProductForm({ initial, onSave, onCancel }) {
                 {(preview?.items?.length || 0) === 0 && (
                   <p className="font-light text-muted-foreground py-12 text-center">No variants generated. Try re-uploading a cleaner flat-lay photo.</p>
                 )}
+                {preview?.tryonCount === 0 && (preview?.items?.length || 0) > 0 && (
+                  <div className="mb-4 border border-amber-400 bg-amber-50 text-amber-900 px-4 py-3 text-sm" data-testid="tryon-failed-warning">
+                    <strong>Heads up:</strong> the AI could not place this item on a model this time. Only a background-removed cutout is available below. For on-model shots, try a cleaner or higher-resolution flat-lay photo.
+                  </div>
+                )}
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
                   {(preview?.items || []).map((it, i) => {
                     const selected = preview.selected.has(i);
+                    const isStudio = it.kind === 'studio';
                     return (
                       <div key={i} className={`border-2 ${selected ? 'border-accent' : 'border-transparent'} p-1 relative`} data-testid={`variant-${i}`}>
                         <div className="aspect-[4/5] bg-muted overflow-hidden relative group cursor-zoom-in" onClick={() => setZoom({ images: preview.items.map((x) => ({ url: `${B}${x.url}`, label: x.label })), index: i })}>
                           <img src={`${B}${it.url}`} alt={it.label} className="w-full h-full object-cover" />
+                          {isStudio && (
+                            <span className="absolute top-1 left-1 bg-amber-500 text-white text-[9px] px-1.5 py-0.5 font-medium tracking-wide" data-testid={`studio-badge-${i}`}>NO MODEL</span>
+                          )}
+                          {!isStudio && (
+                            <span className="absolute top-1 left-1 bg-emerald-600 text-white text-[9px] px-1.5 py-0.5 font-medium tracking-wide">ON MODEL</span>
+                          )}
                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition flex items-center justify-center opacity-0 group-hover:opacity-100">
                             <span className="overline text-white">Click to enlarge</span>
                           </div>

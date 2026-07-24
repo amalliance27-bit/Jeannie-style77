@@ -79,8 +79,8 @@ function ProductForm({ initial, onSave, onCancel }) {
     upd('_pending_file', fd);
     setGenLoading(true); setPreview({ studio: null, tryons: [], selected: new Set() });
     try {
-      const fd2 = new FormData(); fd2.append('file', file); fd2.append('variants', '4'); fd2.append('category', f.category || '');
-      const { data } = await api.post('/admin/images/tryons', fd2, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
+      const fd2 = new FormData(); fd2.append('file', file); fd2.append('variants', '2'); fd2.append('category', f.category || '');
+      const { data } = await api.post('/admin/images/tryons', fd2, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 300000 });
       const all = [];
       // Studio (background-removed cutout — NO model) — clearly labelled + tagged
       if (data.studio) all.push({ ...data.studio, label: 'Product Only (no model)', kind: 'studio' });
@@ -169,7 +169,7 @@ function ProductForm({ initial, onSave, onCancel }) {
             {genLoading ? (
               <div className="py-24 text-center">
                 <div className="animate-pulse font-display text-xl">Generating studio shot + try-on models…</div>
-                <p className="mt-3 text-sm font-light text-muted-foreground">This takes about 20–40 seconds. Free on-model fashion photography via Pollinations.ai.</p>
+                <p className="mt-3 text-sm font-light text-muted-foreground">This takes about 40–55 seconds. Free on-model fashion photography via Pollinations.ai.</p>
               </div>
             ) : (
               <>

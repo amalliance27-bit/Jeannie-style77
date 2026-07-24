@@ -427,36 +427,59 @@ async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4,
     # NOTE: Pollinations is text-to-image, so on-model shots reflect the CATEGORY of
     # the item (e.g., "black quilted handbag") rather than the exact uploaded photo.
     # For the exact-product overlay we'd need Nano Banana (paid).
+    # Variants run in PARALLEL because each Pollinations request takes 40-55s.
+    # Sequential would exceed the frontend's 3-minute timeout.
     import urllib.parse as _up
     import httpx as _httpx
+    import asyncio as _asyncio
     tryons: List[Dict[str, Any]] = []
     prompts = _tryon_prompts(category, variants)
     labels = ["Model A", "Model B", "Model C", "Model D"]
-    async with _httpx.AsyncClient(timeout=60.0, follow_redirects=True) as client:
-        for i, prompt in enumerate(prompts):
-            for attempt in range(2):
-                try:
-                    seed = uuid.uuid4().int % (2**31)
-                    encoded = _up.quote(prompt[:1800], safe="")
-                    url = (
-                        f"https://image.pollinations.ai/prompt/{encoded}"
-                        f"?model=flux&width=896&height=1152&seed={seed}"
-                        f"&nologo=true&enhance=true&referrer=jjbstylish"
-                    )
-                    r = await client.get(url)
-                    if r.status_code != 200 or not r.content or len(r.content) < 5000:
-                        logging.warning(f"pollinations tryon variant {i} attempt {attempt+1} status={r.status_code} len={len(r.content or b'')}")
-                        continue
-                    img_bytes = r.content
-                    if not _has_human_subject(img_bytes):
-                        logging.info(f"tryon variant {i} attempt {attempt+1}: no human detected, retrying")
-                        continue
-                    fn = f"{uuid.uuid4().hex}_tryon{i}.png"
-                    (UPLOAD_DIR / fn).write_bytes(img_bytes)
-                    tryons.append({"url": f"/api/uploads/{fn}", "label": labels[i]})
-                    break
-                except Exception as ie:
-                    logging.exception(f"pollinations tryon variant {i} attempt {attempt+1} error: {ie}")
+
+    async def _one_variant(client: _httpx.AsyncClient, i: int, prompt: str) -> Optional[Dict[str, Any]]:
+        for attempt in range(3):
+            try:
+                seed = uuid.uuid4().int % (2**31)
+                encoded = _up.quote(prompt[:1800], safe="")
+                url = (
+                    f"https://image.pollinations.ai/prompt/{encoded}"
+                    f"?model=flux&width=896&height=1152&seed={seed}"
+                    f"&nologo=true&enhance=true&referrer=jjbstylish"
+                )
+                r = await client.get(url)
+                if r.status_code == 429:
+                    wait = 5 + attempt * 8   # 5s, 13s, 21s
+                    logging.warning(f"pollinations tryon variant {i} attempt {attempt+1} status=429, waiting {wait}s")
+                    await _asyncio.sleep(wait)
+                    continue
+                if r.status_code != 200 or not r.content or len(r.content) < 5000:
+                    logging.warning(f"pollinations tryon variant {i} attempt {attempt+1} status={r.status_code} len={len(r.content or b'')}")
+                    await _asyncio.sleep(1)
+                    continue
+                img_bytes = r.content
+                if not _has_human_subject(img_bytes):
+                    logging.info(f"tryon variant {i} attempt {attempt+1}: no human detected, retrying")
+                    continue
+                fn = f"{uuid.uuid4().hex}_tryon{i}.png"
+                (UPLOAD_DIR / fn).write_bytes(img_bytes)
+                return {"url": f"/api/uploads/{fn}", "label": labels[i]}
+            except Exception as ie:
+                logging.exception(f"pollinations tryon variant {i} attempt {attempt+1} error: {ie}")
+                await _asyncio.sleep(1)
+        return None
+
+    async with _httpx.AsyncClient(timeout=55.0, follow_redirects=True) as client:
+        # HARD CONSTRAINT: the Kubernetes ingress in front of this pod kills any
+        # HTTP request that exceeds ~60 seconds. Pollinations takes 40-55s per
+        # variant, so we MUST run them in parallel and finish inside 60s.
+        # We use concurrency=2 (Pollinations soft-limits parallel > 2) which
+        # completes both variants in a single 40-55s wave.
+        sem = _asyncio.Semaphore(2)
+        async def _bounded(idx: int, p: str):
+            async with sem:
+                return await _one_variant(client, idx, p)
+        results = await _asyncio.gather(*[_bounded(i, p) for i, p in enumerate(prompts)])
+        tryons = [r for r in results if r is not None]
 
     return {"studio": {"url": studio_url, "label": "Studio Shot"} if studio_url else None, "tryons": tryons}
 

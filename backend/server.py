@@ -398,6 +398,46 @@ def _has_human_subject(png_bytes: bytes) -> bool:
 # found" state on the next poll and the user can retry).
 TRYON_JOBS: Dict[str, Dict[str, Any]] = {}
 
+# Royalty-free stock model photos used as the "person" input for IDM-VTON.
+# Diverse full-body/half-body shots on neutral backgrounds (Unsplash CC0).
+IDM_VTON_MODELS = [
+    ("Model A", "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=768&auto=format&fit=crop"),
+    ("Model B", "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=768&auto=format&fit=crop"),
+    ("Model C", "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=768&auto=format&fit=crop"),
+]
+
+# Categories where IDM-VTON's clothing-focused try-on works well. Handbags,
+# jewelry, watches, shoes fall through to Pollinations text-to-image.
+_IDM_VTON_CATEGORIES = {"clothing", "clothes", "dresses", "dress", "tops", "top", "shirts", "shirt", "outerwear", "coats", "jacket", "jackets", "pants", "skirts", "women", "men"}
+
+
+def _idm_vton_variant(garment_path: str, model_url: str, garment_des: str) -> Optional[bytes]:
+    """Blocking call to the free HuggingFace Space `yisol/IDM-VTON`. Returns
+    output image bytes or None on failure. Uses public queue — may take
+    20-120s depending on load."""
+    try:
+        from gradio_client import Client, handle_file
+        client = Client("yisol/IDM-VTON", verbose=False)
+        result = client.predict(
+            dict={"background": handle_file(model_url), "layers": [], "composite": None},
+            garm_img=handle_file(garment_path),
+            garment_des=garment_des,
+            is_checked=True,
+            is_checked_crop=False,
+            denoise_steps=30,
+            seed=42,
+            api_name="/tryon",
+        )
+        # result is (output_filepath, masked_filepath) — we take the composite
+        out_path = result[0] if isinstance(result, (list, tuple)) else result
+        if not out_path:
+            return None
+        with open(out_path, "rb") as f:
+            return f.read()
+    except Exception as e:
+        logging.exception(f"idm-vton call failed: {e}")
+        return None
+
 
 async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str, Any]:
     """Run studio-cleanup + Pollinations on-model generation. Returns
@@ -429,15 +469,45 @@ async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str
     except Exception as e:
         logging.exception(f"studio enhance failed: {e}")
 
-    # 2. Pollinations.ai on-model variants using KONTEXT (image-to-image).
-    # The studio URL is passed as `image=<url>` so Pollinations uses the actual
-    # product photo as reference rather than inventing a random item.
+    # 2. On-model try-on variants.
+    #   - Clothing categories → IDM-VTON on HuggingFace Space (free, image-to-image,
+    #     preserves the actual garment)
+    #   - Everything else (bags, jewelry, watches, shoes, accessories) → Pollinations
+    #     text-to-image fallback (free, but shows a similar item not the exact one)
     import urllib.parse as _up
     import httpx as _httpx
     import asyncio as _asyncio
     tryons: List[Dict[str, Any]] = []
     prompts = _tryon_prompts(category, variants)
     labels = ["Model A", "Model B", "Model C", "Model D"]
+
+    use_idm = (category or "").strip().lower() in _IDM_VTON_CATEGORIES
+
+    async def _one_idm_variant(i: int, description: str) -> Optional[Dict[str, Any]]:
+        """Run one IDM-VTON call in a thread (blocking gradio_client)."""
+        # We need a local file path for the garment. Write raw bytes to a temp file.
+        try:
+            garment_fn = f"{uuid.uuid4().hex}_idmg.png"
+            garment_path = str(UPLOAD_DIR / garment_fn)
+            (UPLOAD_DIR / garment_fn).write_bytes(raw)
+            model_label, model_url = IDM_VTON_MODELS[i % len(IDM_VTON_MODELS)]
+            loop = _asyncio.get_event_loop()
+            img_bytes = await loop.run_in_executor(
+                None, _idm_vton_variant, garment_path, model_url, description
+            )
+            # remove temp garment file
+            try:
+                (UPLOAD_DIR / garment_fn).unlink(missing_ok=True)
+            except Exception:
+                pass
+            if not img_bytes:
+                return None
+            fn = f"{uuid.uuid4().hex}_tryon{i}.png"
+            (UPLOAD_DIR / fn).write_bytes(img_bytes)
+            return {"url": f"/api/uploads/{fn}", "label": labels[i]}
+        except Exception as e:
+            logging.exception(f"idm-vton variant {i} error: {e}")
+            return None
 
     async def _one_variant(client: _httpx.AsyncClient, i: int, prompt: str) -> Optional[Dict[str, Any]]:
         for attempt in range(3):
@@ -492,13 +562,38 @@ async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str
                 await _asyncio.sleep(1)
         return None
 
-    async with _httpx.AsyncClient(timeout=120.0, follow_redirects=True) as client:
-        sem = _asyncio.Semaphore(2)
-        async def _bounded(idx: int, p: str):
-            async with sem:
-                return await _one_variant(client, idx, p)
-        results = await _asyncio.gather(*[_bounded(i, p) for i, p in enumerate(prompts)])
-        tryons = [r for r in results if r is not None]
+    if use_idm:
+        # Description passed to IDM-VTON: keep it short — the model reads the garment
+        # image directly, we just help it label it.
+        desc = category or "garment"
+        # Run variants sequentially — HF Space queue serializes anyway, no gain
+        # from parallelism.
+        idm_failed_count = 0
+        for i in range(min(variants, len(IDM_VTON_MODELS))):
+            r = await _one_idm_variant(i, desc)
+            if r:
+                tryons.append(r)
+            else:
+                idm_failed_count += 1
+        # If IDM-VTON failed entirely (Space asleep / no GPU), fall back to
+        # Pollinations text-to-image so the user always gets SOMETHING on a model.
+        if idm_failed_count == variants and not tryons:
+            logging.warning("IDM-VTON returned zero variants (Space likely has no GPU) — falling back to Pollinations text-to-image")
+            async with _httpx.AsyncClient(timeout=120.0, follow_redirects=True) as client:
+                sem = _asyncio.Semaphore(2)
+                async def _bounded(idx: int, p: str):
+                    async with sem:
+                        return await _one_variant(client, idx, p)
+                results = await _asyncio.gather(*[_bounded(i, p) for i, p in enumerate(prompts)])
+                tryons = [r for r in results if r is not None]
+    else:
+        async with _httpx.AsyncClient(timeout=120.0, follow_redirects=True) as client:
+            sem = _asyncio.Semaphore(2)
+            async def _bounded(idx: int, p: str):
+                async with sem:
+                    return await _one_variant(client, idx, p)
+            results = await _asyncio.gather(*[_bounded(i, p) for i, p in enumerate(prompts)])
+            tryons = [r for r in results if r is not None]
 
     return {"studio": {"url": studio_url, "label": "Studio Shot"} if studio_url else None, "tryons": tryons}
 

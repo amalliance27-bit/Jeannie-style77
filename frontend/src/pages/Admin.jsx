@@ -169,7 +169,7 @@ function ProductForm({ initial, onSave, onCancel }) {
             {genLoading ? (
               <div className="py-24 text-center">
                 <div className="animate-pulse font-display text-xl">Generating studio shot + try-on models…</div>
-                <p className="mt-3 text-sm font-light text-muted-foreground">This takes about 30–60 seconds. Nano Banana is composing a 4-model editorial spread.</p>
+                <p className="mt-3 text-sm font-light text-muted-foreground">This takes about 20–40 seconds. Free on-model fashion photography via Pollinations.ai.</p>
               </div>
             ) : (
               <>

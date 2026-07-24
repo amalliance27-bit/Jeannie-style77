@@ -397,8 +397,6 @@ def _has_human_subject(png_bytes: bytes) -> bool:
 
 @api.post("/admin/images/tryons")
 async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4, category: str = "", _=Depends(require_admin)):
-    if not EMERGENT_LLM_KEY:
-        raise HTTPException(503, "EMERGENT_LLM_KEY not configured")
     raw = await file.read()
     if len(raw) > 12 * 1024 * 1024:
         raise HTTPException(413, "File too large")
@@ -424,44 +422,41 @@ async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4,
     except Exception as e:
         logging.exception(f"studio enhance failed: {e}")
 
-    # 2. Nano Banana try-on variants — with model-presence validation + retries
-    import base64 as _b64
+    # 2. On-model try-on variants — Pollinations.ai (100% free, no API key, no budget).
+    # We use the Flux model with an editorial-fashion prompt derived from category.
+    # NOTE: Pollinations is text-to-image, so on-model shots reflect the CATEGORY of
+    # the item (e.g., "black quilted handbag") rather than the exact uploaded photo.
+    # For the exact-product overlay we'd need Nano Banana (paid).
+    import urllib.parse as _up
+    import httpx as _httpx
     tryons: List[Dict[str, Any]] = []
-    b64_input = _b64.b64encode(raw).decode("utf-8")
     prompts = _tryon_prompts(category, variants)
     labels = ["Model A", "Model B", "Model C", "Model D"]
-    try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent  # type: ignore
+    async with _httpx.AsyncClient(timeout=60.0, follow_redirects=True) as client:
         for i, prompt in enumerate(prompts):
-            saved = False
-            for attempt in range(3):  # up to 3 attempts per variant
+            for attempt in range(2):
                 try:
-                    aggressive = prompt if attempt == 0 else (
-                        prompt +
-                        f" ATTEMPT {attempt+1}: The previous output was rejected because no human model was visible. "
-                        "You MUST include a clearly-visible human model in this output. Show at least the model's face, hands, wrist, neck, ear, foot, or torso."
+                    seed = uuid.uuid4().int % (2**31)
+                    encoded = _up.quote(prompt[:1800], safe="")
+                    url = (
+                        f"https://image.pollinations.ai/prompt/{encoded}"
+                        f"?model=flux&width=896&height=1152&seed={seed}"
+                        f"&nologo=true&enhance=true&referrer=jjbstylish"
                     )
-                    chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"tryon-{uuid.uuid4().hex[:8]}", system_message="You are a fashion photography AI. You MUST always place items on visible human models.")
-                    chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
-                    msg = UserMessage(text=aggressive, file_contents=[ImageContent(b64_input)])
-                    _text, images = await chat.send_message_multimodal_response(msg)
-                    if not images:
+                    r = await client.get(url)
+                    if r.status_code != 200 or not r.content or len(r.content) < 5000:
+                        logging.warning(f"pollinations tryon variant {i} attempt {attempt+1} status={r.status_code} len={len(r.content or b'')}")
                         continue
-                    img_bytes = _b64.b64decode(images[0]["data"])
+                    img_bytes = r.content
                     if not _has_human_subject(img_bytes):
                         logging.info(f"tryon variant {i} attempt {attempt+1}: no human detected, retrying")
                         continue
                     fn = f"{uuid.uuid4().hex}_tryon{i}.png"
                     (UPLOAD_DIR / fn).write_bytes(img_bytes)
                     tryons.append({"url": f"/api/uploads/{fn}", "label": labels[i]})
-                    saved = True
                     break
                 except Exception as ie:
-                    logging.exception(f"tryon variant {i} attempt {attempt+1} error: {ie}")
-            if not saved:
-                logging.warning(f"tryon variant {i} skipped after 3 failed attempts (no human subject detected)")
-    except Exception as e:
-        logging.exception(f"tryon generation failed: {e}")
+                    logging.exception(f"pollinations tryon variant {i} attempt {attempt+1} error: {ie}")
 
     return {"studio": {"url": studio_url, "label": "Studio Shot"} if studio_url else None, "tryons": tryons}
 

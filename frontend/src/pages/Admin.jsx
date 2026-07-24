@@ -233,7 +233,7 @@ function Products() {
   const [shareNew, setShareNew] = useState(true);
   const [busy, setBusy] = useState({}); // { [productId+action]: true }
   const [confirmDel, setConfirmDel] = useState(null); // product id awaiting delete confirmation
-  const load = () => api.get('/products?limit=200').then((r) => setList(r.data.items || [])).catch(() => toast.error('Failed to load products'));
+  const load = () => api.get('/admin/products').then((r) => setList(r.data.items || [])).catch(() => toast.error('Failed to load products'));
   useEffect(() => { load(); }, []);
 
   const mark = (id, action, v) => setBusy((b) => ({ ...b, [`${id}:${action}`]: v }));

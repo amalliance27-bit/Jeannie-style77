@@ -798,6 +798,14 @@ async def admin_delete_product(pid: str, _=Depends(require_admin)):
     return {"ok": True}
 
 
+@api.get("/admin/products")
+async def admin_list_products(_=Depends(require_admin)):
+    """Admin sees ALL products including drafts (in_stock=false) and sold items.
+    Public /products filters those out; admin needs the unfiltered view."""
+    items = await db.products.find({}, {"_id": 0}).sort([("created_at", -1)]).to_list(1000)
+    return {"items": items, "total": len(items)}
+
+
 @api.get("/admin/consignments")
 async def admin_list_consignments(_=Depends(require_admin)):
     return await db.consignments.find({}, {"_id": 0}).sort([("created_at", -1)]).to_list(500)

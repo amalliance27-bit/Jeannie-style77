@@ -31,12 +31,15 @@ Generate a comprehensive e-commerce website for a luxury consignment model, insp
 - ✅ 8-language UI dictionary, editorial luxury design
 - ✅ All buyer pages + Sell intake + Account dashboard
 
-### Phase 4 (22–23 Jul 2026) — Data-loss Hardening + Try-on UX Fix + Recovery Tool
+### Phase 4 (22–24 Jul 2026) — Data-loss Hardening + Try-on UX Fix + Recovery Tool + Nano Banana consolidation
 - ✅ **Import safety** (`/api/admin/import/products`): surfaces per-doc `validation_errors` + `insert_errors`, returns HTTP 400 on mismatch, and with `replace: True` **pre-validates all rows and refuses to wipe** if any is invalid. Contract tests added.
-- ✅ **AI Try-On UX fix** (`Admin.jsx` line 80+): studio "no model" shot no longer pre-selected; first ON MODEL variant is default. Added colored badges (`ON MODEL` green / `NO MODEL` amber) on every variant. Warning banner when zero on-model shots generated.
-- ✅ **Orphan-uploads recovery tool** (`POST /api/admin/recover/orphan-uploads`): scans `/uploads/` for image files unlinked to any product, groups by base UUID (needs a `main` upload), creates DRAFT products (`in_stock: false`, hidden from storefront) with placeholder title `DRAFT — Recovered upload <base>` so admin can edit + publish. UI button added in `AdminSettings.jsx`.
+- ✅ **AI Try-On UX fix** (`Admin.jsx`): studio "no model" shot no longer pre-selected; first ON MODEL variant is default. Added colored badges (`ON MODEL` green / `NO MODEL` amber) on every variant. Warning banner when zero on-model shots generated.
+- ✅ **Orphan-uploads recovery tool** (`POST /api/admin/recover/orphan-uploads`): scans `/uploads/` for image files unlinked to any product, groups by base UUID (needs a `main` upload), creates DRAFT products (`in_stock: false`, hidden from storefront) with placeholder title so admin can edit + publish. UI button added in `AdminSettings.jsx`.
 - ✅ **Public product endpoints filter** (`GET /api/products` + `/featured`): only return `in_stock: true` items → drafts + sold-outs hidden from storefront. Admin endpoints still see everything.
-- ✅ **Recovered 43 draft products** from orphan uploads in the preview DB (was 17 seed → now 17 visible + 44 drafts, 61 total).
+- ✅ **Admin sees all products**: added `GET /api/admin/products` (bypasses `in_stock` filter). `Admin.jsx` product list uses it.
+- ✅ **Async job try-on** (`POST /admin/images/tryons/start` + `GET /admin/images/tryons/status/{job_id}`): bypasses the ~60s Kubernetes ingress cutoff by returning a job_id immediately and having the frontend poll for results.
+- ✅ **Nano Banana as sole try-on engine** (24 Jul 2026): user chose Nano Banana over free alternatives (Pollinations text-to-image was inaccurate; Pollinations kontext moved paid; HF Space IDM-VTON's GPU is unreliable). `_generate_tryons` now calls only `gemini-3.1-flash-image-preview` via `emergentintegrations`. **Requires user to top up Emergent LLM key balance** (was exhausted at $21.66 / $21.50 cap).
+- ✅ **Recovered 43 draft products** from orphan uploads in the preview DB.
 
 ### Phase 2 (24 Jun 2026)
 - ✅ **Admin Console** at `/admin` (login `admin@luxe.com` / `admin123`): dashboard stats, products CRUD with image upload, consignment approval workflow (submitted → approved/rejected/listed/paid_out), orders view

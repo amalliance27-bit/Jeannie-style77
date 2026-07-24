@@ -338,29 +338,33 @@ _MODELS = [
 
 
 def _tryon_prompts(category: str, variants: int) -> List[str]:
-    """Compact prompts for image-to-image (kontext model). The reference image
-    already shows the product — the prompt only tells the model to add a human."""
+    """Universal 'always on a model' prompts for Nano Banana (image-to-image).
+    The reference image already shows the exact product — the prompt tells the
+    model to place it on a diverse human model while preserving the item."""
     cat = (category or "").lower()
     if cat in ("handbags", "bag", "handbag"):
-        detail = "holding the bag by its handle or wearing it crossbody"
+        detail = "The bag is held, worn crossbody, or on the shoulder. Torso-and-hand crop."
     elif cat in ("jewelry", "necklace", "bracelet", "ring", "earrings"):
-        detail = "wearing the piece on the correct body part"
+        detail = "The jewelry is worn on the correct body part (necklace/bracelet/ring/earring). Macro close-up of the worn item."
     elif cat in ("watches", "watch"):
-        detail = "wearing the watch on the wrist"
+        detail = "The watch is worn on the wrist. Close-up on the wrist."
     elif cat in ("shoes", "shoe", "sneakers", "heels", "boots"):
-        detail = "wearing the shoes on their feet"
+        detail = "The footwear is worn on the feet. Low-angle ankle-and-foot crop with visible legs."
     elif cat in ("accessories", "sunglasses", "scarf", "hat", "belt"):
-        detail = "wearing the accessory on the correct body part"
+        detail = "The accessory is worn on the correct body part (sunglasses on face, scarf on neck, hat on head, belt on waist)."
     else:
-        detail = "wearing the exact garment shown in the reference"
+        detail = "The garment is physically worn on the body. Torso-to-thigh crop."
 
+    universal = (
+        "ABSOLUTE REQUIREMENT: The generated image MUST contain a visible human fashion model wearing/holding the item from the reference photo. "
+        "Do NOT return an isolated product photo. Do NOT return the item on a mannequin, hanger, table, or floor. Do NOT crop out the human — at least the model's face, hand, wrist, ear, neck, foot, or torso must be clearly visible depending on the item. "
+        "The reference item MUST appear EXACTLY as shown — same color, texture, hardware, logos, stitching, and proportions. Do not alter or embellish it. "
+    )
     prompts = []
     for i in range(max(1, min(variants, 4))):
         prompts.append(
-            f"Place THIS EXACT product from the reference image on a human fashion model, {detail}. "
-            f"Preserve the item's color, pattern, texture, hardware and proportions exactly as in the reference. "
-            f"Model: {_MODELS[i % len(_MODELS)]}, natural elegant pose. "
-            f"Editorial fashion photography, clean studio backdrop, soft lighting, photorealistic, 4:5 vertical."
+            f"{universal}{detail} Model: {_MODELS[i % len(_MODELS)]}, elegant natural pose. "
+            "Professional editorial fashion photography, clean off-white studio backdrop, soft directional lighting, 4:5 vertical aspect, photorealistic, high resolution."
         )
     return prompts
 
@@ -398,53 +402,11 @@ def _has_human_subject(png_bytes: bytes) -> bool:
 # found" state on the next poll and the user can retry).
 TRYON_JOBS: Dict[str, Dict[str, Any]] = {}
 
-# Royalty-free stock model photos used as the "person" input for IDM-VTON.
-# Diverse full-body/half-body shots on neutral backgrounds (Unsplash CC0).
-IDM_VTON_MODELS = [
-    ("Model A", "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=768&auto=format&fit=crop"),
-    ("Model B", "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=768&auto=format&fit=crop"),
-    ("Model C", "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=768&auto=format&fit=crop"),
-]
-
-# Categories where IDM-VTON's clothing-focused try-on works well. Handbags,
-# jewelry, watches, shoes fall through to Pollinations text-to-image.
-_IDM_VTON_CATEGORIES = {"clothing", "clothes", "dresses", "dress", "tops", "top", "shirts", "shirt", "outerwear", "coats", "jacket", "jackets", "pants", "skirts", "women", "men"}
-
-
-def _idm_vton_variant(garment_path: str, model_url: str, garment_des: str) -> Optional[bytes]:
-    """Blocking call to the free HuggingFace Space `yisol/IDM-VTON`. Returns
-    output image bytes or None on failure. Uses public queue — may take
-    20-120s depending on load."""
-    try:
-        from gradio_client import Client, handle_file
-        client = Client("yisol/IDM-VTON", verbose=False)
-        result = client.predict(
-            dict={"background": handle_file(model_url), "layers": [], "composite": None},
-            garm_img=handle_file(garment_path),
-            garment_des=garment_des,
-            is_checked=True,
-            is_checked_crop=False,
-            denoise_steps=30,
-            seed=42,
-            api_name="/tryon",
-        )
-        # result is (output_filepath, masked_filepath) — we take the composite
-        out_path = result[0] if isinstance(result, (list, tuple)) else result
-        if not out_path:
-            return None
-        with open(out_path, "rb") as f:
-            return f.read()
-    except Exception as e:
-        logging.exception(f"idm-vton call failed: {e}")
-        return None
-
-
 async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str, Any]:
-    """Run studio-cleanup + Pollinations on-model generation. Returns
+    """Run studio-cleanup + Nano Banana on-model generation. Returns
     {"studio": {...}|None, "tryons": [...]}. Never raises."""
     # 1. Studio-cleaned variant (existing rembg pipeline)
     studio_url = None
-    studio_public_url = None  # absolute URL, needed for Pollinations image-to-image
     try:
         from rembg import remove
         from PIL import Image, ImageEnhance, ImageFilter, ImageOps
@@ -462,95 +424,46 @@ async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str
         studio_fn = f"{uuid.uuid4().hex}_studio.webp"
         bg.save(UPLOAD_DIR / studio_fn, "WEBP", quality=86, method=6)
         studio_url = f"/api/uploads/{studio_fn}"
-        # Absolute URL for Pollinations kontext image-to-image reference
-        public_base = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
-        if public_base:
-            studio_public_url = f"{public_base}{studio_url}"
     except Exception as e:
         logging.exception(f"studio enhance failed: {e}")
 
-    # 2. On-model try-on variants.
-    #   - Clothing categories → IDM-VTON on HuggingFace Space (free, image-to-image,
-    #     preserves the actual garment)
-    #   - Everything else (bags, jewelry, watches, shoes, accessories) → Pollinations
-    #     text-to-image fallback (free, but shows a similar item not the exact one)
-    import urllib.parse as _up
-    import httpx as _httpx
+    # 2. Nano Banana on-model variants (image-to-image via Emergent LLM key).
+    # Requires EMERGENT_LLM_KEY balance. If budget is exhausted, this returns
+    # an empty tryons list — the frontend surfaces a "top up needed" warning.
+    import base64 as _b64
     import asyncio as _asyncio
     tryons: List[Dict[str, Any]] = []
-    prompts = _tryon_prompts(category, variants)
     labels = ["Model A", "Model B", "Model C", "Model D"]
+    if not EMERGENT_LLM_KEY:
+        logging.warning("EMERGENT_LLM_KEY not set — skipping on-model try-on generation")
+        return {"studio": {"url": studio_url, "label": "Studio Shot"} if studio_url else None, "tryons": []}
 
-    use_idm = (category or "").strip().lower() in _IDM_VTON_CATEGORIES
+    prompts = _tryon_prompts(category, variants)
+    b64_input = _b64.b64encode(raw).decode("utf-8")
 
-    async def _one_idm_variant(i: int, description: str) -> Optional[Dict[str, Any]]:
-        """Run one IDM-VTON call in a thread (blocking gradio_client)."""
-        # We need a local file path for the garment. Write raw bytes to a temp file.
+    async def _one_variant(i: int, prompt: str) -> Optional[Dict[str, Any]]:
         try:
-            garment_fn = f"{uuid.uuid4().hex}_idmg.png"
-            garment_path = str(UPLOAD_DIR / garment_fn)
-            (UPLOAD_DIR / garment_fn).write_bytes(raw)
-            model_label, model_url = IDM_VTON_MODELS[i % len(IDM_VTON_MODELS)]
-            loop = _asyncio.get_event_loop()
-            img_bytes = await loop.run_in_executor(
-                None, _idm_vton_variant, garment_path, model_url, description
-            )
-            # remove temp garment file
-            try:
-                (UPLOAD_DIR / garment_fn).unlink(missing_ok=True)
-            except Exception:
-                pass
-            if not img_bytes:
-                return None
-            fn = f"{uuid.uuid4().hex}_tryon{i}.png"
-            (UPLOAD_DIR / fn).write_bytes(img_bytes)
-            return {"url": f"/api/uploads/{fn}", "label": labels[i]}
+            from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent  # type: ignore
         except Exception as e:
-            logging.exception(f"idm-vton variant {i} error: {e}")
+            logging.exception(f"emergentintegrations import failed: {e}")
             return None
-
-    async def _one_variant(client: _httpx.AsyncClient, i: int, prompt: str) -> Optional[Dict[str, Any]]:
-        for attempt in range(3):
+        for attempt in range(2):
             try:
-                seed = uuid.uuid4().int % (2**31)
-                encoded = _up.quote(prompt[:1500], safe="")
-                if studio_public_url:
-                    # image-to-image with the product photo as reference (kontext model)
-                    # NOTE: as of 2026, kontext requires an API token from enter.pollinations.ai.
-                    # If POLLINATIONS_TOKEN is set in env, we use it; otherwise we fall through
-                    # to text-to-image (product will not appear on model in that mode).
-                    token = os.environ.get("POLLINATIONS_TOKEN", "").strip()
-                    if token:
-                        ref = _up.quote(studio_public_url, safe="")
-                        url = (
-                            f"https://image.pollinations.ai/prompt/{encoded}"
-                            f"?model=kontext&image={ref}&width=896&height=1152&seed={seed}"
-                            f"&nologo=true&referrer=jjbstylish&token={_up.quote(token, safe='')}"
-                        )
-                    else:
-                        url = (
-                            f"https://image.pollinations.ai/prompt/{encoded}"
-                            f"?model=flux&width=896&height=1152&seed={seed}"
-                            f"&nologo=true&enhance=true&referrer=jjbstylish"
-                        )
-                else:
-                    # fallback: text-to-image if we couldn't build a public URL
-                    url = (
-                        f"https://image.pollinations.ai/prompt/{encoded}"
-                        f"?model=flux&width=896&height=1152&seed={seed}"
-                        f"&nologo=true&enhance=true&referrer=jjbstylish"
-                    )
-                r = await client.get(url)
-                if r.status_code == 429:
-                    wait = 5 + attempt * 8
-                    logging.warning(f"pollinations tryon variant {i} attempt {attempt+1} status=429, waiting {wait}s")
-                    await _asyncio.sleep(wait)
+                aggressive = prompt if attempt == 0 else (
+                    prompt +
+                    " ATTEMPT 2: previous output had no visible human — you MUST include a clearly visible human model."
+                )
+                chat = LlmChat(
+                    api_key=EMERGENT_LLM_KEY,
+                    session_id=f"tryon-{uuid.uuid4().hex[:8]}",
+                    system_message="You are a fashion photography AI. Place the referenced product on a visible human model.",
+                )
+                chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
+                msg = UserMessage(text=aggressive, file_contents=[ImageContent(b64_input)])
+                _text, images = await chat.send_message_multimodal_response(msg)
+                if not images:
                     continue
-                if r.status_code != 200 or not r.content or len(r.content) < 5000:
-                    logging.warning(f"pollinations tryon variant {i} attempt {attempt+1} status={r.status_code} len={len(r.content or b'')}")
-                    await _asyncio.sleep(1)
-                    continue
-                img_bytes = r.content
+                img_bytes = _b64.b64decode(images[0]["data"])
                 if not _has_human_subject(img_bytes):
                     logging.info(f"tryon variant {i} attempt {attempt+1}: no human detected, retrying")
                     continue
@@ -558,42 +471,15 @@ async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str
                 (UPLOAD_DIR / fn).write_bytes(img_bytes)
                 return {"url": f"/api/uploads/{fn}", "label": labels[i]}
             except Exception as ie:
-                logging.exception(f"pollinations tryon variant {i} attempt {attempt+1} error: {ie}")
+                logging.exception(f"nano-banana tryon variant {i} attempt {attempt+1} error: {ie}")
                 await _asyncio.sleep(1)
         return None
 
-    if use_idm:
-        # Description passed to IDM-VTON: keep it short — the model reads the garment
-        # image directly, we just help it label it.
-        desc = category or "garment"
-        # Run variants sequentially — HF Space queue serializes anyway, no gain
-        # from parallelism.
-        idm_failed_count = 0
-        for i in range(min(variants, len(IDM_VTON_MODELS))):
-            r = await _one_idm_variant(i, desc)
-            if r:
-                tryons.append(r)
-            else:
-                idm_failed_count += 1
-        # If IDM-VTON failed entirely (Space asleep / no GPU), fall back to
-        # Pollinations text-to-image so the user always gets SOMETHING on a model.
-        if idm_failed_count == variants and not tryons:
-            logging.warning("IDM-VTON returned zero variants (Space likely has no GPU) — falling back to Pollinations text-to-image")
-            async with _httpx.AsyncClient(timeout=120.0, follow_redirects=True) as client:
-                sem = _asyncio.Semaphore(2)
-                async def _bounded(idx: int, p: str):
-                    async with sem:
-                        return await _one_variant(client, idx, p)
-                results = await _asyncio.gather(*[_bounded(i, p) for i, p in enumerate(prompts)])
-                tryons = [r for r in results if r is not None]
-    else:
-        async with _httpx.AsyncClient(timeout=120.0, follow_redirects=True) as client:
-            sem = _asyncio.Semaphore(2)
-            async def _bounded(idx: int, p: str):
-                async with sem:
-                    return await _one_variant(client, idx, p)
-            results = await _asyncio.gather(*[_bounded(i, p) for i, p in enumerate(prompts)])
-            tryons = [r for r in results if r is not None]
+    # Run variants in parallel — Nano Banana is 5-15s per call and has no
+    # per-IP concurrency limit. All 2 variants finish in ~15s, well under the
+    # 60s ingress ceiling (but we're on the async job path anyway).
+    results = await _asyncio.gather(*[_one_variant(i, p) for i, p in enumerate(prompts)])
+    tryons = [r for r in results if r is not None]
 
     return {"studio": {"url": studio_url, "label": "Studio Shot"} if studio_url else None, "tryons": tryons}
 

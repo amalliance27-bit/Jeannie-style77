@@ -395,11 +395,15 @@ def _has_human_subject(png_bytes: bytes) -> bool:
         return True  # never block on detection errors
 
 
-@api.post("/admin/images/tryons")
-async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4, category: str = "", _=Depends(require_admin)):
-    raw = await file.read()
-    if len(raw) > 12 * 1024 * 1024:
-        raise HTTPException(413, "File too large")
+# In-memory job store for async tryon generation. Jobs are ephemeral by design —
+# if the pod restarts, in-flight jobs are lost (frontend will surface a "job not
+# found" state on the next poll and the user can retry).
+TRYON_JOBS: Dict[str, Dict[str, Any]] = {}
+
+
+async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str, Any]:
+    """Run studio-cleanup + Pollinations on-model generation. Returns
+    {"studio": {...}|None, "tryons": [...]}. Never raises."""
     # 1. Studio-cleaned variant (existing rembg pipeline)
     studio_url = None
     try:
@@ -422,13 +426,7 @@ async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4,
     except Exception as e:
         logging.exception(f"studio enhance failed: {e}")
 
-    # 2. On-model try-on variants — Pollinations.ai (100% free, no API key, no budget).
-    # We use the Flux model with an editorial-fashion prompt derived from category.
-    # NOTE: Pollinations is text-to-image, so on-model shots reflect the CATEGORY of
-    # the item (e.g., "black quilted handbag") rather than the exact uploaded photo.
-    # For the exact-product overlay we'd need Nano Banana (paid).
-    # Variants run in PARALLEL because each Pollinations request takes 40-55s.
-    # Sequential would exceed the frontend's 3-minute timeout.
+    # 2. Pollinations.ai on-model variants (free, no API key)
     import urllib.parse as _up
     import httpx as _httpx
     import asyncio as _asyncio
@@ -448,7 +446,7 @@ async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4,
                 )
                 r = await client.get(url)
                 if r.status_code == 429:
-                    wait = 5 + attempt * 8   # 5s, 13s, 21s
+                    wait = 5 + attempt * 8
                     logging.warning(f"pollinations tryon variant {i} attempt {attempt+1} status=429, waiting {wait}s")
                     await _asyncio.sleep(wait)
                     continue
@@ -468,12 +466,7 @@ async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4,
                 await _asyncio.sleep(1)
         return None
 
-    async with _httpx.AsyncClient(timeout=55.0, follow_redirects=True) as client:
-        # HARD CONSTRAINT: the Kubernetes ingress in front of this pod kills any
-        # HTTP request that exceeds ~60 seconds. Pollinations takes 40-55s per
-        # variant, so we MUST run them in parallel and finish inside 60s.
-        # We use concurrency=2 (Pollinations soft-limits parallel > 2) which
-        # completes both variants in a single 40-55s wave.
+    async with _httpx.AsyncClient(timeout=120.0, follow_redirects=True) as client:
         sem = _asyncio.Semaphore(2)
         async def _bounded(idx: int, p: str):
             async with sem:
@@ -482,6 +475,62 @@ async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4,
         tryons = [r for r in results if r is not None]
 
     return {"studio": {"url": studio_url, "label": "Studio Shot"} if studio_url else None, "tryons": tryons}
+
+
+async def _run_tryon_job(job_id: str, raw: bytes, variants: int, category: str):
+    """Background worker for a tryon job. Updates TRYON_JOBS in place."""
+    import asyncio as _asyncio
+    try:
+        result = await _generate_tryons(raw, variants, category)
+        TRYON_JOBS[job_id].update({"status": "done", "result": result, "finished_at": now_iso()})
+    except _asyncio.CancelledError:
+        TRYON_JOBS[job_id].update({"status": "error", "error": "cancelled"})
+        raise
+    except Exception as e:
+        logging.exception(f"tryon job {job_id} failed: {e}")
+        TRYON_JOBS[job_id].update({"status": "error", "error": str(e)[:400]})
+
+
+@api.post("/admin/images/tryons/start")
+async def admin_start_tryon_job(file: UploadFile = File(...), variants: int = 2, category: str = "", _=Depends(require_admin)):
+    """Kick off an async tryon job. Returns immediately with a job_id — the
+    frontend polls /tryons/status/{job_id} until status=done. This bypasses
+    the ~60s Kubernetes ingress timeout on long-running HTTP requests."""
+    raw = await file.read()
+    if len(raw) > 12 * 1024 * 1024:
+        raise HTTPException(413, "File too large")
+    import asyncio as _asyncio
+    job_id = uuid.uuid4().hex
+    TRYON_JOBS[job_id] = {"status": "pending", "created_at": now_iso(), "variants": variants}
+    # Clean up old finished jobs (>1h) to prevent unbounded growth
+    cutoff = datetime.now(timezone.utc).timestamp() - 3600
+    for k, v in list(TRYON_JOBS.items()):
+        try:
+            ts = datetime.fromisoformat(v.get("created_at", "").replace("Z", "+00:00")).timestamp()
+            if ts < cutoff and v.get("status") in ("done", "error"):
+                TRYON_JOBS.pop(k, None)
+        except Exception:
+            pass
+    _asyncio.create_task(_run_tryon_job(job_id, raw, variants, category))
+    return {"job_id": job_id, "status": "pending"}
+
+
+@api.get("/admin/images/tryons/status/{job_id}")
+async def admin_tryon_status(job_id: str, _=Depends(require_admin)):
+    job = TRYON_JOBS.get(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found (may have expired)")
+    return job
+
+
+@api.post("/admin/images/tryons")
+async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4, category: str = "", _=Depends(require_admin)):
+    """Synchronous legacy path (kept for backward compatibility). New callers
+    should use /tryons/start + /tryons/status to bypass the ingress timeout."""
+    raw = await file.read()
+    if len(raw) > 12 * 1024 * 1024:
+        raise HTTPException(413, "File too large")
+    return await _generate_tryons(raw, variants, category)
 
 
 

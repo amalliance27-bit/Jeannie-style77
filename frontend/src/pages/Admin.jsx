@@ -79,8 +79,25 @@ function ProductForm({ initial, onSave, onCancel }) {
     upd('_pending_file', fd);
     setGenLoading(true); setPreview({ studio: null, tryons: [], selected: new Set() });
     try {
+      // Start async job (returns immediately with job_id — bypasses 60s ingress timeout)
       const fd2 = new FormData(); fd2.append('file', file); fd2.append('variants', '2'); fd2.append('category', f.category || '');
-      const { data } = await api.post('/admin/images/tryons', fd2, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 300000 });
+      const { data: startResp } = await api.post('/admin/images/tryons/start', fd2, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 30000 });
+      const jobId = startResp.job_id;
+      // Poll for completion — every 3s, up to 3 minutes
+      const start = Date.now();
+      let data = null;
+      while (Date.now() - start < 180000) {
+        await new Promise((r) => setTimeout(r, 3000));
+        try {
+          const { data: st } = await api.get(`/admin/images/tryons/status/${jobId}`, { timeout: 15000 });
+          if (st.status === 'done') { data = st.result; break; }
+          if (st.status === 'error') { throw new Error(st.error || 'Job failed'); }
+        } catch (pollErr) {
+          if (pollErr.response && pollErr.response.status === 404) throw pollErr;
+          // transient network error — continue polling
+        }
+      }
+      if (!data) throw new Error('Timed out waiting for AI images');
       const all = [];
       // Studio (background-removed cutout — NO model) — clearly labelled + tagged
       if (data.studio) all.push({ ...data.studio, label: 'Product Only (no model)', kind: 'studio' });

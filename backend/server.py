@@ -338,31 +338,29 @@ _MODELS = [
 
 
 def _tryon_prompts(category: str, variants: int) -> List[str]:
-    """Universal 'always on a model' prompts. Category adds framing, but NEVER removes the model requirement."""
+    """Compact prompts for image-to-image (kontext model). The reference image
+    already shows the product — the prompt only tells the model to add a human."""
     cat = (category or "").lower()
     if cat in ("handbags", "bag", "handbag"):
-        detail = "The bag is held, worn crossbody, or on the shoulder. Torso-and-hand crop."
+        detail = "holding the bag by its handle or wearing it crossbody"
     elif cat in ("jewelry", "necklace", "bracelet", "ring", "earrings"):
-        detail = "The jewelry is worn on the correct body part (necklace/bracelet/ring/earring). Macro close-up of the worn item."
+        detail = "wearing the piece on the correct body part"
     elif cat in ("watches", "watch"):
-        detail = "The watch is worn on the wrist. Close-up on the wrist."
+        detail = "wearing the watch on the wrist"
     elif cat in ("shoes", "shoe", "sneakers", "heels", "boots"):
-        detail = "The footwear is worn on the feet. Low-angle ankle-and-foot crop with visible legs to confirm they are worn."
+        detail = "wearing the shoes on their feet"
     elif cat in ("accessories", "sunglasses", "scarf", "hat", "belt"):
-        detail = "The accessory is worn on the correct body part (sunglasses on the face, scarf on the neck, hat on the head, belt on the waist)."
+        detail = "wearing the accessory on the correct body part"
     else:
-        detail = "The garment is physically worn on the body. Torso-to-thigh crop."
+        detail = "wearing the exact garment shown in the reference"
 
-    universal = (
-        "ABSOLUTE REQUIREMENT: The generated image MUST contain a visible human fashion model wearing/holding the item from the reference photo. "
-        "Do NOT return an isolated product photo. Do NOT return the item on a mannequin, hanger, table, or floor. Do NOT crop out the human — at least the model's face, hand, wrist, ear, neck, foot, or torso must be clearly visible depending on the item. "
-        "The reference item MUST appear exactly as shown — same color, texture, hardware, logos, stitching, and proportions. Do not alter or embellish it. "
-    )
     prompts = []
     for i in range(max(1, min(variants, 4))):
         prompts.append(
-            f"{universal}{detail} Model: {_MODELS[i % len(_MODELS)]}, elegant natural pose. "
-            "Professional editorial fashion photography, clean off-white studio backdrop, soft directional lighting, 4:5 vertical aspect, photorealistic, high resolution."
+            f"Place THIS EXACT product from the reference image on a human fashion model, {detail}. "
+            f"Preserve the item's color, pattern, texture, hardware and proportions exactly as in the reference. "
+            f"Model: {_MODELS[i % len(_MODELS)]}, natural elegant pose. "
+            f"Editorial fashion photography, clean studio backdrop, soft lighting, photorealistic, 4:5 vertical."
         )
     return prompts
 
@@ -406,6 +404,7 @@ async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str
     {"studio": {...}|None, "tryons": [...]}. Never raises."""
     # 1. Studio-cleaned variant (existing rembg pipeline)
     studio_url = None
+    studio_public_url = None  # absolute URL, needed for Pollinations image-to-image
     try:
         from rembg import remove
         from PIL import Image, ImageEnhance, ImageFilter, ImageOps
@@ -423,10 +422,16 @@ async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str
         studio_fn = f"{uuid.uuid4().hex}_studio.webp"
         bg.save(UPLOAD_DIR / studio_fn, "WEBP", quality=86, method=6)
         studio_url = f"/api/uploads/{studio_fn}"
+        # Absolute URL for Pollinations kontext image-to-image reference
+        public_base = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
+        if public_base:
+            studio_public_url = f"{public_base}{studio_url}"
     except Exception as e:
         logging.exception(f"studio enhance failed: {e}")
 
-    # 2. Pollinations.ai on-model variants (free, no API key)
+    # 2. Pollinations.ai on-model variants using KONTEXT (image-to-image).
+    # The studio URL is passed as `image=<url>` so Pollinations uses the actual
+    # product photo as reference rather than inventing a random item.
     import urllib.parse as _up
     import httpx as _httpx
     import asyncio as _asyncio
@@ -438,12 +443,33 @@ async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str
         for attempt in range(3):
             try:
                 seed = uuid.uuid4().int % (2**31)
-                encoded = _up.quote(prompt[:1800], safe="")
-                url = (
-                    f"https://image.pollinations.ai/prompt/{encoded}"
-                    f"?model=flux&width=896&height=1152&seed={seed}"
-                    f"&nologo=true&enhance=true&referrer=jjbstylish"
-                )
+                encoded = _up.quote(prompt[:1500], safe="")
+                if studio_public_url:
+                    # image-to-image with the product photo as reference (kontext model)
+                    # NOTE: as of 2026, kontext requires an API token from enter.pollinations.ai.
+                    # If POLLINATIONS_TOKEN is set in env, we use it; otherwise we fall through
+                    # to text-to-image (product will not appear on model in that mode).
+                    token = os.environ.get("POLLINATIONS_TOKEN", "").strip()
+                    if token:
+                        ref = _up.quote(studio_public_url, safe="")
+                        url = (
+                            f"https://image.pollinations.ai/prompt/{encoded}"
+                            f"?model=kontext&image={ref}&width=896&height=1152&seed={seed}"
+                            f"&nologo=true&referrer=jjbstylish&token={_up.quote(token, safe='')}"
+                        )
+                    else:
+                        url = (
+                            f"https://image.pollinations.ai/prompt/{encoded}"
+                            f"?model=flux&width=896&height=1152&seed={seed}"
+                            f"&nologo=true&enhance=true&referrer=jjbstylish"
+                        )
+                else:
+                    # fallback: text-to-image if we couldn't build a public URL
+                    url = (
+                        f"https://image.pollinations.ai/prompt/{encoded}"
+                        f"?model=flux&width=896&height=1152&seed={seed}"
+                        f"&nologo=true&enhance=true&referrer=jjbstylish"
+                    )
                 r = await client.get(url)
                 if r.status_code == 429:
                     wait = 5 + attempt * 8

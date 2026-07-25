@@ -1,0 +1,39 @@
+{
+  "summary": "Production upload failure CONFIRMED. Compared jjbstylish.com (prod) vs curated-luxury-goods.preview.emergentagent.com (preview) using IDENTICAL request against the same code. Preview succeeds in 290ms with 200 OK. Production returns 504 Gateway Timeout at ~30s with a Cloudflare HTML error page. Backend on prod is otherwise healthy: GET /api/products?limit=1 = 200 (270ms), POST /api/auth/login = 200 with valid JWT (1.66s). Payload was a 68-byte 1x1 PNG, so body size / rembg enhancement are ruled out (enhance=false used). This is a production ingress/CDN routing issue, NOT an application bug.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST https://jjbstylish.com/api/uploads",
+        "issue": "Returns HTTP 504 Gateway Timeout after ~30s. Response body is Cloudflare's static HTML error page ('<!DOCTYPE html>...no-js ie6 oldie'), meaning the request is never reaching the backend upload handler. Reproduced with a 68-byte PNG and ?enhance=false to eliminate any server-side processing. Same request against the preview URL succeeds in 0.29s with 200 OK. Only multipart POST to /api/uploads is affected; other prod endpoints (GET /api/products, POST /api/auth/login) work normally.",
+        "priority": "CRITICAL"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_prod_upload_diagnosis.py",
+    "/app/test_reports/pytest/prod_upload_diagnosis.xml"
+  ],
+  "action_items": [
+    "This is NOT a code bug — do not modify /app/backend/server.py. Preview and production run the same code; only preview works.",
+    "File a support / infra ticket for jjbstylish.com production ingress. The Cloudflare/edge layer or Kubernetes ingress in front of jjbstylish.com is failing (504) on multipart POST /api/uploads while passing GET/JSON-POST requests through fine. Likely causes: (a) missing/incorrect ingress rule for multipart file uploads to the backend service on the custom domain, (b) Cloudflare Proxy/WAF rule stripping or blocking multipart bodies, (c) upstream connection to the backend pod timing out because the domain is pointing at the wrong service.",
+    "As proof for the ticket, attach the pytest output showing: preview upload 200 in 0.29s vs prod upload 504 in 30.34s with Cloudflare HTML body — request URL, method, payload size (68B) and auth headers are identical."
+  ],
+  "critical_code_review_comments": [
+    "No code changes required. The upload handler in /app/backend/server.py works correctly (verified end-to-end on preview with the identical binary payload)."
+  ],
+  "updated_files": ["/app/backend/tests/test_prod_upload_diagnosis.py"],
+  "success_rate": {"backend": "preview 100% / prod upload 0% (other prod endpoints 100%)", "frontend": "not tested (backend-only request)"},
+  "test_credentials": "admin@luxe.com / admin123 (from /app/memory/test_credentials.md) — verified working on BOTH preview and prod.",
+  "seed_data_creation": "None. Uploads on preview created a single throwaway 68-byte PNG (/api/uploads/78654eed7532497cac79fb555216abf3.png). No prod-side writes because prod 504'd before reaching backend.",
+  "retest_needed": false,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "Production upload endpoint on jjbstylish.com is broken at the ingress/CDN layer (504 Cloudflare). Do not attempt further curl retries — the failure is deterministic and confirmed. Preview upload works. Test file /app/backend/tests/test_prod_upload_diagnosis.py can be re-run any time to re-verify.",
+  "rca of the issue": {
+    "symptom": "Frontend photo upload from Admin gallery fails on production jjbstylish.com but works on preview.",
+    "reproduction": "curl -X POST -F file=@tiny.png 'https://jjbstylish.com/api/uploads?enhance=false' with a valid admin bearer token -> HTTP 504 after ~30s, Cloudflare HTML error page. Same command against https://curated-luxury-goods.preview.emergentagent.com/api/uploads?enhance=false -> 200 OK in 290ms with JSON {url, filename, enhanced:false}.",
+    "root_cause": "Production edge/ingress (Cloudflare in front of jjbstylish.com, or the k8s ingress mapping for the custom domain) is not proxying multipart POST /api/uploads to the backend service. Other endpoints on the same host (GET /api/products, POST /api/auth/login JSON) are proxied correctly, so the backend is reachable and healthy. The Cloudflare-branded 504 HTML confirms the CDN/edge timed out waiting on the upstream, not the app itself.",
+    "mitigation": "Fix production routing for jjbstylish.com so multipart POSTs to /api/uploads reach the backend pod. Verify the ingress rule / Cloudflare proxy configuration for the custom domain matches what preview uses. As an interim workaround, users can upload via the preview URL."
+  }
+}

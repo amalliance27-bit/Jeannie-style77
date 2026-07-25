@@ -114,7 +114,18 @@ function ProductForm({ initial, onSave, onCancel }) {
       }
       setPreview({ items: all, selected: sel, tryonCount });
     } catch (err) {
-      toast.error('AI try-on failed. You can still upload the plain photo.');
+      // Surface the underlying reason if we know it — helps you distinguish
+      // "budget exceeded" from generic network errors.
+      const raw = (err && (err.message || err.response?.data?.detail?.error || err.response?.data?.error || '')) + '';
+      let msg = 'AI try-on failed. You can still upload the plain photo.';
+      if (/budget/i.test(raw)) {
+        msg = 'AI try-on failed — Emergent LLM key BUDGET EXCEEDED. Top up your Universal Key balance to resume (Profile → Universal Key → Add Balance).';
+      } else if (/rate.?limit|429/i.test(raw)) {
+        msg = 'AI try-on failed — Nano Banana is rate-limiting. Wait 30 seconds and retry.';
+      } else if (/timed out|timeout/i.test(raw)) {
+        msg = 'AI try-on timed out. Try uploading a smaller or clearer photo.';
+      }
+      toast.error(msg);
       // fallback: plain upload
       try {
         const { data: up } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
@@ -167,6 +178,14 @@ function ProductForm({ initial, onSave, onCancel }) {
             <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
           </label>
         </div>
+      </div>
+      <div className="mt-4 flex items-center gap-3">
+        <label className="inline-flex items-center gap-2 cursor-pointer select-none" data-testid="pf-instock-label">
+          <input type="checkbox" checked={!!f.in_stock} onChange={(e) => upd('in_stock', e.target.checked)} data-testid="pf-instock" className="w-4 h-4" />
+          <span className="text-sm font-light">
+            {f.in_stock ? 'Published — visible on storefront' : 'Draft — hidden from storefront (check to publish)'}
+          </span>
+        </label>
       </div>
       <div className="mt-6 flex gap-3">
         <button onClick={() => onSave(f)} className="bg-foreground text-background px-6 py-3 overline" data-testid="pf-save">Save</button>

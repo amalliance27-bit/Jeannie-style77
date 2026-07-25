@@ -440,12 +440,17 @@ async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str
 
     prompts = _tryon_prompts(category, variants)
     b64_input = _b64.b64encode(raw).decode("utf-8")
+    # Shared error tracker — if every variant fails with the SAME systemic error
+    # (budget exceeded, rate limit, quota), we propagate it so the frontend can
+    # show a specific message instead of "no models generated".
+    last_error: List[str] = []
 
     async def _one_variant(i: int, prompt: str) -> Optional[Dict[str, Any]]:
         try:
             from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent  # type: ignore
         except Exception as e:
             logging.exception(f"emergentintegrations import failed: {e}")
+            last_error.append(f"emergentintegrations import failed: {e}")
             return None
         for attempt in range(2):
             try:
@@ -472,6 +477,7 @@ async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str
                 return {"url": f"/api/uploads/{fn}", "label": labels[i]}
             except Exception as ie:
                 logging.exception(f"nano-banana tryon variant {i} attempt {attempt+1} error: {ie}")
+                last_error.append(str(ie))
                 await _asyncio.sleep(1)
         return None
 
@@ -480,6 +486,14 @@ async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str
     # 60s ingress ceiling (but we're on the async job path anyway).
     results = await _asyncio.gather(*[_one_variant(i, p) for i, p in enumerate(prompts)])
     tryons = [r for r in results if r is not None]
+
+    # If we produced ZERO on-model variants AND every attempt hit the same
+    # systemic error (budget/rate limit/quota), propagate the error message so
+    # the frontend can surface it. The studio shot is still returned.
+    if not tryons and last_error:
+        combined = " | ".join(last_error).lower()
+        if "budget" in combined or "rate" in combined or "quota" in combined or "429" in combined:
+            raise RuntimeError(f"On-model generation failed: {last_error[0][:300]}")
 
     return {"studio": {"url": studio_url, "label": "Studio Shot"} if studio_url else None, "tryons": tryons}
 

@@ -71,6 +71,20 @@ function ProductForm({ initial, onSave, onCancel }) {
   const [zoom, setZoom] = useState(null); // { images, index }
   const B = process.env.REACT_APP_BACKEND_URL;
 
+  const handlePlainFile = async (e) => {
+    // Direct upload — NO AI, NO try-on generation, NO credit usage.
+    // Used for pre-processed photos or when the user just wants to add
+    // a picture straight to the product.
+    const file = e.target.files?.[0]; if (!file) return;
+    e.target.value = '';
+    try {
+      const fd = new FormData(); fd.append('file', file);
+      const { data: up } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      upd('images', [...(f.images || []), `${B}${up.url}`]);
+      toast.success('Image added');
+    } catch (err) { toast.error('Upload failed'); }
+  };
+
   const handleFile = async (e) => {
     const file = e.target.files?.[0]; if (!file) return;
     e.target.value = '';
@@ -173,8 +187,14 @@ function ProductForm({ initial, onSave, onCancel }) {
               <button onClick={() => upd('images', f.images.filter((_, j) => j !== i))} className="absolute -top-2 -right-2 bg-foreground text-background rounded-full p-1"><X size={10} /></button>
             </div>
           ))}
-          <label className="w-20 h-24 border border-dashed border-border flex items-center justify-center cursor-pointer" data-testid="pf-upload">
+          <label className="w-20 h-24 border border-dashed border-border flex flex-col items-center justify-center cursor-pointer gap-1" data-testid="pf-upload-plain" title="Upload a photo without AI processing (no credit cost)">
             <Plus size={14} />
+            <span className="text-[8px] font-medium tracking-wider uppercase text-muted-foreground">Upload</span>
+            <input type="file" accept="image/*" capture="environment" onChange={handlePlainFile} className="hidden" />
+          </label>
+          <label className="w-20 h-24 border border-dashed border-accent flex flex-col items-center justify-center cursor-pointer gap-1 bg-accent/5" data-testid="pf-upload" title="Upload + AI Studio (Nano Banana on-model shots — uses LLM credits)">
+            <Plus size={14} className="text-accent" />
+            <span className="text-[8px] font-medium tracking-wider uppercase text-accent">AI Studio</span>
             <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
           </label>
         </div>

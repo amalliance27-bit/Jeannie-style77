@@ -190,7 +190,7 @@ function ProductForm({ initial, onSave, onCancel }) {
           <label className="w-20 h-24 border border-dashed border-border flex flex-col items-center justify-center cursor-pointer gap-1" data-testid="pf-upload-plain" title="Upload a photo without AI processing (no credit cost)">
             <Plus size={14} />
             <span className="text-[8px] font-medium tracking-wider uppercase text-muted-foreground">Upload</span>
-            <input type="file" accept="image/*" capture="environment" onChange={handlePlainFile} className="hidden" />
+            <input type="file" accept="image/*" onChange={handlePlainFile} className="hidden" />
           </label>
           <label className="w-20 h-24 border border-dashed border-accent flex flex-col items-center justify-center cursor-pointer gap-1 bg-accent/5" data-testid="pf-upload" title="Upload + AI Studio (Nano Banana on-model shots — uses LLM credits)">
             <Plus size={14} className="text-accent" />

@@ -75,14 +75,23 @@ function ProductForm({ initial, onSave, onCancel }) {
     // Direct upload — NO AI, NO try-on generation, NO credit usage.
     // Used for pre-processed photos or when the user just wants to add
     // a picture straight to the product.
-    const file = e.target.files?.[0]; if (!file) return;
+    const file = e.target.files?.[0];
+    if (!file) { toast.error('No file selected'); return; }
     e.target.value = '';
     try {
       const fd = new FormData(); fd.append('file', file);
       const { data: up } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-      upd('images', [...(f.images || []), `${B}${up.url}`]);
+      if (!up || !up.url) throw new Error('Server returned no URL');
+      // Use RELATIVE path — browser resolves it against the current domain.
+      // This works whether REACT_APP_BACKEND_URL is set at build time or not.
+      const imgUrl = up.url;
+      setF((s) => ({ ...s, images: [...(s.images || []), imgUrl] }));
       toast.success('Image added');
-    } catch (err) { toast.error('Upload failed'); }
+    } catch (err) {
+      const msg = err?.response?.data?.detail || err?.message || 'Unknown error';
+      toast.error('Upload failed: ' + String(msg).slice(0, 120));
+      console.error('handlePlainFile error:', err);
+    }
   };
 
   const handleFile = async (e) => {
@@ -143,7 +152,7 @@ function ProductForm({ initial, onSave, onCancel }) {
       // fallback: plain upload
       try {
         const { data: up } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-        upd('images', [...(f.images || []), `${B}${up.url}`]);
+        if (up?.url) setF((s) => ({ ...s, images: [...(s.images || []), up.url] }));
       } catch { toast.error('Upload failed'); }
       setPreview(null);
     } finally { setGenLoading(false); }

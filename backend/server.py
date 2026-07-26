@@ -269,6 +269,45 @@ async def translate(data: TranslateIn):
         return {"translations": data.texts}
 
 
+def _process_image_sync(content: bytes) -> Dict[str, Any]:
+    """Sync helper — heavy CPU-bound image work (rembg + PIL). Runs in a
+    thread via asyncio.run_in_executor so it doesn't block the event loop
+    or starve other request workers. Returns dict describing saved paths."""
+    from rembg import remove
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+    import io
+    cutout_bytes = remove(content)
+    cut = Image.open(io.BytesIO(cutout_bytes)).convert("RGBA")
+    cut = ImageOps.exif_transpose(cut)
+    bbox = cut.getbbox()
+    if bbox:
+        pad = int(max(cut.width, cut.height) * 0.08)
+        x0, y0, x1, y1 = bbox
+        x0 = max(0, x0 - pad); y0 = max(0, y0 - pad)
+        x1 = min(cut.width, x1 + pad); y1 = min(cut.height, y1 + pad)
+        cut = cut.crop((x0, y0, x1, y1))
+    TARGET = (1200, 1500)
+    bg = Image.new("RGB", TARGET, (246, 244, 240))
+    scale = min(TARGET[0] * 0.86 / cut.width, TARGET[1] * 0.86 / cut.height)
+    new_size = (max(1, int(cut.width * scale)), max(1, int(cut.height * scale)))
+    cut = cut.resize(new_size, Image.LANCZOS)
+    ox = (TARGET[0] - cut.width) // 2
+    oy = (TARGET[1] - cut.height) // 2
+    bg.paste(cut, (ox, oy), cut)
+    bg = ImageEnhance.Color(bg).enhance(1.05)
+    bg = ImageEnhance.Contrast(bg).enhance(1.04)
+    bg = bg.filter(ImageFilter.UnsharpMask(radius=1.2, percent=110, threshold=2))
+    fname = f"{uuid.uuid4().hex}.webp"
+    bg.save(UPLOAD_DIR / fname, "WEBP", quality=86, method=6)
+    thumb_name = fname.replace(".webp", "_t.webp")
+    thumb = bg.copy()
+    side = min(thumb.size)
+    l = (thumb.width - side) // 2; t = (thumb.height - side) // 2
+    thumb = thumb.crop((l, t, l + side, t + side)).resize((600, 600), Image.LANCZOS)
+    thumb.save(UPLOAD_DIR / thumb_name, "WEBP", quality=84, method=6)
+    return {"url": f"/api/uploads/{fname}", "thumb_url": f"/api/uploads/{thumb_name}", "filename": fname, "enhanced": True}
+
+
 @api.post("/uploads")
 async def upload_file(file: UploadFile = File(...), enhance: bool = True):
     raw_ext = (file.filename.rsplit(".", 1)[-1] if "." in (file.filename or "") else "bin").lower()[:8]
@@ -280,47 +319,12 @@ async def upload_file(file: UploadFile = File(...), enhance: bool = True):
         fname = f"{uuid.uuid4().hex}.{raw_ext}"
         (UPLOAD_DIR / fname).write_bytes(content)
         return {"url": f"/api/uploads/{fname}", "filename": fname, "enhanced": False}
-    # RealReal-style enhancement: bg removal + studio backdrop + 4:5 crop + sharpen + WebP
+    # Heavy CPU-bound processing offloaded to a worker thread so this handler
+    # doesn't block the event loop while rembg (~5-10s) and PIL run.
+    import asyncio as _asyncio
     try:
-        from rembg import remove
-        from PIL import Image, ImageEnhance, ImageFilter, ImageOps
-        import io
-        cutout_bytes = remove(content)
-        cut = Image.open(io.BytesIO(cutout_bytes)).convert("RGBA")
-        cut = ImageOps.exif_transpose(cut)
-        # Trim to subject bbox with 8% padding
-        bbox = cut.getbbox()
-        if bbox:
-            pad = int(max(cut.width, cut.height) * 0.08)
-            x0, y0, x1, y1 = bbox
-            x0 = max(0, x0 - pad); y0 = max(0, y0 - pad)
-            x1 = min(cut.width, x1 + pad); y1 = min(cut.height, y1 + pad)
-            cut = cut.crop((x0, y0, x1, y1))
-        # Place on 4:5 off-white studio backdrop
-        TARGET = (1200, 1500)  # 4:5
-        bg = Image.new("RGB", TARGET, (246, 244, 240))
-        scale = min(TARGET[0] * 0.86 / cut.width, TARGET[1] * 0.86 / cut.height)
-        new_size = (max(1, int(cut.width * scale)), max(1, int(cut.height * scale)))
-        cut = cut.resize(new_size, Image.LANCZOS)
-        ox = (TARGET[0] - cut.width) // 2
-        oy = (TARGET[1] - cut.height) // 2
-        bg.paste(cut, (ox, oy), cut)
-        # Auto-balance + subtle sharpen
-        bg = ImageEnhance.Color(bg).enhance(1.05)
-        bg = ImageEnhance.Contrast(bg).enhance(1.04)
-        bg = bg.filter(ImageFilter.UnsharpMask(radius=1.2, percent=110, threshold=2))
-        # Save main + square thumb
-        fname = f"{uuid.uuid4().hex}.webp"
-        out_path = UPLOAD_DIR / fname
-        bg.save(out_path, "WEBP", quality=86, method=6)
-        thumb_name = fname.replace(".webp", "_t.webp")
-        thumb = bg.copy()
-        # 1:1 thumb from center
-        side = min(thumb.size)
-        l = (thumb.width - side) // 2; t = (thumb.height - side) // 2
-        thumb = thumb.crop((l, t, l + side, t + side)).resize((600, 600), Image.LANCZOS)
-        thumb.save(UPLOAD_DIR / thumb_name, "WEBP", quality=84, method=6)
-        return {"url": f"/api/uploads/{fname}", "thumb_url": f"/api/uploads/{thumb_name}", "filename": fname, "enhanced": True}
+        loop = _asyncio.get_event_loop()
+        return await loop.run_in_executor(None, _process_image_sync, content)
     except Exception as e:
         logging.exception(f"image enhance failed, saving raw: {e}")
         fname = f"{uuid.uuid4().hex}.{raw_ext}"
@@ -1722,6 +1726,15 @@ async def root():
 
 # --------------------------- Setup ---------------------------
 app.include_router(api)
+
+
+@app.get("/health")
+async def health():
+    """Cheap health probe for k8s / Cloudflare / load balancer. Returns 200
+    without touching the DB so it stays fast even under load."""
+    return {"status": "ok"}
+
+
 app.mount("/api/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 app.add_middleware(
     CORSMiddleware,

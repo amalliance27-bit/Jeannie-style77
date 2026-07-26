@@ -269,42 +269,26 @@ async def translate(data: TranslateIn):
         return {"translations": data.texts}
 
 
-def _process_image_sync(content: bytes) -> Dict[str, Any]:
-    """Sync helper — heavy CPU-bound image work (rembg + PIL). Runs in a
-    thread via asyncio.run_in_executor so it doesn't block the event loop
-    or starve other request workers. Returns dict describing saved paths."""
-    from rembg import remove
-    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
-    import io
-    cutout_bytes = remove(content)
-    cut = Image.open(io.BytesIO(cutout_bytes)).convert("RGBA")
-    cut = ImageOps.exif_transpose(cut)
-    bbox = cut.getbbox()
-    if bbox:
-        pad = int(max(cut.width, cut.height) * 0.08)
-        x0, y0, x1, y1 = bbox
-        x0 = max(0, x0 - pad); y0 = max(0, y0 - pad)
-        x1 = min(cut.width, x1 + pad); y1 = min(cut.height, y1 + pad)
-        cut = cut.crop((x0, y0, x1, y1))
-    TARGET = (1200, 1500)
-    bg = Image.new("RGB", TARGET, (246, 244, 240))
-    scale = min(TARGET[0] * 0.86 / cut.width, TARGET[1] * 0.86 / cut.height)
-    new_size = (max(1, int(cut.width * scale)), max(1, int(cut.height * scale)))
-    cut = cut.resize(new_size, Image.LANCZOS)
-    ox = (TARGET[0] - cut.width) // 2
-    oy = (TARGET[1] - cut.height) // 2
-    bg.paste(cut, (ox, oy), cut)
-    bg = ImageEnhance.Color(bg).enhance(1.05)
-    bg = ImageEnhance.Contrast(bg).enhance(1.04)
-    bg = bg.filter(ImageFilter.UnsharpMask(radius=1.2, percent=110, threshold=2))
+def _process_image_sync(content: bytes, raw_ext: str) -> Dict[str, Any]:
+    """Lightweight Pillow-only image pipeline: fits within a 1600px longest-edge
+    box, saves as WebP + generates a 600x600 square thumbnail. No rembg, no
+    onnxruntime, no AI. Runs in a worker thread via run_in_executor."""
+    from PIL import Image, ImageOps
+    import io as _io
+    img = Image.open(_io.BytesIO(content))
+    img = ImageOps.exif_transpose(img).convert("RGB")
+    # Fit within 1600px longest edge (keeps aspect ratio)
+    img.thumbnail((1600, 1600), Image.LANCZOS)
     fname = f"{uuid.uuid4().hex}.webp"
-    bg.save(UPLOAD_DIR / fname, "WEBP", quality=86, method=6)
+    img.save(UPLOAD_DIR / fname, "WEBP", quality=82, method=4)
+    # Square 600x600 thumbnail (center crop)
     thumb_name = fname.replace(".webp", "_t.webp")
-    thumb = bg.copy()
+    thumb = img.copy()
     side = min(thumb.size)
-    l = (thumb.width - side) // 2; t = (thumb.height - side) // 2
+    l = (thumb.width - side) // 2
+    t = (thumb.height - side) // 2
     thumb = thumb.crop((l, t, l + side, t + side)).resize((600, 600), Image.LANCZOS)
-    thumb.save(UPLOAD_DIR / thumb_name, "WEBP", quality=84, method=6)
+    thumb.save(UPLOAD_DIR / thumb_name, "WEBP", quality=80, method=4)
     return {"url": f"/api/uploads/{fname}", "thumb_url": f"/api/uploads/{thumb_name}", "filename": fname, "enhanced": True}
 
 
@@ -319,255 +303,31 @@ async def upload_file(file: UploadFile = File(...), enhance: bool = True):
         fname = f"{uuid.uuid4().hex}.{raw_ext}"
         (UPLOAD_DIR / fname).write_bytes(content)
         return {"url": f"/api/uploads/{fname}", "filename": fname, "enhanced": False}
-    # Heavy CPU-bound processing offloaded to a worker thread so this handler
-    # doesn't block the event loop while rembg (~5-10s) and PIL run.
     import asyncio as _asyncio
     try:
         loop = _asyncio.get_event_loop()
-        return await loop.run_in_executor(None, _process_image_sync, content)
+        return await loop.run_in_executor(None, _process_image_sync, content, raw_ext)
     except Exception as e:
-        logging.exception(f"image enhance failed, saving raw: {e}")
+        logging.exception(f"image compress failed, saving raw: {e}")
         fname = f"{uuid.uuid4().hex}.{raw_ext}"
         (UPLOAD_DIR / fname).write_bytes(content)
         return {"url": f"/api/uploads/{fname}", "filename": fname, "enhanced": False, "error": str(e)}
 
 
-# --------------------------- Virtual Try-On (Nano Banana) ---------------------------
-_MODELS = [
-    "Black woman",
-    "South Asian woman",
-    "East Asian woman",
-    "White woman",
-]
-
-
-def _tryon_prompts(category: str, variants: int) -> List[str]:
-    """Universal 'always on a model' prompts for Nano Banana (image-to-image).
-    The reference image already shows the exact product — the prompt tells the
-    model to place it on a diverse human model while preserving the item."""
-    cat = (category or "").lower()
-    if cat in ("handbags", "bag", "handbag"):
-        detail = "The bag is held, worn crossbody, or on the shoulder. Torso-and-hand crop."
-    elif cat in ("jewelry", "necklace", "bracelet", "ring", "earrings"):
-        detail = "The jewelry is worn on the correct body part (necklace/bracelet/ring/earring). Macro close-up of the worn item."
-    elif cat in ("watches", "watch"):
-        detail = "The watch is worn on the wrist. Close-up on the wrist."
-    elif cat in ("shoes", "shoe", "sneakers", "heels", "boots"):
-        detail = "The footwear is worn on the feet. Low-angle ankle-and-foot crop with visible legs."
-    elif cat in ("accessories", "sunglasses", "scarf", "hat", "belt"):
-        detail = "The accessory is worn on the correct body part (sunglasses on face, scarf on neck, hat on head, belt on waist)."
-    else:
-        detail = "The garment is physically worn on the body. Torso-to-thigh crop."
-
-    universal = (
-        "ABSOLUTE REQUIREMENT: The generated image MUST contain a visible human fashion model wearing/holding the item from the reference photo. "
-        "Do NOT return an isolated product photo. Do NOT return the item on a mannequin, hanger, table, or floor. Do NOT crop out the human — at least the model's face, hand, wrist, ear, neck, foot, or torso must be clearly visible depending on the item. "
-        "The reference item MUST appear EXACTLY as shown — same color, texture, hardware, logos, stitching, and proportions. Do not alter or embellish it. "
-    )
-    prompts = []
-    for i in range(max(1, min(variants, 4))):
-        prompts.append(
-            f"{universal}{detail} Model: {_MODELS[i % len(_MODELS)]}, elegant natural pose. "
-            "Professional editorial fashion photography, clean off-white studio backdrop, soft directional lighting, 4:5 vertical aspect, photorealistic, high resolution."
-        )
-    return prompts
-
-
-def _has_human_subject(png_bytes: bytes) -> bool:
-    """Fast human detection using MediaPipe face detection. Returns True if a person is visible.
-    Fail-open: any exception returns True so we never silently drop everything."""
-    try:
-        import mediapipe as mp
-        import numpy as np
-        import cv2
-        arr = np.frombuffer(png_bytes, dtype=np.uint8)
-        img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-        if img is None:
-            return True  # fail-open
-        rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        # model_selection=1 handles a wider variety of face angles/distances
-        with mp.solutions.face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.3) as det:
-            res = det.process(rgb)
-            if res.detections:
-                return True
-        # Fallback: pose detection catches when a body is visible but face isn't
-        with mp.solutions.pose.Pose(static_image_mode=True, model_complexity=0, min_detection_confidence=0.3) as pose:
-            pres = pose.process(rgb)
-            if pres.pose_landmarks:
-                return True
-        return False
-    except Exception as e:
-        logging.exception(f"human detection error, fail-open: {e}")
-        return True  # never block on detection errors
-
-
-# In-memory job store for async tryon generation. Jobs are ephemeral by design —
-# if the pod restarts, in-flight jobs are lost (frontend will surface a "job not
-# found" state on the next poll and the user can retry).
-TRYON_JOBS: Dict[str, Dict[str, Any]] = {}
-
-async def _generate_tryons(raw: bytes, variants: int, category: str) -> Dict[str, Any]:
-    """Run studio-cleanup + Nano Banana on-model generation. Returns
-    {"studio": {...}|None, "tryons": [...]}. Never raises."""
-    # 1. Studio-cleaned variant (existing rembg pipeline)
-    studio_url = None
-    try:
-        from rembg import remove
-        from PIL import Image, ImageEnhance, ImageFilter, ImageOps
-        import io as _io
-        cut = ImageOps.exif_transpose(Image.open(_io.BytesIO(remove(raw))).convert("RGBA"))
-        bbox = cut.getbbox()
-        if bbox:
-            pad = int(max(cut.width, cut.height) * 0.08)
-            cut = cut.crop((max(0,bbox[0]-pad),max(0,bbox[1]-pad),min(cut.width,bbox[2]+pad),min(cut.height,bbox[3]+pad)))
-        bg = Image.new("RGB", (1200,1500), (246,244,240))
-        sc = min(1200*0.86/cut.width, 1500*0.86/cut.height)
-        cut = cut.resize((int(cut.width*sc), int(cut.height*sc)), Image.LANCZOS)
-        bg.paste(cut, ((1200-cut.width)//2,(1500-cut.height)//2), cut)
-        bg = ImageEnhance.Contrast(ImageEnhance.Color(bg).enhance(1.05)).enhance(1.04).filter(ImageFilter.UnsharpMask(1.2,110,2))
-        studio_fn = f"{uuid.uuid4().hex}_studio.webp"
-        bg.save(UPLOAD_DIR / studio_fn, "WEBP", quality=86, method=6)
-        studio_url = f"/api/uploads/{studio_fn}"
-    except Exception as e:
-        logging.exception(f"studio enhance failed: {e}")
-
-    # 2. Nano Banana on-model variants (image-to-image via Emergent LLM key).
-    # Requires EMERGENT_LLM_KEY balance. If budget is exhausted, this returns
-    # an empty tryons list — the frontend surfaces a "top up needed" warning.
-    import base64 as _b64
-    import asyncio as _asyncio
-    tryons: List[Dict[str, Any]] = []
-    labels = ["Model A", "Model B", "Model C", "Model D"]
-    if not EMERGENT_LLM_KEY:
-        logging.warning("EMERGENT_LLM_KEY not set — skipping on-model try-on generation")
-        return {"studio": {"url": studio_url, "label": "Studio Shot"} if studio_url else None, "tryons": []}
-
-    prompts = _tryon_prompts(category, variants)
-    b64_input = _b64.b64encode(raw).decode("utf-8")
-    # Shared error tracker — if every variant fails with the SAME systemic error
-    # (budget exceeded, rate limit, quota), we propagate it so the frontend can
-    # show a specific message instead of "no models generated".
-    last_error: List[str] = []
-
-    async def _one_variant(i: int, prompt: str) -> Optional[Dict[str, Any]]:
-        try:
-            from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent  # type: ignore
-        except Exception as e:
-            logging.exception(f"emergentintegrations import failed: {e}")
-            last_error.append(f"emergentintegrations import failed: {e}")
-            return None
-        for attempt in range(2):
-            try:
-                aggressive = prompt if attempt == 0 else (
-                    prompt +
-                    " ATTEMPT 2: previous output had no visible human — you MUST include a clearly visible human model."
-                )
-                chat = LlmChat(
-                    api_key=EMERGENT_LLM_KEY,
-                    session_id=f"tryon-{uuid.uuid4().hex[:8]}",
-                    system_message="You are a fashion photography AI. Place the referenced product on a visible human model.",
-                )
-                chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
-                msg = UserMessage(text=aggressive, file_contents=[ImageContent(b64_input)])
-                _text, images = await chat.send_message_multimodal_response(msg)
-                if not images:
-                    continue
-                img_bytes = _b64.b64decode(images[0]["data"])
-                if not _has_human_subject(img_bytes):
-                    logging.info(f"tryon variant {i} attempt {attempt+1}: no human detected, retrying")
-                    continue
-                fn = f"{uuid.uuid4().hex}_tryon{i}.png"
-                (UPLOAD_DIR / fn).write_bytes(img_bytes)
-                return {"url": f"/api/uploads/{fn}", "label": labels[i]}
-            except Exception as ie:
-                logging.exception(f"nano-banana tryon variant {i} attempt {attempt+1} error: {ie}")
-                last_error.append(str(ie))
-                await _asyncio.sleep(1)
-        return None
-
-    # Run variants in parallel — Nano Banana is 5-15s per call and has no
-    # per-IP concurrency limit. All 2 variants finish in ~15s, well under the
-    # 60s ingress ceiling (but we're on the async job path anyway).
-    results = await _asyncio.gather(*[_one_variant(i, p) for i, p in enumerate(prompts)])
-    tryons = [r for r in results if r is not None]
-
-    # If we produced ZERO on-model variants AND every attempt hit the same
-    # systemic error (budget/rate limit/quota), propagate the error message so
-    # the frontend can surface it. The studio shot is still returned.
-    if not tryons and last_error:
-        combined = " | ".join(last_error).lower()
-        if "budget" in combined or "rate" in combined or "quota" in combined or "429" in combined:
-            raise RuntimeError(f"On-model generation failed: {last_error[0][:300]}")
-
-    return {"studio": {"url": studio_url, "label": "Studio Shot"} if studio_url else None, "tryons": tryons}
-
-
-async def _run_tryon_job(job_id: str, raw: bytes, variants: int, category: str):
-    """Background worker for a tryon job. Updates TRYON_JOBS in place."""
-    import asyncio as _asyncio
-    try:
-        result = await _generate_tryons(raw, variants, category)
-        TRYON_JOBS[job_id].update({"status": "done", "result": result, "finished_at": now_iso()})
-    except _asyncio.CancelledError:
-        TRYON_JOBS[job_id].update({"status": "error", "error": "cancelled"})
-        raise
-    except Exception as e:
-        logging.exception(f"tryon job {job_id} failed: {e}")
-        TRYON_JOBS[job_id].update({"status": "error", "error": str(e)[:400]})
-
-
-@api.post("/admin/images/tryons/start")
-async def admin_start_tryon_job(file: UploadFile = File(...), variants: int = 2, category: str = "", _=Depends(require_admin)):
-    """Kick off an async tryon job. Returns immediately with a job_id — the
-    frontend polls /tryons/status/{job_id} until status=done. This bypasses
-    the ~60s Kubernetes ingress timeout on long-running HTTP requests."""
-    raw = await file.read()
-    if len(raw) > 12 * 1024 * 1024:
-        raise HTTPException(413, "File too large")
-    import asyncio as _asyncio
-    job_id = uuid.uuid4().hex
-    TRYON_JOBS[job_id] = {"status": "pending", "created_at": now_iso(), "variants": variants}
-    # Clean up old finished jobs (>1h) to prevent unbounded growth
-    cutoff = datetime.now(timezone.utc).timestamp() - 3600
-    for k, v in list(TRYON_JOBS.items()):
-        try:
-            ts = datetime.fromisoformat(v.get("created_at", "").replace("Z", "+00:00")).timestamp()
-            if ts < cutoff and v.get("status") in ("done", "error"):
-                TRYON_JOBS.pop(k, None)
-        except Exception:
-            pass
-    _asyncio.create_task(_run_tryon_job(job_id, raw, variants, category))
-    return {"job_id": job_id, "status": "pending"}
-
-
-@api.get("/admin/images/tryons/status/{job_id}")
-async def admin_tryon_status(job_id: str, _=Depends(require_admin)):
-    job = TRYON_JOBS.get(job_id)
-    if not job:
-        raise HTTPException(404, "Job not found (may have expired)")
-    return job
-
-
-@api.post("/admin/images/tryons")
-async def admin_generate_tryons(file: UploadFile = File(...), variants: int = 4, category: str = "", _=Depends(require_admin)):
-    """Synchronous legacy path (kept for backward compatibility). New callers
-    should use /tryons/start + /tryons/status to bypass the ingress timeout."""
-    raw = await file.read()
-    if len(raw) > 12 * 1024 * 1024:
-        raise HTTPException(413, "File too large")
-    return await _generate_tryons(raw, variants, category)
-
+# NOTE: Virtual Try-On (Nano Banana / rembg / mediapipe / onnxruntime) was
+# removed to reduce production memory footprint. If needed, restore from git
+# history around commit that added `_generate_tryons`.
 
 
 @api.post("/admin/products/{pid}/reprocess")
 async def admin_reprocess_images(pid: str, _=Depends(require_admin)):
+    """Lightweight reprocess: refetch each image, run it through the Pillow-only
+    pipeline (resize + WebP compress). No rembg. No background removal."""
     p = await db.products.find_one({"id": pid})
     if not p:
         raise HTTPException(404, "Not found")
-    from rembg import remove
-    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
-    import io, httpx as _hx
-    new_urls = []
+    import httpx as _hx
+    new_urls: List[str] = []
     for src in (p.get("images") or []):
         try:
             if src.startswith("http"):
@@ -576,26 +336,16 @@ async def admin_reprocess_images(pid: str, _=Depends(require_admin)):
             else:
                 local = UPLOAD_DIR / src.rsplit("/", 1)[-1]
                 content = local.read_bytes()
-            cutout = remove(content)
-            cut = ImageOps.exif_transpose(Image.open(io.BytesIO(cutout)).convert("RGBA"))
-            bbox = cut.getbbox()
-            if bbox:
-                pad = int(max(cut.width, cut.height) * 0.08)
-                cut = cut.crop((max(0,bbox[0]-pad),max(0,bbox[1]-pad),min(cut.width,bbox[2]+pad),min(cut.height,bbox[3]+pad)))
-            bg = Image.new("RGB", (1200,1500), (246,244,240))
-            sc = min(1200*0.86/cut.width, 1500*0.86/cut.height)
-            cut = cut.resize((int(cut.width*sc), int(cut.height*sc)), Image.LANCZOS)
-            bg.paste(cut, ((1200-cut.width)//2,(1500-cut.height)//2), cut)
-            bg = ImageEnhance.Contrast(ImageEnhance.Color(bg).enhance(1.05)).enhance(1.04)
-            bg = bg.filter(ImageFilter.UnsharpMask(1.2, 110, 2))
-            fn = f"{uuid.uuid4().hex}.webp"
-            bg.save(UPLOAD_DIR / fn, "WEBP", quality=86, method=6)
-            new_urls.append(f"/api/uploads/{fn}")
+            import asyncio as _asyncio
+            loop = _asyncio.get_event_loop()
+            r2 = await loop.run_in_executor(None, _process_image_sync, content, "webp")
+            new_urls.append(r2["url"])
         except Exception as e:
             logging.exception(f"reprocess failed for {src}: {e}")
             new_urls.append(src)
     await db.products.update_one({"id": pid}, {"$set": {"images": new_urls, "updated_at": now_iso()}})
     return {"ok": True, "images": new_urls}
+
 
 
 

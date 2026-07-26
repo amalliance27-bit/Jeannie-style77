@@ -70,7 +70,6 @@ MarkupSafe==3.0.3
 matplotlib==3.11.0
 mccabe==0.7.0
 mdurl==0.1.2
-mediapipe==0.10.18
 ml_dtypes==0.5.4
 motor==3.3.1
 multidict==6.7.1
@@ -80,10 +79,7 @@ networkx==3.6.1
 numba==0.65.1
 numpy==1.26.4
 oauthlib==3.3.1
-onnxruntime==1.27.0
 openai==1.99.9
-opencv-contrib-python==4.11.0.86
-opencv-python-headless==5.0.0.93
 opt_einsum==3.4.0
 packaging==26.2
 pandas==3.0.3
@@ -117,7 +113,6 @@ pytokens==0.4.1
 PyYAML==6.0.3
 referencing==0.37.0
 regex==2026.5.9
-rembg==2.0.76
 requests==2.34.2
 requests-oauthlib==2.0.0
 rich==15.0.0

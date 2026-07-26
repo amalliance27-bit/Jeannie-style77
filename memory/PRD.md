@@ -31,6 +31,21 @@ Generate a comprehensive e-commerce website for a luxury consignment model, insp
 - ✅ 8-language UI dictionary, editorial luxury design
 - ✅ All buyer pages + Sell intake + Account dashboard
 
+### Phase 5 (25 Jul 2026) — Low-memory production optimization
+- ✅ **Removed all AI image-processing code and dependencies** (rembg, onnxruntime, u2net.onnx, mediapipe, opencv variants, Nano Banana try-on)
+- ✅ **Simplified `/api/uploads`** to a Pillow-only resize (1600px longest edge) + WebP compress (quality 82) + 600x600 thumbnail pipeline. No background removal, no AI. **~14× faster** (357ms vs 5000ms).
+- ✅ **Simplified `/api/admin/products/{pid}/reprocess`** to Pillow-only reprocess (no rembg)
+- ✅ **Deleted** `/root/.u2net/u2net.onnx` model file (168 MB)
+- ✅ **Removed from `requirements.txt`**: `rembg`, `onnxruntime`, `mediapipe`, `opencv-contrib-python`, `opencv-python-headless`
+- ✅ **Uninstalled orphaned transitive deps**: `jax`, `jaxlib`, `flatbuffers`, `absl-py`, `sounddevice`, `imageio`, `scikit-image`, `tifffile`, `pymatting`, `pooch`
+- ✅ **Frontend cleanup** (`Admin.jsx`): removed AI Studio button, try-on preview modal, `handleFile` (270+ lines), `toggleSel`, `commitPreview`, `genLoading` state, AI-related toast branching
+- ✅ **Kept**: Pillow (light image resize), emergentintegrations (still used for translation + Stripe), all core storefront/cart/checkout/consignments/admin functionality
+
+**Memory savings estimate:**
+- Disk: venv 1.6 GB → 972 MB (**-628 MB**) + deleted u2net.onnx (**-168 MB**) = **~800 MB freed**
+- Runtime RAM: previously loaded ~1.1 GB (u2net UNet model 500-700 MB + mediapipe pose 100-200 MB + opencv+onnxruntime ~200 MB); now **~350-400 MB** total for 2 uvicorn workers with FastAPI + Motor + Pillow only. **~700 MB RAM saved.**
+- Docker image will shrink similarly on next build.
+
 ### Phase 4 (22–24 Jul 2026) — Data-loss Hardening + Try-on UX Fix + Recovery Tool + Nano Banana consolidation
 - ✅ **Import safety** (`/api/admin/import/products`): surfaces per-doc `validation_errors` + `insert_errors`, returns HTTP 400 on mismatch, and with `replace: True` **pre-validates all rows and refuses to wipe** if any is invalid. Contract tests added.
 - ✅ **AI Try-On UX fix** (`Admin.jsx`): studio "no model" shot no longer pre-selected; first ON MODEL variant is default. Added colored badges (`ON MODEL` green / `NO MODEL` amber) on every variant. Warning banner when zero on-model shots generated.

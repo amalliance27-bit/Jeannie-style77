@@ -66,13 +66,12 @@ function ProductForm({ initial, onSave, onCancel }) {
   const [f, setF] = useState(initial || { title: '', designer: '', category: 'Handbags', price: 0, condition: 'Excellent', description: '', images: [], authenticated: true, in_stock: true });
   const upd = (k, v) => setF((s) => ({ ...s, [k]: v }));
   const { api } = useApp();
-  const [preview, setPreview] = useState(null); // { studio, tryons, selected:Set }
-  const [genLoading, setGenLoading] = useState(false);
+  const [preview, setPreview] = useState(null); // deprecated — kept null; reserved for future
   const [zoom, setZoom] = useState(null); // { images, index }
   const B = process.env.REACT_APP_BACKEND_URL;
 
   const handlePlainFile = async (e) => {
-    // Direct upload — NO AI, NO try-on generation, NO credit usage.
+    // Direct upload — lightweight Pillow-only resize + WebP compress on server.
     // Used for pre-processed photos or when the user just wants to add
     // a picture straight to the product.
     const file = e.target.files?.[0];
@@ -82,8 +81,6 @@ function ProductForm({ initial, onSave, onCancel }) {
       const fd = new FormData(); fd.append('file', file);
       const { data: up } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       if (!up || !up.url) throw new Error('Server returned no URL');
-      // Use RELATIVE path — browser resolves it against the current domain.
-      // This works whether REACT_APP_BACKEND_URL is set at build time or not.
       const imgUrl = up.url;
       setF((s) => ({ ...s, images: [...(s.images || []), imgUrl] }));
       toast.success('Image added');
@@ -92,83 +89,6 @@ function ProductForm({ initial, onSave, onCancel }) {
       toast.error('Upload failed: ' + String(msg).slice(0, 120));
       console.error('handlePlainFile error:', err);
     }
-  };
-
-  const handleFile = async (e) => {
-    const file = e.target.files?.[0]; if (!file) return;
-    e.target.value = '';
-    const fd = new FormData(); fd.append('file', file);
-    // Simple direct upload path (no try-on) — used when user hits Skip AI
-    upd('_pending_file', fd);
-    setGenLoading(true); setPreview({ studio: null, tryons: [], selected: new Set() });
-    try {
-      // Start async job (returns immediately with job_id — bypasses 60s ingress timeout)
-      const fd2 = new FormData(); fd2.append('file', file); fd2.append('variants', '2'); fd2.append('category', f.category || '');
-      const { data: startResp } = await api.post('/admin/images/tryons/start', fd2, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 30000 });
-      const jobId = startResp.job_id;
-      // Poll for completion — every 3s, up to 3 minutes
-      const start = Date.now();
-      let data = null;
-      while (Date.now() - start < 180000) {
-        await new Promise((r) => setTimeout(r, 3000));
-        try {
-          const { data: st } = await api.get(`/admin/images/tryons/status/${jobId}`, { timeout: 15000 });
-          if (st.status === 'done') { data = st.result; break; }
-          if (st.status === 'error') { throw new Error(st.error || 'Job failed'); }
-        } catch (pollErr) {
-          if (pollErr.response && pollErr.response.status === 404) throw pollErr;
-          // transient network error — continue polling
-        }
-      }
-      if (!data) throw new Error('Timed out waiting for AI images');
-      const all = [];
-      // Studio (background-removed cutout — NO model) — clearly labelled + tagged
-      if (data.studio) all.push({ ...data.studio, label: 'Product Only (no model)', kind: 'studio' });
-      // AI on-model try-on variants
-      (data.tryons || []).forEach((t, i) => all.push({ ...t, label: `On Model ${String.fromCharCode(65 + i)}`, kind: 'tryon' }));
-      // NEVER pre-select the studio shot. Only pre-select try-on variants (max 1)
-      // so the default action produces a model-worn image, not a background-removed cutout.
-      const sel = new Set();
-      const firstTryonIdx = all.findIndex((x) => x.kind === 'tryon');
-      if (firstTryonIdx !== -1) sel.add(firstTryonIdx);
-      const tryonCount = (data.tryons || []).length;
-      if (tryonCount === 0) {
-        toast.warning('AI could not place this item on a model. Only a background-removed shot is available — try a cleaner photo for on-model results.');
-      }
-      setPreview({ items: all, selected: sel, tryonCount });
-    } catch (err) {
-      // Surface the underlying reason if we know it — helps you distinguish
-      // "budget exceeded" from generic network errors.
-      const raw = (err && (err.message || err.response?.data?.detail?.error || err.response?.data?.error || '')) + '';
-      let msg = 'AI try-on failed. You can still upload the plain photo.';
-      if (/budget/i.test(raw)) {
-        msg = 'AI try-on failed — Emergent LLM key BUDGET EXCEEDED. Top up your Universal Key balance to resume (Profile → Universal Key → Add Balance).';
-      } else if (/rate.?limit|429/i.test(raw)) {
-        msg = 'AI try-on failed — Nano Banana is rate-limiting. Wait 30 seconds and retry.';
-      } else if (/timed out|timeout/i.test(raw)) {
-        msg = 'AI try-on timed out. Try uploading a smaller or clearer photo.';
-      }
-      toast.error(msg);
-      // fallback: plain upload
-      try {
-        const { data: up } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-        if (up?.url) setF((s) => ({ ...s, images: [...(s.images || []), up.url] }));
-      } catch { toast.error('Upload failed'); }
-      setPreview(null);
-    } finally { setGenLoading(false); }
-  };
-
-  const toggleSel = (idx) => setPreview((p) => {
-    const sel = new Set(p.selected); if (sel.has(idx)) sel.delete(idx); else sel.add(idx);
-    return { ...p, selected: sel };
-  });
-
-  const commitPreview = () => {
-    const urls = (preview.items || []).filter((_, i) => preview.selected.has(i)).map((it) => `${B}${it.url}`);
-    if (urls.length === 0) { toast.info('Select at least one image'); return; }
-    upd('images', [...(f.images || []), ...urls]);
-    setPreview(null);
-    toast.success(`Added ${urls.length} image${urls.length>1?'s':''}`);
   };
   return (
     <div className="border border-border p-6 mb-8" data-testid="product-form">
@@ -196,15 +116,10 @@ function ProductForm({ initial, onSave, onCancel }) {
               <button onClick={() => upd('images', f.images.filter((_, j) => j !== i))} className="absolute -top-2 -right-2 bg-foreground text-background rounded-full p-1"><X size={10} /></button>
             </div>
           ))}
-          <label className="w-20 h-24 border border-dashed border-border flex flex-col items-center justify-center cursor-pointer gap-1" data-testid="pf-upload-plain" title="Upload a photo without AI processing (no credit cost)">
+          <label className="w-20 h-24 border border-dashed border-border flex flex-col items-center justify-center cursor-pointer gap-1" data-testid="pf-upload-plain" title="Upload a photo">
             <Plus size={14} />
             <span className="text-[8px] font-medium tracking-wider uppercase text-muted-foreground">Upload</span>
             <input type="file" accept="image/*" onChange={handlePlainFile} className="hidden" />
-          </label>
-          <label className="w-20 h-24 border border-dashed border-accent flex flex-col items-center justify-center cursor-pointer gap-1 bg-accent/5" data-testid="pf-upload" title="Upload + AI Studio (Nano Banana on-model shots — uses LLM credits)">
-            <Plus size={14} className="text-accent" />
-            <span className="text-[8px] font-medium tracking-wider uppercase text-accent">AI Studio</span>
-            <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
           </label>
         </div>
       </div>
@@ -221,71 +136,6 @@ function ProductForm({ initial, onSave, onCancel }) {
         <button onClick={onCancel} className="overline link-underline">Cancel</button>
       </div>
 
-      {(genLoading || preview) && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" data-testid="preview-modal">
-          <div className="bg-background w-full max-w-5xl max-h-[90vh] overflow-y-auto p-6 md:p-8">
-            <div className="flex justify-between items-start mb-6">
-              <div>
-                <h3 className="font-display text-2xl">AI Image Studio</h3>
-                <p className="text-xs font-light text-muted-foreground mt-1">Select the variants you want to add to this product.</p>
-              </div>
-              <button onClick={() => !genLoading && setPreview(null)} className="p-2" data-testid="preview-close"><X size={18} /></button>
-            </div>
-            {genLoading ? (
-              <div className="py-24 text-center">
-                <div className="animate-pulse font-display text-xl">Generating studio shot + try-on models…</div>
-                <p className="mt-3 text-sm font-light text-muted-foreground">This takes 15–45 seconds. Nano Banana is composing your on-model editorial spread.</p>
-              </div>
-            ) : (
-              <>
-                {(preview?.items?.length || 0) === 0 && (
-                  <p className="font-light text-muted-foreground py-12 text-center">No variants generated. Try re-uploading a cleaner flat-lay photo.</p>
-                )}
-                {preview?.tryonCount === 0 && (preview?.items?.length || 0) > 0 && (
-                  <div className="mb-4 border border-amber-400 bg-amber-50 text-amber-900 px-4 py-3 text-sm" data-testid="tryon-failed-warning">
-                    <strong>Heads up:</strong> the AI could not place this item on a model this time. Only a background-removed cutout is available below. For on-model shots, try a cleaner or higher-resolution flat-lay photo.
-                  </div>
-                )}
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-                  {(preview?.items || []).map((it, i) => {
-                    const selected = preview.selected.has(i);
-                    const isStudio = it.kind === 'studio';
-                    return (
-                      <div key={i} className={`border-2 ${selected ? 'border-accent' : 'border-transparent'} p-1 relative`} data-testid={`variant-${i}`}>
-                        <div className="aspect-[4/5] bg-muted overflow-hidden relative group cursor-zoom-in" onClick={() => setZoom({ images: preview.items.map((x) => ({ url: `${B}${x.url}`, label: x.label })), index: i })}>
-                          <img src={`${B}${it.url}`} alt={it.label} className="w-full h-full object-cover" />
-                          {isStudio && (
-                            <span className="absolute top-1 left-1 bg-amber-500 text-white text-[9px] px-1.5 py-0.5 font-medium tracking-wide" data-testid={`studio-badge-${i}`}>NO MODEL</span>
-                          )}
-                          {!isStudio && (
-                            <span className="absolute top-1 left-1 bg-emerald-600 text-white text-[9px] px-1.5 py-0.5 font-medium tracking-wide">ON MODEL</span>
-                          )}
-                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition flex items-center justify-center opacity-0 group-hover:opacity-100">
-                            <span className="overline text-white">Click to enlarge</span>
-                          </div>
-                        </div>
-                        <button onClick={() => toggleSel(i)} className="mt-2 flex items-center justify-between w-full" data-testid={`variant-toggle-${i}`}>
-                          <span className="overline">{it.label}</span>
-                          <span className={`w-4 h-4 border ${selected ? 'bg-accent border-accent' : 'border-border'} inline-flex items-center justify-center`}>
-                            {selected && <Check size={10} className="text-white" strokeWidth={3} />}
-                          </span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="mt-8 flex justify-between items-center">
-                  <span className="overline text-muted-foreground">{preview?.selected?.size || 0} selected</span>
-                  <div className="flex gap-3">
-                    <button onClick={() => setPreview(null)} className="overline link-underline" data-testid="preview-cancel">Cancel</button>
-                    <button onClick={commitPreview} className="bg-foreground text-background px-6 py-3 overline" data-testid="preview-add">Add Selected →</button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
       {zoom && <Lightbox images={zoom.images} startIndex={zoom.index} onClose={() => setZoom(null)} />}
     </div>
   );

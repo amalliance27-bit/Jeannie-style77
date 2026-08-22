@@ -42,6 +42,9 @@ function AdminShell({ children }) {
 function Dashboard() {
   const { api } = useApp();
   const [s, setS] = useState({});
+  const [preview, setPreview] = useState(null); // { would_hide, total_products, sample }
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(null); // { hidden }
   useEffect(() => { api.get('/admin/stats').then((r) => setS(r.data)).catch(() => {}); }, [api]);
   const cards = [
     { k: 'products', label: 'Products' },
@@ -50,14 +53,119 @@ function Dashboard() {
     { k: 'consignments', label: 'Consignments' },
     { k: 'pending_consignments', label: 'Pending Reviews' },
   ];
+
+  const previewFix = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post('/admin/products/hide-broken?dry_run=true');
+      setPreview(data);
+    } catch (e) { toast.error(e.response?.data?.detail || 'Preview failed'); }
+    finally { setBusy(false); }
+  };
+
+  const applyFix = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post('/admin/products/hide-broken');
+      setDone(data);
+      setPreview(null);
+      // refresh stats
+      const r = await api.get('/admin/stats');
+      setS(r.data);
+      toast.success(`Hidden ${data.hidden} broken product(s). Nothing was deleted.`);
+    } catch (e) { toast.error(e.response?.data?.detail || 'Apply failed'); }
+    finally { setBusy(false); }
+  };
+
   return (
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-6" data-testid="admin-dashboard">
-      {cards.map((c) => (
-        <div key={c.k} className="border border-border p-6">
-          <div className="overline text-muted-foreground">{c.label}</div>
-          <div className="font-display text-4xl mt-3" data-testid={`stat-${c.k}`}>{s[c.k] ?? '—'}</div>
+    <div className="space-y-8" data-testid="admin-dashboard">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
+        {cards.map((c) => (
+          <div key={c.k} className="border border-border p-6">
+            <div className="overline text-muted-foreground">{c.label}</div>
+            <div className="font-display text-4xl mt-3" data-testid={`stat-${c.k}`}>{s[c.k] ?? '—'}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="border-2 border-accent p-6 md:p-8 bg-accent/5" data-testid="actualize-fixes-card">
+        <div className="flex items-start gap-3">
+          <div className="w-2 h-2 rounded-full bg-accent mt-2 flex-shrink-0" />
+          <div className="flex-1">
+            <div className="overline text-accent">One-Click Cleanup</div>
+            <h2 className="font-display text-2xl md:text-3xl mt-2">Actualize Fixes on Live Site</h2>
+            <p className="mt-3 text-sm font-light text-muted-foreground max-w-2xl">
+              After every deploy, click this to hide any product that has a broken image or a $0 price from the public storefront.
+              <strong className="text-foreground"> Nothing is deleted.</strong> All your product records (titles, designers, descriptions, prices) stay in the database — hidden items just don&apos;t appear on jjbstylish.com until you edit them and re-publish.
+            </p>
+
+            {!preview && !done && (
+              <button
+                type="button"
+                onClick={previewFix}
+                disabled={busy}
+                data-testid="preview-fix-btn"
+                className="mt-6 bg-foreground text-background px-8 py-4 overline disabled:opacity-50"
+              >
+                {busy ? 'Scanning…' : 'Preview What Will Be Hidden →'}
+              </button>
+            )}
+
+            {preview && !done && (
+              <div className="mt-6 border border-border p-5 bg-background" data-testid="preview-panel">
+                <div className="font-display text-xl">
+                  {preview.would_hide} of {preview.total_products} products will be hidden
+                </div>
+                <div className="mt-2 text-sm font-light text-muted-foreground">
+                  These items have no images or a price of $0. Hiding them removes them from the storefront but keeps them in your admin panel so you can fix each one.
+                </div>
+                {preview.sample?.length > 0 && (
+                  <div className="mt-4 space-y-1.5 max-h-48 overflow-auto">
+                    <div className="overline text-muted-foreground">Sample:</div>
+                    {preview.sample.map((p) => (
+                      <div key={p.id} className="text-xs font-light flex items-center gap-3 py-1 border-b border-border last:border-0">
+                        <span className="text-muted-foreground w-16">{p.category || '—'}</span>
+                        <span className="flex-1 truncate">{p.title}</span>
+                        <span className="text-destructive">${Number(p.price || 0).toLocaleString()}</span>
+                        <span className="text-muted-foreground">{p.image_count} img</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={applyFix}
+                    disabled={busy || preview.would_hide === 0}
+                    data-testid="apply-fix-btn"
+                    className="bg-destructive text-white px-6 py-3 overline disabled:opacity-50"
+                  >
+                    {busy ? 'Hiding…' : `Yes, Hide ${preview.would_hide} Item(s) Now`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreview(null)}
+                    className="overline link-underline px-3 py-3"
+                    data-testid="cancel-fix-btn"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {done && (
+              <div className="mt-6 border border-accent p-5 bg-background" data-testid="fix-done-panel">
+                <div className="font-display text-xl">Done. {done.hidden} product(s) hidden.</div>
+                <div className="mt-2 text-sm font-light text-muted-foreground">
+                  Your storefront is now clean. Every hidden item is still in the database with all its metadata. Head to the <NavLink to="/admin/products" className="link-underline text-accent">Products tab</NavLink> to edit each hidden item — upload a fresh photo (now persistent!), set the right price, tick &quot;Published&quot;, save.
+                </div>
+                <button type="button" onClick={() => setDone(null)} className="mt-4 overline link-underline" data-testid="dismiss-done">Dismiss</button>
+              </div>
+            )}
+          </div>
         </div>
-      ))}
+      </div>
     </div>
   );
 }

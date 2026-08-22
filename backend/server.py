@@ -789,11 +789,14 @@ async def admin_delete_product(pid: str, _=Depends(require_admin)):
 
 
 @api.post("/admin/products/hide-broken")
-async def admin_hide_broken_products(_=Depends(require_admin)):
+async def admin_hide_broken_products(dry_run: bool = False, _=Depends(require_admin)):
     """One-shot cleanup for the 'my live site shows broken images and $0
     prices' scenario. Sets in_stock=false on every product whose images list
     is empty OR whose price is 0/missing. Nothing is deleted — just hidden from
-    the public storefront until the admin re-uploads photos / sets prices."""
+    the public storefront until the admin re-uploads photos / sets prices.
+
+    Pass dry_run=true to only count what WOULD be hidden without changing
+    anything — used by the dashboard preview before the admin commits."""
     q = {"$or": [
         {"images": {"$in": [None, []]}},
         {"images": {"$exists": False}},
@@ -801,8 +804,17 @@ async def admin_hide_broken_products(_=Depends(require_admin)):
         {"price": {"$exists": False}},
         {"price": {"$lte": 0}},
     ]}
+    if dry_run:
+        n = await db.products.count_documents({**q, "in_stock": {"$ne": False}})
+        total = await db.products.count_documents({})
+        # Give the admin a peek at the first few so they can eyeball
+        sample = await db.products.find({**q, "in_stock": {"$ne": False}}, {"_id": 0, "id": 1, "title": 1, "price": 1, "images": 1, "category": 1}).limit(5).to_list(5)
+        return {"ok": True, "dry_run": True, "would_hide": n, "total_products": total, "sample": [
+            {"id": p.get("id"), "title": p.get("title") or "(no title)", "price": p.get("price", 0), "category": p.get("category"), "image_count": len(p.get("images") or [])}
+            for p in sample
+        ]}
     res = await db.products.update_many(q, {"$set": {"in_stock": False, "hidden_reason": "auto-hidden: missing image or price", "updated_at": now_iso()}})
-    return {"ok": True, "hidden": res.modified_count, "matched": res.matched_count}
+    return {"ok": True, "dry_run": False, "hidden": res.modified_count, "matched": res.matched_count}
 
 
 @api.get("/admin/products")

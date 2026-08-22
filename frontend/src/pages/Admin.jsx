@@ -45,7 +45,23 @@ function Dashboard() {
   const [preview, setPreview] = useState(null); // { would_hide, total_products, sample }
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null); // { hidden }
-  useEffect(() => { api.get('/admin/stats').then((r) => setS(r.data)).catch(() => {}); }, [api]);
+  const [hiddenCount, setHiddenCount] = useState(0);
+  const [bulkOpen, setBulkOpen] = useState(false);
+
+  const refreshHiddenCount = async () => {
+    try {
+      const { data } = await api.get('/admin/products');
+      const n = (data.items || []).filter((p) => p.in_stock === false).length;
+      setHiddenCount(n);
+    } catch { /* ignore */ }
+  };
+
+  useEffect(() => {
+    api.get('/admin/stats').then((r) => setS(r.data)).catch(() => {});
+    refreshHiddenCount();
+    // eslint-disable-next-line
+  }, [api]);
+
   const cards = [
     { k: 'products', label: 'Products' },
     { k: 'users', label: 'Users' },
@@ -69,9 +85,9 @@ function Dashboard() {
       const { data } = await api.post('/admin/products/hide-broken');
       setDone(data);
       setPreview(null);
-      // refresh stats
       const r = await api.get('/admin/stats');
       setS(r.data);
+      await refreshHiddenCount();
       toast.success(`Hidden ${data.hidden} broken product(s). Nothing was deleted.`);
     } catch (e) { toast.error(e.response?.data?.detail || 'Apply failed'); }
     finally { setBusy(false); }
@@ -164,6 +180,224 @@ function Dashboard() {
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      {hiddenCount > 0 && (
+        <div className="border border-border p-6 md:p-8" data-testid="bulk-reupload-card">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex-1">
+              <div className="overline text-accent">Fix Everything In One Screen</div>
+              <h2 className="font-display text-2xl mt-2">Bulk Reupload — {hiddenCount} hidden item{hiddenCount === 1 ? '' : 's'} waiting</h2>
+              <p className="mt-2 text-sm font-light text-muted-foreground max-w-2xl">
+                Fix multiple products in a row without opening each edit form. For every hidden item you get one row: upload a photo, confirm the price, tap Publish. All the other metadata (title, designer, description) is preserved.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setBulkOpen(true)}
+              data-testid="open-bulk-btn"
+              className="bg-foreground text-background px-6 py-3 overline whitespace-nowrap"
+            >
+              Open Bulk Reupload →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {bulkOpen && (
+        <BulkReuploadModal
+          onClose={async () => {
+            setBulkOpen(false);
+            await refreshHiddenCount();
+            const r = await api.get('/admin/stats').catch(() => null);
+            if (r) setS(r.data);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function BulkReuploadModal({ onClose }) {
+  const { api } = useApp();
+  const [items, setItems] = useState([]);      // hidden products
+  const [loading, setLoading] = useState(true);
+  const [rowState, setRowState] = useState({}); // { [id]: { price, uploading, publishing, done } }
+  const [publishedCount, setPublishedCount] = useState(0);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/admin/products');
+      const hidden = (data.items || []).filter((p) => p.in_stock === false);
+      setItems(hidden);
+      // Seed each row's price with the current DB price (may be 0)
+      const seed = {};
+      hidden.forEach((p) => { seed[p.id] = { price: p.price || '', images: p.images || [] }; });
+      setRowState(seed);
+    } catch (e) { toast.error('Could not load hidden items'); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
+
+  const updateRow = (id, patch) => setRowState((s) => ({ ...s, [id]: { ...(s[id] || {}), ...patch } }));
+
+  const uploadFor = async (id, file) => {
+    if (!file) return;
+    updateRow(id, { uploading: true });
+    try {
+      const fd = new FormData(); fd.append('file', file);
+      const { data: up } = await api.post('/uploads', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      if (!up?.url) throw new Error('No URL returned');
+      updateRow(id, { images: [up.url], uploading: false });
+      toast.success('Image uploaded');
+    } catch (e) {
+      updateRow(id, { uploading: false });
+      toast.error('Upload failed: ' + (e?.response?.data?.detail || e.message || 'unknown'));
+    }
+  };
+
+  const publish = async (product) => {
+    const row = rowState[product.id] || {};
+    const priceNum = parseFloat(row.price);
+    if (!priceNum || priceNum <= 0) { toast.error('Enter a price greater than $0'); return; }
+    if (!(row.images || []).length) { toast.error('Upload a photo first'); return; }
+    if (!product.title?.trim() || !product.designer?.trim()) {
+      toast.error('This product is missing a title or designer. Please open the full editor.');
+      return;
+    }
+    updateRow(product.id, { publishing: true });
+    try {
+      // PUT with the full existing record, overriding price/images/in_stock
+      const payload = {
+        title: product.title,
+        designer: product.designer,
+        category: product.category || 'Handbags',
+        subcategory: product.subcategory || null,
+        price: priceNum,
+        original_price: product.original_price ?? null,
+        currency: product.currency || 'USD',
+        condition: product.condition || 'Excellent',
+        size: product.size || null,
+        color: product.color || null,
+        material: product.material || null,
+        description: product.description || '',
+        measurements: product.measurements || null,
+        images: row.images,
+        authenticated: product.authenticated !== false,
+        sku: product.sku || null,
+        in_stock: true,
+      };
+      await api.put(`/admin/products/${product.id}`, payload);
+      updateRow(product.id, { publishing: false, done: true });
+      setPublishedCount((n) => n + 1);
+      toast.success(`Published: ${product.title}`);
+    } catch (e) {
+      updateRow(product.id, { publishing: false });
+      toast.error('Publish failed: ' + (e?.response?.data?.detail || e.message || 'unknown'));
+    }
+  };
+
+  const remaining = items.filter((p) => !rowState[p.id]?.done).length;
+
+  return (
+    <div className="fixed inset-0 bg-black/70 z-50 flex items-start md:items-center justify-center p-3 md:p-6 overflow-y-auto" data-testid="bulk-reupload-modal" onClick={onClose}>
+      <div className="bg-background max-w-4xl w-full my-4 md:my-0" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-start border-b border-border p-5 md:p-6 sticky top-0 bg-background z-10">
+          <div>
+            <div className="overline text-accent">Bulk Reupload</div>
+            <h2 className="font-display text-2xl mt-1">Fix Hidden Items</h2>
+            <p className="text-xs font-light text-muted-foreground mt-1">
+              {loading ? 'Loading…' : `${remaining} of ${items.length} still need attention · ${publishedCount} published this session`}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="p-2 hover:bg-muted" data-testid="bulk-close-btn" aria-label="Close">
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="p-5 md:p-6 space-y-3 max-h-[70vh] overflow-y-auto">
+          {loading && <div className="text-sm font-light text-muted-foreground">Loading hidden items…</div>}
+          {!loading && items.length === 0 && (
+            <div className="text-sm font-light text-muted-foreground py-8 text-center" data-testid="bulk-empty">
+              No hidden items. Nothing to fix — your storefront is clean.
+            </div>
+          )}
+          {!loading && items.map((p) => {
+            const row = rowState[p.id] || {};
+            const isDone = !!row.done;
+            const currentImg = (row.images || [])[0];
+            return (
+              <div key={p.id} data-testid={`bulk-row-${p.id}`} className={`border border-border p-4 flex flex-col md:flex-row gap-4 ${isDone ? 'opacity-50 bg-muted/30' : ''}`}>
+                {/* image column */}
+                <div className="flex-shrink-0">
+                  <div className="w-24 h-28 bg-muted overflow-hidden relative border border-border">
+                    {currentImg
+                      ? <img src={currentImg} alt="" className="w-full h-full object-cover" />
+                      : <div className="w-full h-full flex items-center justify-center text-[10px] text-muted-foreground text-center px-1">No image</div>
+                    }
+                    {row.uploading && <div className="absolute inset-0 bg-background/70 flex items-center justify-center overline text-xs">Uploading…</div>}
+                  </div>
+                  {!isDone && (
+                    <label className="mt-2 block text-center overline text-xs cursor-pointer border border-border py-1.5 hover:bg-foreground hover:text-background transition" data-testid={`bulk-upload-${p.id}`}>
+                      {currentImg ? 'Replace Photo' : 'Upload Photo'}
+                      <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; uploadFor(p.id, f); }} className="hidden" />
+                    </label>
+                  )}
+                </div>
+
+                {/* details + inputs */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="overline text-muted-foreground">{p.category || '—'}{p.condition ? ` · ${p.condition}` : ''}</div>
+                      <div className="font-display text-lg truncate">{p.title || <span className="text-destructive">(missing title)</span>}</div>
+                      <div className="text-sm font-light text-muted-foreground truncate">{p.designer || <span className="text-destructive">(missing designer)</span>}</div>
+                    </div>
+                    {isDone && <span className="overline text-accent flex-shrink-0" data-testid={`bulk-done-${p.id}`}><Check size={14} className="inline mr-1" />Published</span>}
+                  </div>
+
+                  {!isDone && (
+                    <div className="mt-3 flex flex-col sm:flex-row gap-2 sm:items-center">
+                      <div className="flex items-center gap-2 flex-1">
+                        <span className="overline text-muted-foreground">Price</span>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={row.price}
+                          onChange={(e) => updateRow(p.id, { price: e.target.value })}
+                          placeholder="e.g., 4500"
+                          className="max-w-[180px]"
+                          data-testid={`bulk-price-${p.id}`}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => publish(p)}
+                        disabled={row.publishing || row.uploading || !(row.images || []).length || !parseFloat(row.price) || parseFloat(row.price) <= 0}
+                        data-testid={`bulk-publish-${p.id}`}
+                        className="bg-foreground text-background px-5 py-2 overline disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                      >
+                        {row.publishing ? 'Publishing…' : 'Publish →'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="border-t border-border p-5 md:p-6 flex flex-col sm:flex-row justify-between gap-3 sticky bottom-0 bg-background z-10">
+          <div className="text-xs font-light text-muted-foreground">
+            {publishedCount > 0 ? `${publishedCount} product(s) republished this session. Storefront is now live with them.` : 'Nothing published yet.'}
+          </div>
+          <button type="button" onClick={onClose} className="overline border border-border px-6 py-2.5 hover:bg-foreground hover:text-background transition" data-testid="bulk-done-btn">
+            Done
+          </button>
         </div>
       </div>
     </div>

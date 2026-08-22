@@ -1,0 +1,47 @@
+{
+  "summary": "Backend-only test of JJBSTYLISH object-storage migration + price validation + hide-broken tool. 25 tests, 21 passed (84%). 4 failures — 3 are real backend bugs (2 tests report the same root cause: /api/uploads is unauthenticated), 1 is infra (Cloudflare strips Cache-Control on the preview domain).",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/uploads",
+        "issue": "Endpoint is UNAUTHENTICATED. Anyone (no JWT) can upload arbitrary files to persistent Emergent Object Storage. Review request explicitly listed this as an admin-only endpoint that must reject unauthenticated requests with 401/403 — currently returns 200. Missing `_=Depends(require_admin)` on the route decorator at server.py:369. This is a security + abuse-cost risk (storage bill, malware distribution vector, /api/files/{key} then serves anything publicly and cached forever).",
+        "priority": "CRITICAL"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "GET /api/files/{key}",
+        "issue": "Returns HTTP 500 for a non-existent key instead of 404. Emergent Object Storage returns 500 (not 404) for missing objects, and the current `storage_get` only maps 404→HTTPException(404). The generic `except Exception` in serve_file wraps the httpx 500 as HTTPException(500). Fix: in storage_get, treat 500 with a 'not found'/no-such-key body as 404, or catch httpx.HTTPStatusError for status 404/500 → raise HTTPException(404). Impact: broken/missing image URLs pollute error logs and can confuse CDN caching."
+      },
+      {
+        "endpoint": "GET /api/files/{key}",
+        "issue": "Backend correctly sets `Cache-Control: public, max-age=31536000, immutable` (verified via direct curl to localhost:8001) but Cloudflare / preview edge REWRITES the header to `no-store, no-cache, must-revalidate` for the preview.emergentagent.com domain. This defeats the purpose of the immutable caching and will hammer object storage. Likely infra config; may or may not repro on jjbstylish.com prod. Flagging so main agent verifies prod behaviour."
+      }
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_object_storage_and_price.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Add `_=Depends(require_admin)` (or at least require_user) to POST /api/uploads at server.py:370 — currently ANYONE can upload to persistent storage.",
+    "Map Emergent Object Storage 500 'not found' responses to HTTPException(404) inside storage_get so /api/files/{missing} returns 404 (not 500).",
+    "Investigate Cloudflare/edge rewriting Cache-Control on /api/files/* — verify on production jjbstylish.com; if reproduced, add a page rule/ingress override so the immutable cache-control is preserved (otherwise every image request round-trips to object storage)."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 1688 lines — should be split into modules (routers/, storage.py, auth.py, models.py). Exceeds 700-line guideline.",
+    "Global mutable `_storage_key` module state — fine for single-worker but will double-init under multi-worker gunicorn.",
+    "storage_put swallows retry state; the 3-attempt loop uses `for attempt in range(3)` but only 503 increments last_err — 403/404 forced re-init doesn't count against retries (could infinite-loop if init keeps returning a dead key).",
+    "POST /api/uploads: `content_type = file.content_type or f\"image/{raw_ext}\" if is_image else ...` — operator precedence bug: parses as `file.content_type or (f\"image/{raw_ext}\" if is_image else ...)`, which is probably what was intended but is fragile. Add parens or restructure.",
+    "hide-broken query has two independent `images` clauses inside a single dict inside $or — later key overwrites earlier, so `{images: {$in:[None,[]]}}` gets clobbered by `{images: {$exists: False}}`. Should be separate dicts in the $or list. Same issue for `price`. This means some broken products won't be caught."
+  ],
+  "updated_files": ["/app/backend/tests/test_object_storage_and_price.py"],
+  "success_rate": {"backend": "84%", "frontend": "not tested (per request)"},
+  "test_credentials": "admin@luxe.com / admin123 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Created 9 TEST_* products during parametrized category tests + broken-image test. Fixture teardown deletes them via DELETE /api/admin/products/{id}. Also uploaded ~2 test JPEGs to Emergent Object Storage (not cleaned — no delete API exposed).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Test file is pytest-based at /app/backend/tests/test_object_storage_and_price.py. 21/25 pass. After main agent fixes: (1) auth guard on /api/uploads, (2) 404 mapping for missing files, re-run the same file — 23/25 should pass (Cache-Control edge issue remains infra-side). Also verify the two dict-clobber bugs in hide-broken $or query if main agent wants full correctness.",
+  "rca of the issue": "Object storage migration itself works: POST /api/uploads → Emergent Object Storage (200) → /api/files/{uuid}.webp serves back image/webp with correct code-level Cache-Control. Price validation (create + update) works across all 7 categories. hide-broken flips in_stock=false and sets hidden_reason correctly, and public /api/products correctly filters those out. Regression /health = 200. Main outstanding bug: /api/uploads was never gated with require_admin — original endpoint likely wasn't either, but the review-request spec now mandates it, and it's a genuine risk with persistent storage. Secondary: object-storage 500-for-missing needs to be translated to 404."
+}

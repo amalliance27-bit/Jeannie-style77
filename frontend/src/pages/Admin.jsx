@@ -63,12 +63,21 @@ function Dashboard() {
 }
 
 function ProductForm({ initial, onSave, onCancel }) {
-  const [f, setF] = useState(initial || { title: '', designer: '', category: 'Handbags', price: 0, condition: 'Excellent', description: '', images: [], authenticated: true, in_stock: true });
+  const [f, setF] = useState(initial || { title: '', designer: '', category: 'Handbags', price: '', condition: 'Excellent', description: '', images: [], authenticated: true, in_stock: true });
   const upd = (k, v) => setF((s) => ({ ...s, [k]: v }));
   const { api } = useApp();
   const [preview, setPreview] = useState(null); // deprecated — kept null; reserved for future
   const [zoom, setZoom] = useState(null); // { images, index }
   const B = process.env.REACT_APP_BACKEND_URL;
+
+  const submit = () => {
+    const priceNum = parseFloat(f.price);
+    if (!priceNum || priceNum <= 0) { toast.error('Enter a price greater than $0 before saving'); return; }
+    if (!f.title?.trim()) { toast.error('Title is required'); return; }
+    if (!f.designer?.trim()) { toast.error('Designer is required'); return; }
+    if (!(f.images || []).length) { toast.error('Add at least one image'); return; }
+    onSave({ ...f, price: priceNum });
+  };
 
   const handlePlainFile = async (e) => {
     // Direct upload — lightweight Pillow-only resize + WebP compress on server.
@@ -98,7 +107,7 @@ function ProductForm({ initial, onSave, onCancel }) {
         <select value={f.category} onChange={(e) => upd('category', e.target.value)} className="border border-border p-2" data-testid="pf-category">
           {['Handbags','Watches','Jewelry','Shoes','Women','Men','Accessories'].map((c) => <option key={c}>{c}</option>)}
         </select>
-        <Input type="number" placeholder="Price" value={f.price} onChange={(e) => upd('price', parseFloat(e.target.value)||0)} data-testid="pf-price" />
+        <Input type="number" placeholder="Price (required, > 0)" value={f.price} onChange={(e) => upd('price', e.target.value)} min="0" step="0.01" data-testid="pf-price" />
         <select value={f.condition} onChange={(e) => upd('condition', e.target.value)} className="border border-border p-2" data-testid="pf-condition">
           {['Pristine','Excellent','Very Good','Good','Fair'].map((c) => <option key={c}>{c}</option>)}
         </select>
@@ -132,7 +141,7 @@ function ProductForm({ initial, onSave, onCancel }) {
         </label>
       </div>
       <div className="mt-6 flex gap-3">
-        <button onClick={() => onSave(f)} className="bg-foreground text-background px-6 py-3 overline" data-testid="pf-save">Save</button>
+        <button onClick={submit} className="bg-foreground text-background px-6 py-3 overline" data-testid="pf-save">Save</button>
         <button onClick={onCancel} className="overline link-underline">Cancel</button>
       </div>
 
@@ -229,7 +238,7 @@ function Products() {
               <div className="w-12 h-14 bg-muted flex-shrink-0">{p.images?.[0] && <img src={p.images[0]} alt="" className="w-full h-full object-cover" />}</div>
               <div className="flex-1 min-w-0">
                 <div className="font-display truncate">{p.title}</div>
-                <div className="overline text-muted-foreground truncate">{p.designer} · ${p.price.toLocaleString()}</div>
+                <div className="overline text-muted-foreground truncate">{p.designer} · ${Number(p.price || 0).toLocaleString()}</div>
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-end">

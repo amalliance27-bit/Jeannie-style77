@@ -72,16 +72,24 @@ Generate a comprehensive e-commerce website for a luxury consignment model, insp
 - **PayPal**: keys blank → endpoint returns 503, UI shows placeholder. Paste keys to activate.
 - **Resend**: key blank → emails logged to stdout instead of sent. Paste key to activate.
 
+### Phase 6 (22 Aug 2026) — Persistent Image Storage (fixes production "disappearing items" bug)
+- ✅ **Root cause identified**: `/app/backend/uploads/` was EPHEMERAL pod storage. Every redeploy wiped all product images → live storefront showed broken image icons + $0 items ("disappeared items" the user reported).
+- ✅ **Migrated `/api/uploads` to Emergent Object Storage** (persistent, survives redeploys). New URL scheme: `/api/files/{key}` served by a read-through backend endpoint with `Cache-Control: public, max-age=31536000, immutable`. Legacy `/api/uploads/{filename}` StaticFiles mount kept for backward compat with existing DB records.
+- ✅ **Added `_storage_init` / `storage_put` / `storage_get`** helpers in `server.py` using per-request `httpx.AsyncClient` (module-level client had event-loop issues under `--workers 2`). Retries 3× on transient 503, force-reinits key on 403/404.
+- ✅ **Auth guard**: `/api/uploads` now `Depends(require_admin)` — persistent storage was writable by anyone (spend/abuse risk).
+- ✅ **404 normalisation**: Emergent Object Storage returns HTTP 500 for missing objects; `storage_get` normalises to 404 so CDNs cache-miss cleanly.
+- ✅ **Price validation**: `POST/PUT /api/admin/products` reject `price ≤ 0` with 400. Prevents accidental $0 products.
+- ✅ **Frontend `ProductForm`** (`Admin.jsx`): price input starts empty (was `0`), client-side `submit()` validates title/designer/image/price>0 before hitting the API.
+- ✅ **Admin cleanup tool**: `POST /api/admin/products/hide-broken` sets `in_stock=false` on any product with empty images or price≤0 (does NOT delete). New button in `AdminSettings.jsx` — "Hide Products With No Image or $0 Price".
+- ✅ **Testing**: 26/27 pytest tests pass (`/app/backend/tests/test_object_storage_and_price.py`). Sole failure is Cloudflare preview edge rewriting `Cache-Control` — infra-side, needs page rule on jjbstylish.com if reproduced on prod.
+
 ## Backlog (P0 → P2)
-- **P1** Admin panel for product CRUD + consignment approval workflow
-- **P1** Real PayPal Smart Buttons integration
-- **P1** Translation of dynamic product titles/descriptions (currently EN only; UI chrome is fully localized)
-- **P2** Wishlist toggle on product cards (currently detail page only)
-- **P2** Email transactional notifications (order confirmation, consignment update)
-- **P2** Advanced filters: size, color, material multi-select
-- **P2** Editorial CMS / blog posts as DB-driven
-- **P2** Real-time live chat widget
-- **P2** Image upload for consignment intake (object storage)
+- **P1** Verify Cache-Control preservation on production `jjbstylish.com` — if edge strips it, add Cloudflare page rule for `/api/files/*`
+- **P1** Destructive-replace UX in Settings: replace `window.confirm` with typed "REPLACE" confirmation
+- **P2** Migrate auth tokens from `localStorage` to httpOnly cookies
+- **P2** Split `server.py` (1700+ lines) into `routes/`, `models/`, `storage.py`, `auth.py`
+- **P2** Refactor large frontend components: `Checkout.jsx`, `Shop.jsx`, `Sell.jsx`, `Home.jsx`, `Admin.jsx`
+- **P2** Replace React keys using array indices in `Sell.jsx`, `ProductDetail.jsx`, `Editorial.jsx`, `Admin.jsx`, `About.jsx`
 
 ## Next Tasks
 1. Implement real PayPal Smart Buttons

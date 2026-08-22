@@ -1,5 +1,6 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, status as _fastapi_status, Query
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -10,7 +11,7 @@ import jwt
 import bcrypt
 from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Tuple
 from datetime import datetime, timezone, timedelta
 from emergentintegrations.payments.stripe.checkout import (
     StripeCheckout,
@@ -44,6 +45,95 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 
 UPLOAD_DIR = ROOT_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
+
+# --------------------------- Emergent Object Storage ---------------------------
+# Images MUST live on persistent storage, not the ephemeral pod disk (which is
+# wiped on every deploy/pod restart). All new uploads go to Emergent Object
+# Storage. Old on-disk images stay reachable via the legacy /api/uploads mount
+# (though they will 404 once the pod recycles — that data is already lost).
+STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
+STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
+STORAGE_PREFIX = "jjbstylish/uploads"  # bucket namespace
+_storage_key: Optional[str] = None
+
+
+async def _storage_init(force: bool = False) -> str:
+    """Mint (or reuse) a session-scoped storage key. Call force=True after a
+    403/404 to recover from an inactive key."""
+    global _storage_key
+    if _storage_key and not force:
+        return _storage_key
+    if not EMERGENT_LLM_KEY:
+        raise RuntimeError("EMERGENT_LLM_KEY missing — cannot init object storage")
+    async with httpx.AsyncClient(timeout=30.0) as cli:
+        r = await cli.post(f"{STORAGE_URL}/init", json={"emergent_key": EMERGENT_LLM_KEY})
+        r.raise_for_status()
+        _storage_key = r.json()["storage_key"]
+    return _storage_key
+
+
+async def storage_put(key: str, data: bytes, content_type: str) -> Dict[str, Any]:
+    """Upload bytes to object storage under STORAGE_PREFIX/<key>. Retries once
+    with a fresh storage_key on 403/404 (dead session), and up to 2 times on
+    503 (documented as transient)."""
+    import asyncio as _asyncio
+    path = f"{STORAGE_PREFIX}/{key}"
+    sk = await _storage_init()
+    last_err: Optional[str] = None
+    async with httpx.AsyncClient(timeout=120.0) as cli:
+        for attempt in range(3):
+            r = await cli.put(
+                f"{STORAGE_URL}/objects/{path}",
+                headers={"X-Storage-Key": sk, "Content-Type": content_type},
+                content=data,
+            )
+            if r.status_code in (403, 404):
+                sk = await _storage_init(force=True)
+                continue
+            if r.status_code == 503:
+                last_err = f"503 attempt {attempt+1}"
+                await _asyncio.sleep(0.5 * (attempt + 1))
+                continue
+            r.raise_for_status()
+            return r.json()
+    raise RuntimeError(f"storage_put exhausted retries: {last_err}")
+
+
+async def storage_get(key: str) -> Tuple[bytes, str]:
+    """Fetch bytes for STORAGE_PREFIX/<key>. Returns (content, content_type).
+
+    Emergent Object Storage does not currently expose a consistent 404 for
+    missing objects — some paths return 500 with a body like `{"detail":"...
+    NoSuchKey ..."}`. We normalise both to HTTPException(404) so callers /
+    CDNs can cache-miss correctly."""
+    path = f"{STORAGE_PREFIX}/{key}"
+    sk = await _storage_init()
+    async with httpx.AsyncClient(timeout=60.0) as cli:
+        r = await cli.get(
+            f"{STORAGE_URL}/objects/{path}",
+            headers={"X-Storage-Key": sk},
+        )
+        if r.status_code == 404:
+            # Could be a dead session OR a genuinely missing file. Retry once
+            # with a fresh key; if it still 404s, the object truly doesn't exist.
+            sk = await _storage_init(force=True)
+            r = await cli.get(
+                f"{STORAGE_URL}/objects/{path}",
+                headers={"X-Storage-Key": sk},
+            )
+        if r.status_code == 404:
+            raise HTTPException(404, "File not found")
+        if r.status_code >= 500:
+            # Emergent Object Storage returns 500 (with a generic body) for
+            # missing objects instead of 404. Since our GET URLs come from
+            # our own uploads and use UUIDv4 keys, a 500 on GET is almost
+            # always "no such key" — surface it as 404 so CDNs and callers
+            # cache-miss cleanly instead of retrying.
+            logging.warning(f"storage GET returned {r.status_code} for {path}: {r.text[:200]}")
+            raise HTTPException(404, "File not found")
+        r.raise_for_status()
+        return r.content, r.headers.get("Content-Type", "application/octet-stream")
+
 
 app = FastAPI(title="JJBSTYLISH API")
 api = APIRouter(prefix="/api")
@@ -270,48 +360,94 @@ async def translate(data: TranslateIn):
 
 
 def _process_image_sync(content: bytes, raw_ext: str) -> Dict[str, Any]:
-    """Lightweight Pillow-only image pipeline: fits within a 1600px longest-edge
-    box, saves as WebP + generates a 600x600 square thumbnail. No rembg, no
-    onnxruntime, no AI. Runs in a worker thread via run_in_executor."""
+    """Lightweight Pillow-only image pipeline. Returns a dict with two in-memory
+    WebP buffers (main + square 600 thumbnail) so the async caller can push them
+    straight to object storage. No AI, no disk I/O — safe to run in a thread."""
     from PIL import Image, ImageOps
     import io as _io
     img = Image.open(_io.BytesIO(content))
     img = ImageOps.exif_transpose(img).convert("RGB")
-    # Fit within 1600px longest edge (keeps aspect ratio)
     img.thumbnail((1600, 1600), Image.LANCZOS)
-    fname = f"{uuid.uuid4().hex}.webp"
-    img.save(UPLOAD_DIR / fname, "WEBP", quality=82, method=4)
+    main_buf = _io.BytesIO()
+    img.save(main_buf, "WEBP", quality=82, method=4)
     # Square 600x600 thumbnail (center crop)
-    thumb_name = fname.replace(".webp", "_t.webp")
     thumb = img.copy()
     side = min(thumb.size)
     l = (thumb.width - side) // 2
     t = (thumb.height - side) // 2
     thumb = thumb.crop((l, t, l + side, t + side)).resize((600, 600), Image.LANCZOS)
-    thumb.save(UPLOAD_DIR / thumb_name, "WEBP", quality=80, method=4)
-    return {"url": f"/api/uploads/{fname}", "thumb_url": f"/api/uploads/{thumb_name}", "filename": fname, "enhanced": True}
+    thumb_buf = _io.BytesIO()
+    thumb.save(thumb_buf, "WEBP", quality=80, method=4)
+    return {"main": main_buf.getvalue(), "thumb": thumb_buf.getvalue()}
 
 
 @api.post("/uploads")
-async def upload_file(file: UploadFile = File(...), enhance: bool = True):
+async def upload_file(file: UploadFile = File(...), enhance: bool = True, _=Depends(require_admin)):
+    """Store the uploaded image in Emergent Object Storage (persistent — survives
+    redeploys). Returns URLs that are served by GET /api/files/{key}.
+
+    Admin-only: persistent storage is billed per byte and served publicly by
+    /api/files/{key}, so unauthenticated writes would be a spend/abuse vector.
+
+    Legacy note: the old on-disk /api/uploads/{filename} mount is still exposed
+    for backward compatibility with URLs already stored in the DB, but every
+    new upload lives in object storage."""
     raw_ext = (file.filename.rsplit(".", 1)[-1] if "." in (file.filename or "") else "bin").lower()[:8]
     content = await file.read()
     if len(content) > 12 * 1024 * 1024:
         raise HTTPException(413, "File too large (max 12MB)")
     is_image = raw_ext in ("jpg", "jpeg", "png", "webp", "heic", "heif")
-    if not (is_image and enhance):
-        fname = f"{uuid.uuid4().hex}.{raw_ext}"
-        (UPLOAD_DIR / fname).write_bytes(content)
-        return {"url": f"/api/uploads/{fname}", "filename": fname, "enhanced": False}
     import asyncio as _asyncio
+    if is_image and enhance:
+        try:
+            loop = _asyncio.get_event_loop()
+            bufs = await loop.run_in_executor(None, _process_image_sync, content, raw_ext)
+            key = f"{uuid.uuid4().hex}.webp"
+            thumb_key = key.replace(".webp", "_t.webp")
+            await storage_put(key, bufs["main"], "image/webp")
+            await storage_put(thumb_key, bufs["thumb"], "image/webp")
+            return {
+                "url": f"/api/files/{key}",
+                "thumb_url": f"/api/files/{thumb_key}",
+                "filename": key,
+                "enhanced": True,
+            }
+        except Exception as e:
+            logging.exception(f"image compress+upload failed, storing raw: {e}")
+    # Raw fallback (non-image or Pillow failure): store the original bytes.
+    key = f"{uuid.uuid4().hex}.{raw_ext}"
+    if is_image:
+        content_type = file.content_type or f"image/{raw_ext}"
+    else:
+        content_type = file.content_type or "application/octet-stream"
     try:
-        loop = _asyncio.get_event_loop()
-        return await loop.run_in_executor(None, _process_image_sync, content, raw_ext)
+        await storage_put(key, content, content_type)
+        return {"url": f"/api/files/{key}", "filename": key, "enhanced": False}
     except Exception as e:
-        logging.exception(f"image compress failed, saving raw: {e}")
-        fname = f"{uuid.uuid4().hex}.{raw_ext}"
-        (UPLOAD_DIR / fname).write_bytes(content)
-        return {"url": f"/api/uploads/{fname}", "filename": fname, "enhanced": False, "error": str(e)}
+        logging.exception(f"object storage upload failed: {e}")
+        raise HTTPException(500, f"Upload failed: {str(e)[:200]}")
+
+
+@api.get("/files/{key}")
+async def serve_file(key: str):
+    """Public read-through fetch from object storage. Any authenticated or
+    unauthenticated client can view. Cached aggressively so Cloudflare/edge
+    caches shoulder most traffic."""
+    # Basic path-safety — reject slashes / traversal. Keys are UUID hex + ext.
+    if "/" in key or ".." in key or not key:
+        raise HTTPException(400, "Invalid key")
+    try:
+        data, content_type = await storage_get(key)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.exception(f"storage_get failed for {key}: {e}")
+        raise HTTPException(500, "File fetch failed")
+    return Response(
+        content=data,
+        media_type=content_type,
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 # NOTE: Virtual Try-On (Nano Banana / rembg / mediapipe / onnxruntime) was
@@ -326,20 +462,28 @@ async def admin_reprocess_images(pid: str, _=Depends(require_admin)):
     p = await db.products.find_one({"id": pid})
     if not p:
         raise HTTPException(404, "Not found")
-    import httpx as _hx
     new_urls: List[str] = []
     for src in (p.get("images") or []):
         try:
             if src.startswith("http"):
-                async with _hx.AsyncClient(timeout=30) as cli:
+                async with httpx.AsyncClient(timeout=30) as cli:
                     r = await cli.get(src); content = r.content
+            elif src.startswith("/api/files/"):
+                # Already in object storage — pull the bytes back through storage_get
+                # and re-process. This lets the admin re-optimise old uploads.
+                content, _ct = await storage_get(src.rsplit("/", 1)[-1])
             else:
+                # Legacy on-disk upload (may or may not still exist)
                 local = UPLOAD_DIR / src.rsplit("/", 1)[-1]
                 content = local.read_bytes()
             import asyncio as _asyncio
             loop = _asyncio.get_event_loop()
-            r2 = await loop.run_in_executor(None, _process_image_sync, content, "webp")
-            new_urls.append(r2["url"])
+            bufs = await loop.run_in_executor(None, _process_image_sync, content, "webp")
+            key = f"{uuid.uuid4().hex}.webp"
+            thumb_key = key.replace(".webp", "_t.webp")
+            await storage_put(key, bufs["main"], "image/webp")
+            await storage_put(thumb_key, bufs["thumb"], "image/webp")
+            new_urls.append(f"/api/files/{key}")
         except Exception as e:
             logging.exception(f"reprocess failed for {src}: {e}")
             new_urls.append(src)
@@ -611,6 +755,8 @@ async def admin_stats(_=Depends(require_admin)):
 
 @api.post("/admin/products")
 async def admin_create_product(data: ProductIn, request: Request, share_to_social: bool = False, _=Depends(require_admin)):
+    if data.price is None or data.price <= 0:
+        raise HTTPException(400, "Price must be greater than 0")
     doc = data.model_dump()
     doc.update({"id": str(uuid.uuid4()), "created_at": now_iso()})
     await db.products.insert_one(doc)
@@ -626,6 +772,8 @@ async def admin_create_product(data: ProductIn, request: Request, share_to_socia
 
 @api.put("/admin/products/{pid}")
 async def admin_update_product(pid: str, data: ProductIn, _=Depends(require_admin)):
+    if data.price is None or data.price <= 0:
+        raise HTTPException(400, "Price must be greater than 0")
     upd = data.model_dump()
     upd["updated_at"] = now_iso()
     res = await db.products.update_one({"id": pid}, {"$set": upd})
@@ -638,6 +786,23 @@ async def admin_update_product(pid: str, data: ProductIn, _=Depends(require_admi
 async def admin_delete_product(pid: str, _=Depends(require_admin)):
     await db.products.delete_one({"id": pid})
     return {"ok": True}
+
+
+@api.post("/admin/products/hide-broken")
+async def admin_hide_broken_products(_=Depends(require_admin)):
+    """One-shot cleanup for the 'my live site shows broken images and $0
+    prices' scenario. Sets in_stock=false on every product whose images list
+    is empty OR whose price is 0/missing. Nothing is deleted — just hidden from
+    the public storefront until the admin re-uploads photos / sets prices."""
+    q = {"$or": [
+        {"images": {"$in": [None, []]}},
+        {"images": {"$exists": False}},
+        {"price": {"$in": [None, 0, 0.0]}},
+        {"price": {"$exists": False}},
+        {"price": {"$lte": 0}},
+    ]}
+    res = await db.products.update_many(q, {"$set": {"in_stock": False, "hidden_reason": "auto-hidden: missing image or price", "updated_at": now_iso()}})
+    return {"ok": True, "hidden": res.modified_count, "matched": res.matched_count}
 
 
 @api.get("/admin/products")
@@ -1500,6 +1665,13 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("startup")
 async def seed_on_start():
+    # Warm up object storage session key (best-effort — do not crash boot if it fails)
+    try:
+        await _storage_init()
+        logger.info("Emergent Object Storage initialised")
+    except Exception as e:
+        logger.error(f"Object storage init failed at boot (uploads will still retry on demand): {e}")
+
     # Seed admin user
     existing_admin = await db.users.find_one({"email": ADMIN_EMAIL})
     if not existing_admin:

@@ -225,6 +225,21 @@ export default function AdminSettings() {
           </div>
         </Card>
 
+        <Card title="Hide Broken Storefront Items" icon={Truck} note="One-click cleanup for products that ended up with NO images or $0 price (usually leftovers from lost uploads or accidental saves). This does NOT delete anything — items are just set to in_stock=false so they disappear from the public storefront until you edit them.">
+          <div className="flex flex-col gap-3">
+            <button type="button" onClick={async () => {
+              if (!window.confirm('Hide every product that has no images or $0 price from the storefront?\n\nNothing is deleted — you can re-publish each one after editing.')) return;
+              try {
+                const { data: r } = await api.post('/admin/products/hide-broken');
+                toast.success(`Hidden ${r.hidden} broken product(s). Edit them in the Products tab, then re-enable "Published".`);
+              } catch (err) {
+                toast.error('Hide failed: ' + (err?.response?.data?.detail || err.message || err));
+              }
+            }} className="bg-foreground text-background px-5 py-3 overline w-full sm:w-auto" data-testid="hide-broken-btn">Hide Products With No Image or $0 Price</button>
+            <p className="text-xs font-light text-muted-foreground">Use this after a re-deploy if your live storefront starts showing broken image icons or $0 items. Fix each product (upload a fresh photo + set price) then tick "Published" to bring it back.</p>
+          </div>
+        </Card>
+
         <Card title="Klarna &amp; Afterpay (BNPL)" icon={CalendarClock} note="Buy Now Pay Later methods are handled by Stripe. Once enabled in your Stripe Dashboard they appear automatically at checkout — no extra keys needed.">
           <ol className="text-sm font-light space-y-2 list-decimal ml-5">
             <li>Sign in to your <a href="https://dashboard.stripe.com/settings/payment_methods" target="_blank" rel="noopener noreferrer" className="link-underline text-accent">Stripe Dashboard → Payment Methods</a>.</li>

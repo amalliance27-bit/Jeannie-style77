@@ -117,11 +117,11 @@ function pressDiamond(){claim();tapped=true;
     var all=$("bm-warningAll");all.style.display="block";
     all.innerHTML=WARNING.map(function(s,i){return '<p class="'+(i<2?"gold":"")+'">'+s+"</p>";}).join("");
     $("bm-skipBtn").textContent="Tap to continue";return;}
-  var line=$("bm-warningLine"),at=250,STEP=650;
+  var line=$("bm-warningLine"),at=400,STEP=2000;
   WARNING.forEach(function(s,i){
     timers.push(setTimeout(function(){if(entered)return;
       line.textContent=s;line.className=i<2?"gold show":"show";},at));
-    timers.push(setTimeout(function(){if(!entered)line.classList.remove("show");},at+STEP-220));
+    timers.push(setTimeout(function(){if(!entered)line.classList.remove("show");},at+STEP-400));
     at+=STEP;});
   timers.push(setTimeout(enterShop,at+250));}
 $("bm-diamondBtn").addEventListener("click",pressDiamond);

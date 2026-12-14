@@ -53,7 +53,7 @@
 #bm-skipBtn{position:relative;z-index:2;margin-top:48px;min-height:48px;border-radius:999px;border:2px solid #ffd60a;padding:0 32px;font-size:20px;font-weight:900;color:#ffd60a;background:transparent;cursor:pointer}
 
 /* AMA countdown splash: restored original step-2 countdown/brand/invitation, Grand Opening Dec 24 2026 */
-#bm-countdown{position:fixed;inset:0;z-index:9997;display:none;flex-direction:column;align-items:center;justify-content:flex-start;overflow:hidden;background:#fffaf5;text-align:center;font-family:Jost,system-ui,sans-serif}
+#bm-countdown{position:fixed;inset:0;z-index:9997;display:none;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:#fffaf5;text-align:center;font-family:Jost,system-ui,sans-serif}
 .bm-cd-band{width:100%;background:#073f35;color:#fffaf5;padding:22px 16px 20px;border-top:4px solid #d1ad68;box-sizing:border-box}
 .bm-cd-eyebrow{color:#efd6a5;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:600;margin:0}
 .bm-cd-clock{display:grid;grid-template-columns:repeat(4,1fr);max-width:360px;margin:12px auto 0;gap:6px}
@@ -72,6 +72,16 @@
 #bm-cdEnter:active{transform:scale(.95)}
 #bm-cdEnter img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 #bm-cdFilm{width:100%;max-width:520px;aspect-ratio:16/9;object-fit:cover;display:block;background:#fffaf5}
+.bm-cd-invite{padding:18px 16px 8px;display:flex;flex-direction:column;align-items:center}
+.bm-cd-invite h2{font-family:"Playfair Display",Georgia,serif;font-size:min(30px,7.5vw);margin:8px 0 0;color:#073f35}
+.bm-cd-occasion{margin:6px 0 0;font-style:italic;font-family:Georgia,serif;font-size:17px;color:#755e37}
+.bm-cd-details{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:520px;width:100%;margin:18px 0 0}
+.bm-cd-details dt{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#755e37;font-weight:700}
+.bm-cd-details dd{margin:4px 0 0;font-family:"Playfair Display",Georgia,serif;font-size:19px;font-weight:700;color:#073f35}
+.bm-cd-details dd small{display:block;font-family:Jost,sans-serif;font-size:12px;font-weight:500;color:#666}
+.bm-cd-offering{margin:16px 0 0;font-size:15px;line-height:1.7;color:#444}
+.bm-cd-footer{padding:22px 16px 40px}
+.bm-cd-footer a{color:#073f35;font-weight:700;letter-spacing:.14em;text-decoration:none}
 .bm-cd-tap{margin:6px 0 0;font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:600;color:#755e37}
 </style>
 </head>
@@ -98,17 +108,29 @@
       <div class="bm-cd-unit"><span class="bm-cd-value" id="bm-cdSecs">00</span><span class="bm-cd-label">Seconds</span></div>
     </div>
   </section>
-  <video id="bm-cdFilm" src="./assets/jj-intro.mp4" poster="./assets/jj-intro-poster.jpg" muted loop playsinline autoplay preload="auto" disablepictureinpicture aria-label="JJB Stylish film"></video>
   <header class="bm-cd-brand">
-    <p class="bm-cd-eyebrow">You are invited</p>
+    <p class="bm-cd-eyebrow">Five Years of Style</p>
     <p class="bm-cd-jjb">JJB<span class="bm-cd-stylish">Stylish</span></p>
     <p class="bm-cd-opening">Grand Opening</p>
     <p class="bm-cd-date">December 24, 2026</p>
   </header>
-  <button id="bm-cdEnter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
-    <img src="./assets/diamond.gif" alt="JJB Stylish faceted diamond">
-  </button>
-  <p class="bm-cd-tap">Tap the diamond to enter</p>
+  <video id="bm-cdFilm" src="./assets/jjb-stylish-splash.mp4" poster="./assets/jjb-stylish-splash-poster.jpg" playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish anniversary film"></video>
+  <section class="bm-cd-invite" aria-label="Invitation">
+    <button id="bm-cdEnter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
+      <img src="./assets/diamond.gif" alt="JJB Stylish faceted diamond">
+    </button>
+    <p class="bm-cd-tap">Tap the diamond to enter</p>
+    <p class="bm-cd-eyebrow" style="color:#755e37;margin-top:14px">You are invited</p>
+    <h2>Come, Taste &amp; Shop</h2>
+    <p class="bm-cd-occasion">Celebrate the Grand Opening with us</p>
+    <dl class="bm-cd-details">
+      <div><dt>The Date</dt><dd>December 24<small>Thursday, 2026</small></dd></div>
+      <div><dt>The Time</dt><dd>3 PM<small>Eastern Time</small></dd></div>
+      <div><dt>The Place</dt><dd>Online<small>JJB Stylish boutique</small></dd></div>
+    </dl>
+    <p class="bm-cd-offering">Food &amp; drinks · Music · Curated vendors<br>Door prizes</p>
+  </section>
+  <footer class="bm-cd-footer"><a href="https://www.JJBStylish.com" target="_blank" rel="noopener noreferrer">www.JJBStylish.com</a></footer>
 </div>
 <div id="bm-cover" role="dialog" aria-label="JJB Stylish cover — click the diamond to enter">
   <div class="bm-cover-in">
@@ -156,9 +178,12 @@ function showCountdown(){if(entered)return;
   timers.forEach(clearTimeout);timers=[];
   $("bm-warning").style.display="none";$("bm-cover").style.display="none";
   $("bm-countdown").style.display="flex";
-  var film=$("bm-cdFilm");if(film){film.muted=true;try{film.currentTime=0;}catch(e){}var fp=film.play();if(fp&&fp.catch)fp.catch(function(){});}
+  $("bm-gong").pause();
+  var film=$("bm-cdFilm");if(film){film.loop=false;film.muted=false;film.volume=1;try{film.currentTime=0;}catch(e){}
+    var fp=film.play();if(fp&&fp.catch)fp.catch(function(){film.muted=true;var q=film.play();if(q&&q.catch)q.catch(function(){});});
+    film.onended=function(){film.muted=true;film.loop=true;try{film.currentTime=0;}catch(e){}var r=film.play();if(r&&r.catch)r.catch(function(){});};}
   tickCountdown();cdTimer=setInterval(tickCountdown,1000);
-  timers.push(setTimeout(enterShop,14000));}
+  timers.push(setTimeout(enterShop,120000));}
 function enterShop(){if(entered)return;entered=true;
   timers.forEach(clearTimeout);timers=[];
   if(cdTimer)clearInterval(cdTimer);
@@ -166,12 +191,12 @@ function enterShop(){if(entered)return;entered=true;
   musicWanted=true;
   var el=$("bm-welcome");try{el.currentTime=0;}catch(e){}
   playNow(el);
-  $("bm-gong").pause();
+  $("bm-gong").pause();var f=$("bm-cdFilm");if(f)f.pause();
   window.scrollTo(0,0);}
 function pressDiamond(){if(tapped)return;claim();tapped=true;pressAt=Date.now();
   var music=$("bm-gong");music.loop=false;try{music.currentTime=0;}catch(e){}
   playNow(music);
-  prime($("bm-welcome"));
+  prime($("bm-welcome"));prime($("bm-cdFilm"));
   $("bm-cover").style.display="none";
   var w=$("bm-warning");w.style.display="flex";
   if(reduced){$("bm-warningLine").style.display="none";

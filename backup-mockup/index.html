@@ -51,6 +51,27 @@
 #bm-warningAll p{font-size:min(30px,7.7vw);line-height:1.2;font-weight:800;white-space:nowrap;margin:12px 0 0;color:#fff}
 #bm-warningAll p.gold{color:#ffd60a;margin-top:0}
 #bm-skipBtn{position:relative;z-index:2;margin-top:48px;min-height:48px;border-radius:999px;border:2px solid #ffd60a;padding:0 32px;font-size:20px;font-weight:900;color:#ffd60a;background:transparent;cursor:pointer}
+
+/* AMA countdown splash: restored original step-2 countdown/brand/invitation, Grand Opening Dec 24 2026 */
+#bm-countdown{position:fixed;inset:0;z-index:9997;display:none;flex-direction:column;align-items:center;justify-content:flex-start;overflow:hidden;background:#fffaf5;text-align:center;font-family:Jost,system-ui,sans-serif}
+.bm-cd-band{width:100%;background:#073f35;color:#fffaf5;padding:22px 16px 20px;border-top:4px solid #d1ad68;box-sizing:border-box}
+.bm-cd-eyebrow{color:#efd6a5;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:600;margin:0}
+.bm-cd-clock{display:grid;grid-template-columns:repeat(4,1fr);max-width:360px;margin:12px auto 0;gap:6px}
+.bm-cd-unit{position:relative;text-align:center}
+.bm-cd-unit+.bm-cd-unit:before{content:":";position:absolute;left:-5px;top:2px;font:22px Georgia,serif;color:#a6b6a4}
+.bm-cd-value{display:block;font-family:Georgia,"Times New Roman",serif;font-size:36px;line-height:1;font-variant-numeric:tabular-nums;color:#fffaf5}
+.bm-cd-label{display:block;font-size:10px;letter-spacing:.14em;margin-top:4px;text-transform:uppercase;color:#d4e1d9}
+.bm-cd-brand{padding:26px 16px 4px}
+.bm-cd-brand .bm-cd-eyebrow{color:#755e37}
+.bm-cd-jjb{font-family:"Playfair Display",Georgia,serif;font-size:min(72px,16vw);line-height:1.05;font-weight:700;letter-spacing:.04em;margin:6px 0 0;background:linear-gradient(90deg,#2fe0a8 0%,#3ec6e0 38%,#7aa7f0 55%,#f06bb4 78%,#d98cb0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bm-cd-stylish{display:block;color:#ac335d;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:min(36px,9vw);line-height:1.1;margin-top:2px}
+.bm-cd-opening{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#073f35}
+.bm-cd-opening:before,.bm-cd-opening:after{content:"";width:28px;height:1px;background:#d1ad68}
+.bm-cd-date{margin:10px 0 0;font-family:"Playfair Display",Georgia,serif;font-size:min(26px,6.5vw);font-weight:700;color:#073f35}
+#bm-cdEnter{margin-top:18px;width:min(190px,34vh,60vw);height:min(190px,34vh,60vw);display:flex;align-items:center;justify-content:center;background:transparent;padding:0;border:0;cursor:pointer}
+#bm-cdEnter:active{transform:scale(.95)}
+#bm-cdEnter img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+.bm-cd-tap{margin:6px 0 0;font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:600;color:#755e37}
 </style>
 </head>
   <body>
@@ -64,6 +85,28 @@
     <div id="bm-warningAll"></div>
     <button id="bm-skipBtn" type="button" aria-label="Skip">Skip</button>
   </div>
+</div>
+
+<div id="bm-countdown" role="dialog" aria-label="Countdown to the JJB Stylish Grand Opening, December 24, 2026. Tap the diamond to enter.">
+  <section class="bm-cd-band" aria-label="Countdown to the Grand Opening">
+    <p class="bm-cd-eyebrow">The celebration begins in</p>
+    <div class="bm-cd-clock" role="timer" aria-label="Time until December 24, 2026">
+      <div class="bm-cd-unit"><span class="bm-cd-value" id="bm-cdDays">00</span><span class="bm-cd-label">Days</span></div>
+      <div class="bm-cd-unit"><span class="bm-cd-value" id="bm-cdHours">00</span><span class="bm-cd-label">Hours</span></div>
+      <div class="bm-cd-unit"><span class="bm-cd-value" id="bm-cdMins">00</span><span class="bm-cd-label">Minutes</span></div>
+      <div class="bm-cd-unit"><span class="bm-cd-value" id="bm-cdSecs">00</span><span class="bm-cd-label">Seconds</span></div>
+    </div>
+  </section>
+  <header class="bm-cd-brand">
+    <p class="bm-cd-eyebrow">You are invited</p>
+    <p class="bm-cd-jjb">JJB<span class="bm-cd-stylish">Stylish</span></p>
+    <p class="bm-cd-opening">Grand Opening</p>
+    <p class="bm-cd-date">December 24, 2026</p>
+  </header>
+  <button id="bm-cdEnter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
+    <img src="./assets/diamond.gif" alt="JJB Stylish faceted diamond">
+  </button>
+  <p class="bm-cd-tap">Tap the diamond to enter</p>
 </div>
 <div id="bm-cover" role="dialog" aria-label="JJB Stylish cover — click the diamond to enter">
   <div class="bm-cover-in">
@@ -99,9 +142,25 @@ function playNow(el){el.muted=false;var p;try{p=el.play();}catch(e){p=Promise.re
 function resumeSong(){var el=$("bm-song");el.volume=.65;el.muted=false;
   if(el.ended){try{el.currentTime=0;}catch(e){}}
   playNow(el).catch(function(){});}
-function enterShop(){if(entered)return;entered=true;
+var cdTimer=null;
+function tickCountdown(){
+  var target=new Date("2026-12-24T15:00:00-05:00").getTime();
+  var dist=Math.max(0,target-Date.now());
+  function pad(n){return String(n).padStart(2,"0");}
+  $("bm-cdDays").textContent=pad(Math.floor(dist/86400000));
+  $("bm-cdHours").textContent=pad(Math.floor(dist%86400000/3600000));
+  $("bm-cdMins").textContent=pad(Math.floor(dist%3600000/60000));
+  $("bm-cdSecs").textContent=pad(Math.floor(dist%60000/1000));}
+function showCountdown(){if(entered)return;
   timers.forEach(clearTimeout);timers=[];
   $("bm-warning").style.display="none";$("bm-cover").style.display="none";
+  $("bm-countdown").style.display="flex";
+  tickCountdown();cdTimer=setInterval(tickCountdown,1000);
+  timers.push(setTimeout(enterShop,14000));}
+function enterShop(){if(entered)return;entered=true;
+  timers.forEach(clearTimeout);timers=[];
+  if(cdTimer)clearInterval(cdTimer);
+  $("bm-warning").style.display="none";$("bm-cover").style.display="none";$("bm-countdown").style.display="none";
   musicWanted=true;
   $("bm-gong").pause();
   var el=$("bm-welcome");el.muted=false;el.volume=1;
@@ -123,9 +182,10 @@ function pressDiamond(){claim();tapped=true;
       line.textContent=s;line.className=i<2?"gold show":"show";},at));
     timers.push(setTimeout(function(){if(!entered)line.classList.remove("show");},at+STEP-400));
     at+=STEP;});
-  timers.push(setTimeout(enterShop,at+250));}
+  timers.push(setTimeout(showCountdown,at+250));}
 $("bm-diamondBtn").addEventListener("click",pressDiamond);
-$("bm-warning").addEventListener("click",function(){if(tapped)enterShop();});
+$("bm-warning").addEventListener("click",function(){if(tapped)showCountdown();});
+$("bm-cdEnter").addEventListener("click",enterShop);
 $("bm-song").addEventListener("ended",function(){if(musicWanted&&entered)resumeSong();});
 })();
 </script>

@@ -20,8 +20,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=Outfit:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,700&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="./assets/index-wE-F89wi.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C2zhGcfc.css">
+    <script type="module" crossorigin src="./assets/index-DUoUCiRB.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-SVPq3Lor.css">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Jost:wght@500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
 /* AMA entry front: exact copy of main live site cover/warning, short warning */
@@ -55,7 +55,6 @@
 #bm-warningAll p{font-size:min(30px,7.7vw);line-height:1.2;font-weight:800;white-space:nowrap;margin:12px 0 0;color:#fff}
 #bm-warningAll p.gold{color:#ffd60a;margin-top:0}
 #bm-skipBtn{position:relative;z-index:2;margin-top:48px;min-height:48px;border-radius:999px;border:2px solid #ffd60a;padding:0 32px;font-size:20px;font-weight:900;color:#ffd60a;background:transparent;cursor:pointer}
-#bm-tourBtn{position:fixed;right:16px;bottom:16px;z-index:9997;display:none;align-items:center;gap:8px;min-height:56px;border-radius:999px;border:2px solid #1f0d13;background:#ffd60a;padding:0 20px;font-size:20px;font-weight:900;color:#1f0d13;box-shadow:0 4px 18px rgba(31,13,19,.35);cursor:pointer;font-family:Jost,system-ui,sans-serif}
 </style>
 </head>
   <body>
@@ -63,7 +62,6 @@
   <audio id="bm-gong" src="./assets/gong.mp3" preload="auto"></audio>
 <audio id="bm-welcome" src="./assets/gleam-welcome.mp3" preload="auto"></audio>
 <audio id="bm-song" src="./assets/song.mp3" preload="metadata"></audio>
-<audio id="bm-voice" src="./assets/tour-voice.mp3" preload="metadata"></audio>
 <div id="bm-warning" role="dialog" aria-label="Warning. This mockup is the property of JJB Stylish. Do not attempt to copy or recreate the design. Demo only. © AMA 2026. All rights reserved.">
   <div>
     <p id="bm-warningLine" aria-live="polite"></p>
@@ -88,13 +86,12 @@
   </div>
   <p class="bm-cover-www">www.jjbstylish.com</p>
 </div>
-<button id="bm-tourBtn" type="button" aria-label="Start the tour" aria-pressed="false">▶ Tour</button>
 <script>
 (function(){
 "use strict";
 var WARNING=["WARNING","This mockup is the","Property of JJB Stylish.","Do not attempt to copy","Or recreate the design.","DEMO ONLY","© AMA 2026","All rights reserved."];
 /* segments cut from main site entrance audio: gong 0-33.6, gleam+welcome 33.6-50.9, song 52.9-end */
-var entered=false,tapped=false,tourRunning=false,timers=[],scrollTimer=null,musicWanted=true;
+var entered=false,tapped=false,timers=[],musicWanted=true;
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function $(id){return document.getElementById(id);}
 (function(){var target=new Date("2026-12-24T00:00:00").getTime();function tick(){var el=$("bm-cdClock");if(!el)return;var d=Math.max(0,target-Date.now());var days=Math.floor(d/86400000),hrs=Math.floor(d%86400000/3600000),min=Math.floor(d%3600000/60000),sec=Math.floor(d%60000/1000);el.textContent=days+" days \u00b7 "+hrs+" hrs \u00b7 "+min+" min \u00b7 "+sec+" sec";}tick();setInterval(tick,1000);})();
@@ -111,12 +108,11 @@ function resumeSong(){var el=$("bm-song");el.volume=.65;el.muted=false;
 function enterShop(){if(entered)return;entered=true;
   timers.forEach(clearTimeout);timers=[];
   $("bm-warning").style.display="none";$("bm-cover").style.display="none";
-  $("bm-tourBtn").style.display="flex";musicWanted=true;
+  musicWanted=true;
   $("bm-gong").pause();
   var el=$("bm-welcome");el.muted=false;el.volume=1;
   try{el.currentTime=0;}catch(e){}
   playNow(el).catch(function(){});
-  var v=$("bm-voice");v.preload="auto";if(v.readyState<3){try{v.load();}catch(e){}}
   window.scrollTo(0,0);}
 function pressDiamond(){claim();tapped=true;
   $("bm-cover").style.display="none";
@@ -136,30 +132,7 @@ function pressDiamond(){claim();tapped=true;
   timers.push(setTimeout(enterShop,at+250));}
 $("bm-diamondBtn").addEventListener("click",pressDiamond);
 $("bm-warning").addEventListener("click",function(){if(tapped)enterShop();});
-$("bm-song").addEventListener("ended",function(){if(musicWanted&&entered&&!tourRunning)resumeSong();});
-function stopScroll(){if(scrollTimer){clearInterval(scrollTimer);scrollTimer=null;}}
-function endTour(){if(!tourRunning)return;tourRunning=false;stopScroll();
-  var b=$("bm-tourBtn");b.textContent="▶ Tour";b.setAttribute("aria-pressed","false");
-  $("bm-voice").pause();if(musicWanted)resumeSong();}
-function startTour(){claim();tourRunning=true;musicWanted=true;
-  var b=$("bm-tourBtn");b.textContent="■ Stop";b.setAttribute("aria-pressed","true");
-  $("bm-welcome").pause();$("bm-song").pause();
-  var v=$("bm-voice");v.loop=false;v.muted=false;v.volume=1;
-  if(v.readyState>=1&&v.currentTime>0){try{v.currentTime=0;}catch(e){}}
-  playNow(v).catch(function(){});
-  window.scrollTo({top:0,behavior:"smooth"});
-  stopScroll();
-  scrollTimer=setInterval(function(){
-    if(!tourRunning){stopScroll();return;}
-    var max=document.documentElement.scrollHeight-window.innerHeight;
-    if(window.scrollY>=max-4){stopScroll();return;}
-    window.scrollBy(0,2);},50);}
-$("bm-tourBtn").addEventListener("click",function(){if(tourRunning)endTour();else startTour();});
-$("bm-voice").addEventListener("ended",endTour);
-["wheel","touchstart","pointerdown"].forEach(function(type){
-  window.addEventListener(type,function(e){
-    if(e.target&&e.target.closest&&e.target.closest("#bm-tourBtn,#bm-cover,#bm-warning"))return;
-    if(tourRunning)endTour();},{passive:true});});
+$("bm-song").addEventListener("ended",function(){if(musicWanted&&entered)resumeSong();});
 })();
 </script>
 </body>

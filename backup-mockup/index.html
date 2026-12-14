@@ -22,10 +22,142 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=Outfit:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,700&display=swap" rel="stylesheet">
     <script type="module" crossorigin src="./assets/index-pRaa23Ll.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-C2zhGcfc.css">
-  </head>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Jost:wght@500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+/* AMA entry front: exact copy of main live site cover/warning, short warning */
+#bm-cover{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#065f46 0%,#022c22 50%,#011710 100%);font-family:Jost,system-ui,sans-serif}
+#bm-cover:before{content:"";position:absolute;inset:20px;border:1px solid rgba(52,211,153,.45);pointer-events:none}
+#bm-cover:after{content:"";position:absolute;inset:30px;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 0 40px rgba(16,185,129,.15);pointer-events:none}
+.bm-cover-in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;max-height:100%}
+.bm-cover-welcome{font-size:11px;font-weight:600;letter-spacing:.3em;color:#34d399;text-transform:uppercase;margin:0}
+.bm-cover-jjb{font-family:"Playfair Display",Georgia,serif;font-size:min(84px,18vw);line-height:1.08;font-weight:700;letter-spacing:.02em;margin:0;background:linear-gradient(110deg,#059669,#34d399,#6ee7b7,#10b981,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bm-cover-stylish{font-size:13px;font-weight:500;letter-spacing:.42em;color:#a7f3d0;margin:0}
+#bm-diamondBtn{margin-top:8px;width:min(240px,42vh,72vw);height:min(240px,42vh,72vw);display:flex;align-items:center;justify-content:center;background:transparent;padding:0;border:0;cursor:pointer}
+#bm-diamondBtn:active{transform:scale(.95)}
+#bm-diamondBtn img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+.bm-cover-exec{margin:4px 0 0;color:#34d399;white-space:nowrap}
+.bm-cover-exec .script{display:block;font-family:"Great Vibes",cursive;font-size:min(38px,9vw);line-height:1.15}
+.bm-cover-exec .tagline{display:block;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-size:min(17px,4.4vw);line-height:1.4}
+@keyframes bm-price-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.bm-price-pulse{animation:bm-price-pulse 2.2s ease-in-out infinite;margin:12px 0 0;font-family:"Playfair Display",Georgia,serif;font-size:min(18px,4.6vw);font-weight:700;font-style:italic;color:#34d399;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.bm-price-pulse{animation:none}}
+.bm-cover-www{position:absolute;left:0;right:0;bottom:44px;z-index:2;text-align:center;font-size:17px;font-weight:600;letter-spacing:.3em;color:#34d399;white-space:nowrap;margin:0}
+#bm-warning{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:#000;padding:8px;text-align:center;cursor:pointer;font-family:Jost,system-ui,sans-serif}
+#bm-warning:before{content:"";position:absolute;inset:12px;border:1px solid rgba(255,214,10,.4);pointer-events:none}
+#bm-warningLine{position:relative;z-index:2;font-size:min(30px,7.7vw);line-height:1.2;font-weight:800;letter-spacing:-.01em;white-space:nowrap;color:#fff;transition:opacity .35s ease-in-out,transform .35s ease-in-out;opacity:0;transform:scale(.97);margin:0;min-height:40px}
+#bm-warningLine.show{opacity:1;transform:scale(1)}
+#bm-warningLine.gold{color:#ffd60a}
+#bm-warningAll{display:none;position:relative;z-index:2}
+#bm-warningAll p{font-size:min(30px,7.7vw);line-height:1.2;font-weight:800;white-space:nowrap;margin:12px 0 0;color:#fff}
+#bm-warningAll p.gold{color:#ffd60a;margin-top:0}
+#bm-skipBtn{position:relative;z-index:2;margin-top:48px;min-height:48px;border-radius:999px;border:2px solid #ffd60a;padding:0 32px;font-size:20px;font-weight:900;color:#ffd60a;background:transparent;cursor:pointer}
+#bm-tourBtn{position:fixed;right:16px;bottom:16px;z-index:9997;display:none;align-items:center;gap:8px;min-height:56px;border-radius:999px;border:2px solid #1f0d13;background:#ffd60a;padding:0 20px;font-size:20px;font-weight:900;color:#1f0d13;box-shadow:0 4px 18px rgba(31,13,19,.35);cursor:pointer;font-family:Jost,system-ui,sans-serif}
+</style>
+</head>
   <body>
     <div id="root"></div>
-  </body>
+  <audio id="bm-audio" src="./assets/entrance.mp3" preload="auto"></audio>
+<audio id="bm-voice" src="./assets/tour-voice.mp3" preload="metadata"></audio>
+<div id="bm-warning" role="dialog" aria-label="Warning. This mockup is the property of JJB Stylish. Do not attempt to copy or recreate the design. Demo only. © AMA 2026. All rights reserved.">
+  <div>
+    <p id="bm-warningLine" aria-live="polite"></p>
+    <div id="bm-warningAll"></div>
+    <button id="bm-skipBtn" type="button" aria-label="Skip">Skip</button>
+  </div>
+</div>
+<div id="bm-cover" role="dialog" aria-label="JJB Stylish cover — click the diamond to enter">
+  <div class="bm-cover-in">
+    <p class="bm-cover-welcome">Welcome to JJB Stylish</p>
+    <p class="bm-cover-jjb">JJB</p>
+    <p class="bm-cover-stylish">STYLISH</p>
+    <button id="bm-diamondBtn" type="button" aria-label="Click Diamond to Enter" title="Click Diamond to Enter">
+      <img src="./assets/diamond.gif" alt="JJB Stylish faceted diamond">
+    </button>
+    <p class="bm-cover-exec">
+      <span class="script">Executive Salon</span>
+      <span class="tagline">Where rare design meets refined taste</span>
+    </p>
+    <p class="bm-price-pulse">and our price is right...</p>
+  </div>
+  <p class="bm-cover-www">www.jjbstylish.com</p>
+</div>
+<button id="bm-tourBtn" type="button" aria-label="Start the tour" aria-pressed="false">▶ Tour</button>
+<script>
+(function(){
+"use strict";
+var WARNING=["WARNING","This mockup is the","Property of JJB Stylish.","Do not attempt to copy","Or recreate the design.","DEMO ONLY","© AMA 2026","All rights reserved."];
+var GLEAM_AT=33.6,INTRO_END=50.9,SONG_AT=52.9;
+var entered=false,tapped=false,tourRunning=false,timers=[],scrollTimer=null,musicWanted=true;
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function $(id){return document.getElementById(id);}
+function claim(){try{var s=navigator.audioSession;if(s)s.type="playback";}catch(e){}}
+function playNow(el){el.muted=false;var p;try{p=el.play();}catch(e){p=Promise.reject(e);}
+  if(!p||!p.catch)return Promise.resolve();
+  return p.catch(function(){return new Promise(function(resolve){
+    var t=setTimeout(function(){el.removeEventListener("canplay",retry);resolve();},8000);
+    function retry(){clearTimeout(t);el.removeEventListener("canplay",retry);var q;try{q=el.play();}catch(e){resolve();return;}if(q&&q.then)q.then(resolve,resolve);else resolve();}
+    el.addEventListener("canplay",retry);});});}
+function resumeSong(){var el=$("bm-audio");el.volume=.65;el.muted=false;
+  if(el.ended||el.currentTime<SONG_AT){try{el.currentTime=SONG_AT;}catch(e){}}
+  playNow(el).catch(function(){});}
+function enterShop(){if(entered)return;entered=true;
+  timers.forEach(clearTimeout);timers=[];
+  $("bm-warning").style.display="none";$("bm-cover").style.display="none";
+  $("bm-tourBtn").style.display="flex";musicWanted=true;
+  var el=$("bm-audio");el.muted=false;el.volume=1;
+  if(el.currentTime<SONG_AT){try{el.currentTime=GLEAM_AT;}catch(e){}}
+  if(el.paused)playNow(el).catch(function(){});
+  var v=$("bm-voice");v.preload="auto";if(v.readyState<3){try{v.load();}catch(e){}}
+  window.scrollTo(0,0);}
+function pressDiamond(){claim();tapped=true;
+  $("bm-cover").style.display="none";
+  var w=$("bm-warning");w.style.display="flex";
+  var music=$("bm-audio");music.loop=false;music.volume=1;music.muted=false;
+  playNow(music).catch(function(){});
+  if(reduced){$("bm-warningLine").style.display="none";
+    var all=$("bm-warningAll");all.style.display="block";
+    all.innerHTML=WARNING.map(function(s,i){return '<p class="'+(i<2?"gold":"")+'">'+s+"</p>";}).join("");
+    $("bm-skipBtn").textContent="Tap to continue";return;}
+  var line=$("bm-warningLine"),at=250,STEP=650;
+  WARNING.forEach(function(s,i){
+    timers.push(setTimeout(function(){if(entered)return;
+      line.textContent=s;line.className=i<2?"gold show":"show";},at));
+    timers.push(setTimeout(function(){if(!entered)line.classList.remove("show");},at+STEP-220));
+    at+=STEP;});
+  timers.push(setTimeout(enterShop,at+250));}
+$("bm-diamondBtn").addEventListener("click",pressDiamond);
+$("bm-warning").addEventListener("click",function(){if(tapped)enterShop();});
+$("bm-audio").addEventListener("timeupdate",function(){
+  var el=$("bm-audio");
+  if(entered&&!tourRunning&&el.currentTime>=INTRO_END&&el.currentTime<SONG_AT){
+    el.pause();try{el.currentTime=SONG_AT;}catch(e){}}});
+$("bm-audio").addEventListener("ended",function(){if(musicWanted&&entered&&!tourRunning)resumeSong();});
+function stopScroll(){if(scrollTimer){clearInterval(scrollTimer);scrollTimer=null;}}
+function endTour(){if(!tourRunning)return;tourRunning=false;stopScroll();
+  var b=$("bm-tourBtn");b.textContent="▶ Tour";b.setAttribute("aria-pressed","false");
+  $("bm-voice").pause();if(musicWanted)resumeSong();}
+function startTour(){claim();tourRunning=true;musicWanted=true;
+  var b=$("bm-tourBtn");b.textContent="■ Stop";b.setAttribute("aria-pressed","true");
+  $("bm-audio").pause();
+  var v=$("bm-voice");v.loop=false;v.muted=false;v.volume=1;
+  if(v.readyState>=1&&v.currentTime>0){try{v.currentTime=0;}catch(e){}}
+  playNow(v).catch(function(){});
+  window.scrollTo({top:0,behavior:"smooth"});
+  stopScroll();
+  scrollTimer=setInterval(function(){
+    if(!tourRunning){stopScroll();return;}
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    if(window.scrollY>=max-4){stopScroll();return;}
+    window.scrollBy(0,2);},50);}
+$("bm-tourBtn").addEventListener("click",function(){if(tourRunning)endTour();else startTour();});
+$("bm-voice").addEventListener("ended",endTour);
+["wheel","touchstart","pointerdown"].forEach(function(type){
+  window.addEventListener(type,function(e){
+    if(e.target&&e.target.closest&&e.target.closest("#bm-tourBtn,#bm-cover,#bm-warning"))return;
+    if(tourRunning)endTour();},{passive:true});});
+})();
+</script>
+</body>
 </html>
 
 

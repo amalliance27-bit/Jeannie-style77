@@ -61,16 +61,17 @@
 .bm-cd-unit+.bm-cd-unit:before{content:":";position:absolute;left:-5px;top:2px;font:22px Georgia,serif;color:#a6b6a4}
 .bm-cd-value{display:block;font-family:Georgia,"Times New Roman",serif;font-size:36px;line-height:1;font-variant-numeric:tabular-nums;color:#fffaf5}
 .bm-cd-label{display:block;font-size:10px;letter-spacing:.14em;margin-top:4px;text-transform:uppercase;color:#d4e1d9}
-.bm-cd-brand{padding:26px 16px 4px}
+.bm-cd-brand{padding:14px 16px 2px}
 .bm-cd-brand .bm-cd-eyebrow{color:#755e37}
 .bm-cd-jjb{font-family:"Playfair Display",Georgia,serif;font-size:min(72px,16vw);line-height:1.05;font-weight:700;letter-spacing:.04em;margin:6px 0 0;background:linear-gradient(90deg,#2fe0a8 0%,#3ec6e0 38%,#7aa7f0 55%,#f06bb4 78%,#d98cb0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .bm-cd-stylish{display:block;color:#ac335d;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:min(36px,9vw);line-height:1.1;margin-top:2px}
 .bm-cd-opening{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#073f35}
 .bm-cd-opening:before,.bm-cd-opening:after{content:"";width:28px;height:1px;background:#d1ad68}
 .bm-cd-date{margin:10px 0 0;font-family:"Playfair Display",Georgia,serif;font-size:min(26px,6.5vw);font-weight:700;color:#073f35}
-#bm-cdEnter{margin-top:18px;width:min(190px,34vh,60vw);height:min(190px,34vh,60vw);display:flex;align-items:center;justify-content:center;background:transparent;padding:0;border:0;cursor:pointer}
+#bm-cdEnter{margin-top:10px;width:min(130px,22vh,44vw);height:min(130px,22vh,44vw);display:flex;align-items:center;justify-content:center;background:transparent;padding:0;border:0;cursor:pointer}
 #bm-cdEnter:active{transform:scale(.95)}
 #bm-cdEnter img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+#bm-cdFilm{width:100%;max-width:520px;aspect-ratio:16/9;object-fit:cover;display:block;background:#fffaf5}
 .bm-cd-tap{margin:6px 0 0;font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:600;color:#755e37}
 </style>
 </head>
@@ -97,6 +98,7 @@
       <div class="bm-cd-unit"><span class="bm-cd-value" id="bm-cdSecs">00</span><span class="bm-cd-label">Seconds</span></div>
     </div>
   </section>
+  <video id="bm-cdFilm" src="./assets/jj-intro.mp4" poster="./assets/jj-intro-poster.jpg" muted loop playsinline autoplay preload="auto" disablepictureinpicture aria-label="JJB Stylish film"></video>
   <header class="bm-cd-brand">
     <p class="bm-cd-eyebrow">You are invited</p>
     <p class="bm-cd-jjb">JJB<span class="bm-cd-stylish">Stylish</span></p>
@@ -154,6 +156,7 @@ function showCountdown(){if(entered)return;
   timers.forEach(clearTimeout);timers=[];
   $("bm-warning").style.display="none";$("bm-cover").style.display="none";
   $("bm-countdown").style.display="flex";
+  var film=$("bm-cdFilm");if(film){film.muted=true;try{film.currentTime=0;}catch(e){}var fp=film.play();if(fp&&fp.catch)fp.catch(function(){});}
   tickCountdown();cdTimer=setInterval(tickCountdown,1000);
   timers.push(setTimeout(enterShop,14000));}
 function enterShop(){if(entered)return;entered=true;

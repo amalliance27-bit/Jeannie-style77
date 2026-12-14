@@ -129,7 +129,7 @@
 "use strict";
 var WARNING=["WARNING","This mockup is the","Property of JJB Stylish.","Do not attempt to copy","Or recreate the design.","DEMO ONLY","© AMA 2026","All rights reserved."];
 /* segments cut from main site entrance audio: gong 0-33.6, gleam+welcome 33.6-50.9, song 52.9-end */
-var entered=false,tapped=false,timers=[],musicWanted=true;
+var entered=false,tapped=false,timers=[],musicWanted=true,pressAt=0;
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function $(id){return document.getElementById(id);}
 function claim(){try{var s=navigator.audioSession;if(s)s.type="playback";}catch(e){}}
@@ -165,7 +165,7 @@ function enterShop(){if(entered)return;entered=true;
   playNow(el);
   $("bm-gong").pause();
   window.scrollTo(0,0);}
-function pressDiamond(){if(tapped)return;claim();tapped=true;
+function pressDiamond(){if(tapped)return;claim();tapped=true;pressAt=Date.now();
   var music=$("bm-gong");music.loop=false;try{music.currentTime=0;}catch(e){}
   playNow(music);
   prime($("bm-welcome"));
@@ -184,7 +184,7 @@ function pressDiamond(){if(tapped)return;claim();tapped=true;
   timers.push(setTimeout(showCountdown,at+250));}
 $("bm-diamondBtn").addEventListener("pointerdown",pressDiamond);
 $("bm-diamondBtn").addEventListener("click",pressDiamond);
-$("bm-warning").addEventListener("click",function(){if(tapped)showCountdown();});
+$("bm-warning").addEventListener("click",function(){if(tapped&&Date.now()-pressAt>800)showCountdown();});
 $("bm-cdEnter").addEventListener("pointerdown",enterShop);
 $("bm-cdEnter").addEventListener("click",enterShop);
 $("bm-song").addEventListener("ended",function(){if(musicWanted&&entered)resumeSong();});

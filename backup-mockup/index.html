@@ -32,7 +32,7 @@
 .bm-cover-welcome{font-size:11px;font-weight:600;letter-spacing:.3em;color:#34d399;text-transform:uppercase;margin:0}
 .bm-cover-jjb{font-family:"Playfair Display",Georgia,serif;font-size:min(84px,18vw);line-height:1.08;font-weight:700;letter-spacing:.02em;margin:0;background:linear-gradient(110deg,#059669,#34d399,#6ee7b7,#10b981,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
 .bm-cover-stylish{font-size:13px;font-weight:500;letter-spacing:.42em;color:#a7f3d0;margin:0}
-#bm-diamondBtn{margin-top:8px;width:min(240px,42vh,72vw);height:min(240px,42vh,72vw);display:flex;align-items:center;justify-content:center;background:transparent;padding:0;border:0;cursor:pointer}
+#bm-diamondBtn{margin-top:4px;width:min(190px,34vh,64vw);height:min(190px,34vh,64vw);display:flex;align-items:center;justify-content:center;background:transparent;padding:0;border:0;cursor:pointer}
 #bm-diamondBtn:active{transform:scale(.95)}
 #bm-diamondBtn img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 .bm-cover-exec{margin:4px 0 0;color:#34d399;white-space:nowrap}
@@ -41,6 +41,10 @@
 @keyframes bm-price-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 .bm-price-pulse{animation:bm-price-pulse 2.2s ease-in-out infinite;margin:12px 0 0;font-family:"Playfair Display",Georgia,serif;font-size:min(18px,4.6vw);font-weight:700;font-style:italic;color:#34d399;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.bm-price-pulse{animation:none}}
+.bm-countdown{margin:14px 0 0;color:#ffd60a;white-space:nowrap}
+.bm-countdown .cd-kicker{display:block;font-size:11px;font-weight:700;letter-spacing:.34em}
+.bm-countdown .cd-date{display:block;font-family:"Playfair Display",Georgia,serif;font-size:min(24px,6vw);font-weight:800;line-height:1.25;color:#fff}
+.bm-countdown .cd-clock{display:block;font-size:min(19px,4.6vw);font-weight:800;letter-spacing:0;font-variant-numeric:tabular-nums}
 .bm-cover-www{position:absolute;left:0;right:0;bottom:44px;z-index:2;text-align:center;font-size:17px;font-weight:600;letter-spacing:.3em;color:#34d399;white-space:nowrap;margin:0}
 #bm-warning{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:#000;padding:8px;text-align:center;cursor:pointer;font-family:Jost,system-ui,sans-serif}
 #bm-warning:before{content:"";position:absolute;inset:12px;border:1px solid rgba(255,214,10,.4);pointer-events:none}
@@ -80,6 +84,7 @@
       <span class="tagline">Where rare design meets refined taste</span>
     </p>
     <p class="bm-price-pulse">and our price is right...</p>
+    <p class="bm-countdown" aria-label="Grand Opening December 24, 2026 countdown"><span class="cd-kicker">GRAND OPENING</span><span class="cd-date">December 24, 2026</span><span class="cd-clock" id="bm-cdClock">-- days · -- hrs · -- min · -- sec</span></p>
   </div>
   <p class="bm-cover-www">www.jjbstylish.com</p>
 </div>
@@ -92,6 +97,7 @@ var WARNING=["WARNING","This mockup is the","Property of JJB Stylish.","Do not a
 var entered=false,tapped=false,tourRunning=false,timers=[],scrollTimer=null,musicWanted=true;
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function $(id){return document.getElementById(id);}
+(function(){var target=new Date("2026-12-24T00:00:00").getTime();function tick(){var el=$("bm-cdClock");if(!el)return;var d=Math.max(0,target-Date.now());var days=Math.floor(d/86400000),hrs=Math.floor(d%86400000/3600000),min=Math.floor(d%3600000/60000),sec=Math.floor(d%60000/1000);el.textContent=days+" days \u00b7 "+hrs+" hrs \u00b7 "+min+" min \u00b7 "+sec+" sec";}tick();setInterval(tick,1000);})();
 function claim(){try{var s=navigator.audioSession;if(s)s.type="playback";}catch(e){}}
 function playNow(el){el.muted=false;var p;try{p=el.play();}catch(e){p=Promise.reject(e);}
   if(!p||!p.catch)return Promise.resolve();

@@ -232,9 +232,12 @@ function speak(text,done){
        ||vs.find(function(x){return /^en/i.test(x.lang)&&/female|zira|samantha|aria|jenny/i.test(x.name);})
        ||vs.find(function(x){return /^en/i.test(x.lang);});
   if(v)u.voice=v;
-  var fired=false;function fin(){if(!fired){fired=true;clearTimeout(timer);done();}}
+  var fired=false,started=Date.now();
+  function fin(){if(fired)return;var wait=15000-(Date.now()-started);
+    if(wait>0){timer=setTimeout(fin,wait);return;}
+    fired=true;clearTimeout(timer);done();}
   u.onend=fin;u.onerror=fin;
-  timer=setTimeout(fin,Math.max(9000,text.length*85));
+  timer=setTimeout(fin,Math.max(20000,text.length*85));
   speechSynthesis.speak(u);}
 function stopTour(){running=false;at=-1;clearTimeout(timer);
   try{speechSynthesis.cancel();}catch(e){}

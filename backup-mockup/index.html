@@ -76,8 +76,8 @@
 </head>
   <body>
     <div id="root"></div>
-  <audio id="bm-gong" src="./assets/gong.mp3" preload="auto"></audio>
-<audio id="bm-welcome" src="./assets/gleam-welcome.mp3" preload="auto"></audio>
+  <audio id="bm-gong" src="./assets/gong.mp3?v=2" preload="auto" playsinline></audio>
+<audio id="bm-welcome" src="./assets/gleam-welcome.mp3?v=2" preload="auto" playsinline></audio>
 <audio id="bm-song" src="./assets/song.mp3" preload="metadata"></audio>
 <div id="bm-warning" role="dialog" aria-label="Warning. This mockup is the property of JJB Stylish. Do not attempt to copy or recreate the design. Demo only. © AMA 2026. All rights reserved.">
   <div>
@@ -133,15 +133,14 @@ var entered=false,tapped=false,timers=[],musicWanted=true;
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function $(id){return document.getElementById(id);}
 function claim(){try{var s=navigator.audioSession;if(s)s.type="playback";}catch(e){}}
-function playNow(el){el.muted=false;var p;try{p=el.play();}catch(e){p=Promise.reject(e);}
-  if(!p||!p.catch)return Promise.resolve();
-  return p.catch(function(){return new Promise(function(resolve){
-    var t=setTimeout(function(){el.removeEventListener("canplay",retry);resolve();},8000);
-    function retry(){clearTimeout(t);el.removeEventListener("canplay",retry);var q;try{q=el.play();}catch(e){resolve();return;}if(q&&q.then)q.then(resolve,resolve);else resolve();}
-    el.addEventListener("canplay",retry);});});}
+function playNow(el){el.muted=false;el.volume=1;var p;try{p=el.play();}catch(e){p=null;}
+  if(p&&p.catch)p.catch(function(){try{el.load();var q=el.play();if(q&&q.catch)q.catch(function(){});}catch(e){}});}
+function prime(el){try{el.muted=true;var p=el.play();
+  var done=function(){try{el.pause();el.currentTime=0;}catch(e){}el.muted=false;el.volume=1;};
+  if(p&&p.then)p.then(done,done);else done();}catch(e){el.muted=false;}}
 function resumeSong(){var el=$("bm-song");el.volume=.65;el.muted=false;
   if(el.ended){try{el.currentTime=0;}catch(e){}}
-  playNow(el).catch(function(){});}
+  playNow(el);}
 var cdTimer=null;
 function tickCountdown(){
   var target=new Date("2026-12-24T15:00:00-05:00").getTime();
@@ -162,16 +161,16 @@ function enterShop(){if(entered)return;entered=true;
   if(cdTimer)clearInterval(cdTimer);
   $("bm-warning").style.display="none";$("bm-cover").style.display="none";$("bm-countdown").style.display="none";
   musicWanted=true;
+  var el=$("bm-welcome");try{el.currentTime=0;}catch(e){}
+  playNow(el);
   $("bm-gong").pause();
-  var el=$("bm-welcome");el.muted=false;el.volume=1;
-  try{el.currentTime=0;}catch(e){}
-  playNow(el).catch(function(){});
   window.scrollTo(0,0);}
-function pressDiamond(){claim();tapped=true;
+function pressDiamond(){if(tapped)return;claim();tapped=true;
+  var music=$("bm-gong");music.loop=false;try{music.currentTime=0;}catch(e){}
+  playNow(music);
+  prime($("bm-welcome"));
   $("bm-cover").style.display="none";
   var w=$("bm-warning");w.style.display="flex";
-  var music=$("bm-gong");music.loop=false;music.volume=1;music.muted=false;
-  playNow(music).catch(function(){});
   if(reduced){$("bm-warningLine").style.display="none";
     var all=$("bm-warningAll");all.style.display="block";
     all.innerHTML=WARNING.map(function(s,i){return '<p class="'+(i<2?"gold":"")+'">'+s+"</p>";}).join("");
@@ -183,8 +182,10 @@ function pressDiamond(){claim();tapped=true;
     timers.push(setTimeout(function(){if(!entered)line.classList.remove("show");},at+STEP-400));
     at+=STEP;});
   timers.push(setTimeout(showCountdown,at+250));}
+$("bm-diamondBtn").addEventListener("pointerdown",pressDiamond);
 $("bm-diamondBtn").addEventListener("click",pressDiamond);
 $("bm-warning").addEventListener("click",function(){if(tapped)showCountdown();});
+$("bm-cdEnter").addEventListener("pointerdown",enterShop);
 $("bm-cdEnter").addEventListener("click",enterShop);
 $("bm-song").addEventListener("ended",function(){if(musicWanted&&entered)resumeSong();});
 })();

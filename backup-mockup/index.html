@@ -20,8 +20,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=Outfit:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,700&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="./assets/index-BE9vIhaY.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BidZnvc-.css">
+    <script type="module" crossorigin src="./assets/index-Cbkqb-RS.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BGpy1EGM.css">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Jost:wght@500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
 /* AMA entry front: exact copy of main live site cover/warning, short warning */
@@ -219,77 +219,14 @@ $("bm-song").addEventListener("ended",function(){if(musicWanted&&entered)resumeS
 })();
 </script>
 
-<style>
-#bm-tour{position:fixed;left:12px;right:12px;bottom:12px;z-index:9996;display:none;background:rgba(2,44,34,.97);color:#fff;border:1px solid #d1ad68;border-radius:16px;padding:16px;font-family:Jost,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.45)}
-#bm-tourBadge{color:#efd6a5;font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;margin:0}
-#bm-tourTitle{font-family:"Playfair Display",Georgia,serif;font-size:24px;margin:4px 0 6px}
-#bm-tourScript{font-size:15px;line-height:1.45;margin:0;max-height:30vh;overflow:auto}
-#bm-tourBtns{display:flex;gap:10px;margin-top:12px}
-#bm-tourBtns button{min-height:48px;border-radius:999px;padding:0 24px;font-size:16px;font-weight:800;cursor:pointer}
-#bm-tourStop{background:#ffd60a;color:#111;border:0}
-#bm-tourNext{background:transparent;color:#fff;border:2px solid #fff}
-</style>
-<div id="bm-tour" role="dialog" aria-label="Pandora Tour">
-<p id="bm-tourBadge"></p><p id="bm-tourTitle"></p><p id="bm-tourScript"></p>
-<div id="bm-tourBtns"><button id="bm-tourStop" type="button">Stop</button><button id="bm-tourNext" type="button">Next</button></div>
-</div>
 <script>
-(function(){
-"use strict";
-/* ORIGINAL Pandora tour of THIS website: scripts copied from the pristine backup bundle (EN) */
-var STOPS=[
-{nav:null,badge:"JJB SALON TOUR",title:"JJB Salon",script:"The main lobby. Welcome to the JJB Salon. Step inside our main grand gallery, where timeless luxury meets modern sophistication. Here, we present our finest authenticated archives — from iconic Chanel double-flap handbags in caviar leather to pristine Rolex Submariners and Audemars Piguet timepieces. As you explore our salon, discover our 5-Year Anniversary curated collection, live auction countdowns, and featured editorial showcases."},
-{nav:"WOMEN",badge:"SHOP TOUR",title:"The Shop",script:"The Shop. Welcome to our curated collection. Immerse yourself in a world of verified luxury across six master categories: Handbags, Fine Watches, High Jewelry, Designer Footwear, and Ready-to-Wear. Each item in our collection undergoes rigorous multi-point authentication and condition analysis by our senior horologists and leather artisans before receiving our lifetime certificate of authenticity."},
-{nav:"DESIGNERS",badge:"DESIGNERS TOUR",title:"Designer Index",script:"The Designer Index. Welcome to the Designer Index. This is our curated hall of heritage fashion houses and contemporary luxury ateliers. From the legendary equestrian leather craftsmanship of Hermès and the signature quilting of Chanel, to the modern sculptural silhouettes of Bottega Veneta, Cartier, and Saint Laurent. Select any fashion house to explore their archived masterpieces."},
-{nav:"Editorial Journal",badge:"EDITORIAL TOUR",title:"JJB Journal & Editorial",script:"The Editorial Journal. Welcome to the Editorial Journal. Here, we publish deep-dive essays, market valuation reports, and authentication guides written by industry curators. Explore our latest features on vintage watch provenance, leather preservation techniques, and investment trends in circular luxury fashion."},
-{nav:"SELL WITH US",badge:"CONSIGNMENT TOUR",title:"Sell With Us",script:"Sell With Us. Welcome to Sell With Us. Unlock the true value of your luxury wardrobe with our white-glove consignment and direct purchase service. Earn up to 85% payout with complimentary fully-insured courier pickup, professional studio photography, and instant payouts upon valuation approval."},
-{nav:"ABOUT US",badge:"OUR STORY TOUR",title:"Our Story & Atelier",script:"Our Story and Atelier. Welcome to Our Story and Atelier. Celebrating five years as a premier destination for authenticated circular luxury. Built on the principles of sustainability, uncompromising provenance, and personal client care, our atelier guarantees that every treasure in our collection carries a proud history."},
-{nav:"Client FAQ Room",badge:"CLIENT CARE & FAQ",title:"Client Care & FAQ",script:"The Client Care and Frequently Asked Questions Room. Welcome to our client assistance and advisory suite. Here, we outline our 100 percent lifetime authenticity guarantee, complimentary worldwide insured courier delivery, and our 14-day hassle-free returns policy."}];
-var at=-1,timer=null,running=false;
-function $(id){return document.getElementById(id);}
-function navTo(label){if(!label){window.scrollTo(0,0);return;}
-  var els=[].slice.call(document.querySelectorAll('button,a'));
-  var el=els.find(function(e){return (e.innerText||'').trim().toUpperCase().indexOf(label.toUpperCase())===0;});
-  if(el){el.click();}window.scrollTo(0,0);}
-function speak(text,done){
-  if(!('speechSynthesis' in window)){timer=setTimeout(done,Math.max(6000,text.length*55));return;}
-  try{speechSynthesis.cancel();}catch(e){}
-  var u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.95;u.pitch=1.05;u.volume=1;
-  var vs=speechSynthesis.getVoices();
-  var v=vs.find(function(x){return /en[-_]US/i.test(x.lang)&&/female|zira|samantha|aria|jenny|google us english/i.test(x.name);})
-       ||vs.find(function(x){return /^en/i.test(x.lang)&&/female|zira|samantha|aria|jenny/i.test(x.name);})
-       ||vs.find(function(x){return /^en/i.test(x.lang);});
-  if(v)u.voice=v;
-  var fired=false,started=Date.now();
-  function fin(){if(fired)return;var wait=15000-(Date.now()-started);
-    if(wait>0){timer=setTimeout(fin,wait);return;}
-    fired=true;clearTimeout(timer);done();}
-  u.onend=fin;u.onerror=fin;
-  timer=setTimeout(fin,Math.max(20000,text.length*85));
-  speechSynthesis.speak(u);}
-function stopTour(){running=false;at=-1;clearTimeout(timer);
-  try{speechSynthesis.cancel();}catch(e){}
-  $('bm-tour').style.display='none';}
-function step(){if(!running)return;at++;
-  if(at>=STOPS.length){stopTour();return;}
-  var s=STOPS[at];navTo(s.nav);
-  $('bm-tourBadge').textContent=s.badge+'  ·  '+(at+1)+' / '+STOPS.length;
-  $('bm-tourTitle').textContent=s.title;
-  $('bm-tourScript').textContent=s.script;
-  $('bm-tourNext').textContent=at===STOPS.length-1?'Finish':'Next';
-  speak(s.script,step);}
-function startTour(){
-  ['bm-gong','bm-welcome','bm-song'].forEach(function(id){var a=$(id);if(a)a.pause();});
-  running=true;at=-1;$('bm-tour').style.display='block';step();}
-$('bm-tourStop').addEventListener('click',stopTour);
-$('bm-tourNext').addEventListener('click',function(){clearTimeout(timer);try{speechSynthesis.cancel();}catch(e){}step();});
+/* Original Pandora tour runs inside the site. Only sound hygiene here:
+   when the tour starts, entrance audio stops so voices never overlap. */
 document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button,a'):null;if(!b)return;
-  var t=(b.innerText||b.getAttribute('aria-label')||'').trim();
-  if(/Pandora Tour/i.test(t)){e.preventDefault();e.stopPropagation();startTour();}
+  var t=((b.innerText||'')+' '+(b.getAttribute('aria-label')||'')+' '+(b.getAttribute('title')||'')).trim();
+  if(/Pandora/i.test(t)){['bm-gong','bm-welcome','bm-song'].forEach(function(id){var a=document.getElementById(id);if(a)a.pause();});}
 },true);
-window.__bmTour={start:startTour,stop:stopTour,state:function(){return {running:running,at:at,speaking:('speechSynthesis' in window)?speechSynthesis.speaking:null};}};
-})();
 </script>
 </body>
 </html>

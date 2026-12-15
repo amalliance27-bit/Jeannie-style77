@@ -429,7 +429,8 @@
 "use strict";
 var WARNING=["WARNING","This mockup is the","Property of JJB Stylish.","Do not attempt to copy","Or recreate the design.","DEMO ONLY","© AMA 2026","All rights reserved."];
 /* segments cut from main site entrance audio: gong 0-33.6, gleam+welcome 33.6-50.9, song 52.9-end */
-var entered=false,tapped=false,timers=[],musicWanted=true,pressAt=0;
+var entered=false,tapped=false,timers=[],musicWanted=true,pressAt=0,filmUnlocked=false,filmShown=false;
+function startFilm(){var film=$("bm-cdFilm");if(!film)return;film.loop=true;if(film.readyState>=1&&film.currentTime>0.5){try{film.currentTime=0;}catch(e){}}film.muted=false;film.volume=1;var pp;try{pp=film.play();}catch(e){pp=null;}var ok=function(){filmUnlocked=true;if(!filmShown)film.muted=true;};var no=function(){film.muted=true;var q;try{q=film.play();}catch(e){q=null;}if(q&&q.catch)q.catch(function(){});};if(pp&&pp.then)pp.then(ok,no);else no();}
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function $(id){return document.getElementById(id);}
 function claim(){try{var s=navigator.audioSession;if(s)s.type="playback";}catch(e){}}
@@ -455,9 +456,7 @@ function showCountdown(){if(entered)return;
   $("bm-warning").style.display="none";$("bm-cover").style.display="none";
   $("bm-countdown").style.display="flex";
   $("bm-gong").pause();
-  var film=$("bm-cdFilm");if(film){film.loop=false;film.muted=false;film.volume=1;try{film.currentTime=0;}catch(e){}
-    var fp=film.play();if(fp&&fp.catch)fp.catch(function(){film.muted=true;var q=film.play();if(q&&q.catch)q.catch(function(){});});
-    film.onended=function(){film.muted=true;film.loop=true;try{film.currentTime=0;}catch(e){}var r=film.play();if(r&&r.catch)r.catch(function(){});};}
+  filmShown=true;var film=$("bm-cdFilm");if(film){film.loop=false;if(film.readyState>=1){try{film.currentTime=0;}catch(e){}}film.muted=false;film.volume=1;var fp;try{fp=film.play();}catch(e){fp=null;}if(fp&&fp.catch)fp.catch(function(){film.muted=true;var q;try{q=film.play();}catch(e){q=null;}if(q&&q.catch)q.catch(function(){});});film.onended=function(){film.muted=true;film.loop=true;try{film.currentTime=0;}catch(e){}var r;try{r=film.play();}catch(e){r=null;}if(r&&r.catch)r.catch(function(){});};setTimeout(function(){if(film.paused&&!entered){film.muted=true;var s;try{s=film.play();}catch(e){s=null;}if(s&&s.catch)s.catch(function(){});}},350);}
   tickCountdown();cdTimer=setInterval(tickCountdown,1000);
   timers.push(setTimeout(enterShop,120000));}
 function enterShop(){if(entered)return;entered=true;
@@ -472,7 +471,7 @@ function enterShop(){if(entered)return;entered=true;
 function pressDiamond(){if(tapped)return;claim();tapped=true;pressAt=Date.now();
   var music=$("bm-gong");music.loop=false;try{music.currentTime=0;}catch(e){}
   playNow(music);
-  prime($("bm-welcome"));var ff=$("bm-cdFilm");if(ff){ff.muted=true;ff.loop=true;var fp0=ff.play();if(fp0&&fp0.catch)fp0.catch(function(){});}
+  prime($("bm-welcome"));startFilm();
   $("bm-cover").style.display="none";
   var w=$("bm-warning");w.style.display="flex";
   if(reduced){$("bm-warningLine").style.display="none";
@@ -486,11 +485,10 @@ function pressDiamond(){if(tapped)return;claim();tapped=true;pressAt=Date.now();
     timers.push(setTimeout(function(){if(!entered)line.classList.remove("show");},at+STEP-400));
     at+=STEP;});
   timers.push(setTimeout(showCountdown,at+250));}
-$("bm-diamondBtn").addEventListener("pointerdown",pressDiamond);
 $("bm-diamondBtn").addEventListener("click",pressDiamond);
 $("bm-warning").addEventListener("click",function(){if(tapped&&Date.now()-pressAt>800)showCountdown();});
-$("bm-cdEnter").addEventListener("pointerdown",enterShop);
 $("bm-cdEnter").addEventListener("click",enterShop);
+$("bm-countdown").addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#bm-cdEnter"))return;var film=$("bm-cdFilm");if(film&&(film.muted||film.paused)){film.muted=false;film.volume=1;var pp;try{pp=film.play();}catch(err){pp=null;}if(pp&&pp.catch)pp.catch(function(){film.muted=true;var q;try{q=film.play();}catch(err){q=null;}if(q&&q.catch)q.catch(function(){});});}});
 $("bm-song").addEventListener("ended",function(){if(musicWanted&&entered)resumeSong();});
 })();
 </script>

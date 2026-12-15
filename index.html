@@ -385,7 +385,7 @@ function playNow(el){
 var musicWanted=true;
 function resumeMusic(){
   var el=audioEl(); if(!el)return Promise.reject(new Error("no audio"));
-  el.volume=0.65; el.muted=false; el.loop=false;
+  el.volume=1; el.muted=false; el.loop=false;
   if(el.ended||el.currentTime<SONG_AT){try{el.currentTime=SONG_AT;}catch(e){}}
   return playNow(el);
 }

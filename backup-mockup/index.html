@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <script>try{localStorage.setItem("jjb_stylish_lang","EN");}catch(e){}</script>
+    <script>/*Dec18 Pandora English only: force EN, no device TTS/Japanese*/try{localStorage.setItem("jjb_stylish_lang","EN");}catch(e){}setInterval(function(){try{if(localStorage.getItem("jjb_stylish_lang")!=="EN")localStorage.setItem("jjb_stylish_lang","EN");}catch(e){}try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.cancel();}catch(e){}},500);</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JJB Stylish — Curated Pre-Owned Luxury Salon</title>
     <meta name="description" content="Curated pre-owned luxury resale storefront for distinctive fashion, handbags, watches, and jewelry." />
@@ -29,7 +29,7 @@ if(window.speechSynthesis){var os=window.speechSynthesis.speak.bind(window.speec
 setInterval(function(){document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-voice"){m.muted=true;if(m.id!=="jjb-film"&&!m.paused){try{m.pause();}catch(e){}}}});},50);
 })();
 </script>
-<script type="module" crossorigin src="./assets/index-jjbdec18c.js?v=jjb-jan1-dec18"></script>
+<script type="module" crossorigin src="./assets/index-jjbdec18c.js?v=jjb-english-dec18"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BmHfgeZy.css?v=full2-dec18">
 <style>/*Dec18 hero model pictures slower: 20s to 40s cycle, 10s each*/.heroimg{animation-duration:40s!important}</style>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Jost:wght@500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
@@ -665,11 +665,11 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
 </section>
 <script>
 (function(){"use strict";
-var V="./assets/voice-full2-dec18/";
-var FILES={shop:V+"shop-short.mp3",
- designers:V+"designers.mp3",editorial:V+"editorial.mp3",sell:V+"sell-upload.mp3",about:V+"about.mp3",
- faq:V+"faq.mp3",jarvis27:V+"jarvis27.mp3",women:V+"women.mp3",handbags:V+"handbags.mp3",watches:V+"watches.mp3",jewelry:V+"jewelry.mp3",shoes:V+"shoes.mp3",payment:V+"payment.mp3",cart:V+"cart.mp3",
- tour1:V+"tour-1cat.mp3",tour2:V+"tour-2cat.mp3",entry:V+"entry-welcome-v3-dec18.mp3",splash:V+"splash-voice-dec18.mp3",catonly:V+"categories-only-v2-dec18.mp3",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3",tv01:"./assets/voice-tour-dec18/01-lobby.mp3",tv02:"./assets/voice-tour-dec18/02-shop.mp3",tv03:"./assets/voice-tour-dec18/03-tops.mp3",tv04:"./assets/voice-tour-dec18/04-jeans.mp3",tv05:"./assets/voice-tour-dec18/05-dresses.mp3",tv06:"./assets/voice-tour-dec18/06-sets.mp3",tv07:"./assets/voice-tour-dec18/07-shoes.mp3",tv08:"./assets/voice-tour-dec18/08-bags.mp3",tv09:"./assets/voice-tour-dec18/09-description.mp3",tv10:"./assets/voice-tour-dec18/10-payment.mp3",tv11:"./assets/voice-tour-dec18/11-designers.mp3",tv12:"./assets/voice-tour-dec18/12-editorial.mp3",tv13:"./assets/voice-tour-dec18/13-sell.mp3",tv14:"./assets/voice-tour-dec18/14-story.mp3",tv15:"./assets/voice-tour-dec18/15-jarvis.mp3",tv16:"./assets/voice-tour-dec18/16-care.mp3",tv17:"./assets/voice-tour-dec18/17-thankyou.mp3"};
+var V="./assets/voice-full2-dec18/";var VQ="?v=en-dec18";
+var FILES={shop:V+"shop-short.mp3"+VQ,
+ designers:V+"designers.mp3"+VQ,editorial:V+"editorial.mp3"+VQ,sell:V+"sell-upload.mp3"+VQ,about:V+"about.mp3"+VQ,
+ faq:V+"faq.mp3"+VQ,jarvis27:V+"jarvis27.mp3"+VQ,women:V+"women.mp3"+VQ,handbags:V+"handbags.mp3"+VQ,watches:V+"watches.mp3"+VQ,jewelry:V+"jewelry.mp3"+VQ,shoes:V+"shoes.mp3"+VQ,payment:V+"payment.mp3"+VQ,cart:V+"cart.mp3"+VQ,
+ tour1:V+"tour-1cat.mp3"+VQ,tour2:V+"tour-2cat.mp3"+VQ,entry:V+"entry-welcome-v3-dec18.mp3"+VQ,splash:V+"splash-voice-dec18.mp3"+VQ,catonly:V+"categories-only-v2-dec18.mp3"+VQ,catall:V+"cat-all.mp3"+VQ,cattops:V+"cat-tops.mp3"+VQ,catjeans:V+"cat-jeans.mp3"+VQ,catdresses:V+"cat-dresses.mp3"+VQ,catsets:V+"cat-sets.mp3"+VQ,catshoes:V+"cat-shoes.mp3"+VQ,catbags:V+"cat-bags.mp3"+VQ,tour3:V+"tour-3.mp3"+VQ,tour4:V+"tour-4.mp3"+VQ,tour5:V+"tour-5.mp3"+VQ,tour6:V+"tour-6.mp3"+VQ,tv01:"./assets/voice-tour-dec18/01-lobby.mp3"+VQ,tv02:"./assets/voice-tour-dec18/02-shop.mp3"+VQ,tv03:"./assets/voice-tour-dec18/03-tops.mp3"+VQ,tv04:"./assets/voice-tour-dec18/04-jeans.mp3"+VQ,tv05:"./assets/voice-tour-dec18/05-dresses.mp3"+VQ,tv06:"./assets/voice-tour-dec18/06-sets.mp3"+VQ,tv07:"./assets/voice-tour-dec18/07-shoes.mp3"+VQ,tv08:"./assets/voice-tour-dec18/08-bags.mp3"+VQ,tv09:"./assets/voice-tour-dec18/09-description.mp3"+VQ,tv10:"./assets/voice-tour-dec18/10-payment.mp3"+VQ,tv11:"./assets/voice-tour-dec18/11-designers.mp3"+VQ,tv12:"./assets/voice-tour-dec18/12-editorial.mp3"+VQ,tv13:"./assets/voice-tour-dec18/13-sell.mp3"+VQ,tv14:"./assets/voice-tour-dec18/14-story.mp3"+VQ,tv15:"./assets/voice-tour-dec18/15-jarvis.mp3"+VQ,tv16:"./assets/voice-tour-dec18/16-care.mp3"+VQ,tv17:"./assets/voice-tour-dec18/17-thankyou.mp3"+VQ};
 var A={},current=null,unlocked=false,entered=false;
 var voiceEl=new Audio();voiceEl.id="jjb-voice";voiceEl.preload="auto";document.body.appendChild(voiceEl);Object.keys(FILES).forEach(function(k){A[k]=voiceEl;});window.__jjbVoiceEl=voiceEl;
 window.__jjbAudio=A;window.__jjbLog=[];
@@ -896,7 +896,7 @@ document.getElementById("jjb-tour-pause").addEventListener("click",function(){
 /* English only: hide the language picker so the tour never runs through languages */
 setInterval(function(){document.querySelectorAll("#root header button").forEach(function(b){
  var t=(b.textContent||"").trim();
- if(/^(EN|FR|ES|HT|IT|RU|ZH|HY)\u25bc?$/.test(t.replace(/[^A-Z\u25bc]/g,"")))b.style.display="none";});},700);
+ if(/^(EN|FR|ES|HT|IT|RU|ZH|HY|JA|JP)\u25bc?$/.test(t.replace(/[^A-Z\u25bc]/g,"")))b.style.display="none";});},700);
 /* remove yellow floating TOUR + START PANDORA buttons from bundle */
 setInterval(function(){
  document.querySelectorAll('aside[aria-label="Pandora Audio Tour Guide"]').forEach(function(e){e.style.display="none";});

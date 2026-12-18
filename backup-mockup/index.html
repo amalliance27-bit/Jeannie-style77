@@ -40,7 +40,8 @@ video{width:min(560px,94vw);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0
   <p id="count">Grand Opening countdown</p>
   <p class="title">JJB Stylish</p>
   <p class="grand">Grand Opening December 24, 2026</p>
-  <video id="film" src="./assets/jjb-splash-standalone-dec18.mp4" poster="./assets/jjb-splash-standalone-poster.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+  <video id="film" poster="./assets/jjb-splash-standalone-poster.jpg" playsinline webkit-playsinline preload="auto" controls disablepictureinpicture></video>
+  <button id="soundBtn" type="button" style="display:none;margin-top:10px;padding:10px 26px;font-size:16px;font-weight:700;border:0;border-radius:999px;background:#f59e0b;color:#111;cursor:pointer">Tap for Sound</button>
   <button id="enterBtn" type="button">Enter the Boutique</button>
   <p class="ama">Designed by<b>AMA</b>Ask Morpheus Alliance<br>All rights reserved<br>We connect</p>
 </div>
@@ -54,15 +55,27 @@ function tick(){
   var d=Math.floor(t/864e5),h=Math.floor(t/36e5)%24,m=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
   document.getElementById("count").textContent=d+" days "+h+" hrs "+m+" min "+s+" sec";
 }
+var f=document.getElementById("film");
+// Pick format ONCE on load: iPhone/Safari gets MP4, no-H264 browsers get WebM.
+f.src=f.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')?"./assets/jjb-splash-standalone-dec18.mp4?v=playfix-dec18":"./assets/jjb-splash-standalone-dec18.webm?v=playfix-dec18";
+f.load();
 document.getElementById("diamondBtn").addEventListener("click",function(){
   if(started)return;started=true;
   document.getElementById("cover").style.display="none";
   document.getElementById("splash").style.display="flex";
   tick();setInterval(tick,1000);
-  var f=document.getElementById("film");
   f.muted=false;f.volume=1;
   var p=f.play();
-  if(p&&p.catch)p.catch(function(){/* leave player alone; Enter button still works */});
+  if(p&&p.catch)p.catch(function(){
+    f.muted=true;
+    var q=f.play();
+    document.getElementById("soundBtn").style.display="block";
+    if(q&&q.catch)q.catch(function(){});
+  });
+});
+document.getElementById("soundBtn").addEventListener("click",function(){
+  f.muted=false;f.volume=1;this.style.display="none";
+  var p=f.play();if(p&&p.catch)p.catch(function(){});
 });
 document.getElementById("film").addEventListener("ended",goMain);
 document.getElementById("enterBtn").addEventListener("click",goMain);

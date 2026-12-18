@@ -111,7 +111,7 @@ aside[aria-label="Pandora Audio Tour Guide"]{display:none!important}
 #jjb-splash .jjbcd-property{font-size:14px!important;font-weight:800!important}
 #jjb-splash .jjbcd-footer a{font-size:15px!important;font-weight:800!important;color:#fff7e0!important}
 /* bottom Tour: compact sheet, page moves behind it, synced */
-#jjb-tour-panel{inset:auto 0 84px 0!important;max-height:44svh!important;overflow:auto!important;padding:14px 16px 16px!important;border-top:3px solid #d4af37;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.55)}
+#jjb-tour-panel{display:none!important}
 #jjb-tour-panel h2{font-size:26px!important;margin:0!important}
 #jjb-tour-step{font-size:15px!important;font-weight:800;color:#fde68a;margin:4px 0!important}
 #jjb-tour-text{font-size:19px!important;line-height:1.5!important;min-height:0!important;margin:6px 0!important;font-weight:700}
@@ -641,7 +641,7 @@ function welcomeIntro(){window.__jjbWelcomeGuard=true;var tries=0;play("entry");
 
 /* Dec18 main model top, pause, scroll, bottom bounce back up, touch stops (original edge/touch pauses) */
 var __jjbAuto={on:false,dir:1,pos:0,timer:null,pauseUntil:0};
-function __jjbPanelOpen(){return ["jjb-tour-panel","jjb-sell-panel","jjb-pay-panel","jjb-detail-panel"].some(function(p){var e=document.getElementById(p);return e&&e.style.display==="block";});}
+function __jjbPanelOpen(){return ["jjb-sell-panel","jjb-pay-panel","jjb-detail-panel"].some(function(p){var e=document.getElementById(p);return e&&e.style.display==="block";});}
 function __jjbAutoTick(){
  if(!__jjbAuto.on||!entered||Date.now()<__jjbAuto.pauseUntil||__jjbPanelOpen())return;
  var ae=document.activeElement;
@@ -712,7 +712,7 @@ document.getElementById("jjb-nav").addEventListener("click",function(e){
  var b=e.target.closest("button[data-jjb]");if(!b)return;var k=b.getAttribute("data-jjb");
  if(k==="lobby"){showPanel(null);if(!appClick(/home|lobby/i))appClick(/jjb/i);window.scrollTo({top:0,behavior:"smooth"});play("entry");}
  if(k==="shop"){showPanel(null);renderUpfront(true);play("shop");}
- if(k==="tour"){showPanel("jjb-tour-panel");tourGo(0);}
+ if(k==="tour"){showPanel(null);tourGo(0);}
  if(k==="sell"){showPanel("jjb-sell-panel");play("sell");renderMine();}
  if(k==="pay"){showPanel("jjb-pay-panel");renderCart();play("payment");}
 });
@@ -734,18 +734,15 @@ function tourGo(i){
  if(tourTimer)clearTimeout(tourTimer);
  __jjbAuto.on=false; /* page holds while Pandora speaks — synced */
  var step=TOUR[tourI];
- showPanel("jjb-tour-panel");
- document.querySelector("#jjb-tour-panel h2").textContent="Pandora Tour — "+step.title;
- document.getElementById("jjb-tour-step").textContent="Step "+(tourI+1)+" of "+TOUR.length+" · "+step.title;
- document.getElementById("jjb-tour-text").textContent=step.text;
- document.getElementById("jjb-tour-next").textContent=tourI===TOUR.length-1?"Finish \u2713":"Next Page \u25b6";
- document.getElementById("jjb-tour-back").style.visibility=tourI===0?"hidden":"visible";
+ showPanel(null); /* no popups — voice only, just go to page */
  /* move the page itself, original nextView chain */
  if(step.view==="home"){renderUpfront();restoreModelTop();window.scrollTo(0,0);}
  else if(step.view==="shop"){renderUpfront(true);}
  else if(step.view==="sell"){appClick(step.re);}
  else{appClick(step.re);}
  window.__jjbWelcomeGuard=false; /* tour voice never fights the welcome */
+ setTimeout(function(){if(!tourOn)return;var t=(document.body.innerText||"").trim();
+  if(t.length<200||document.documentElement.scrollHeight<400){log("tour:blank-guard:"+step.view);renderUpfront();restoreModelTop();window.scrollTo(0,0);}},900);
  play(step.voice);log("tour:"+step.view);
  voiceEl.onended=function(){
    if(!tourOn||current!==step.voice)return;

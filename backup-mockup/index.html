@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>try{localStorage.setItem("jjb_stylish_lang","EN");}catch(e){}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JJB Stylish — Curated Pre-Owned Luxury Salon</title>
     <meta name="description" content="Curated pre-owned luxury resale storefront for distinctive fashion, handbags, watches, and jewelry." />
@@ -30,7 +31,6 @@ setInterval(function(){document.querySelectorAll("audio,video").forEach(function
 </script>
 <script type="module" crossorigin src="./assets/index-jjbdec18c.js?v=jjb-jan1-dec18"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BmHfgeZy.css?v=full2-dec18">
-<style>/*Dec18 hero model pictures slower: 20s to 40s cycle, 10s each*/.heroimg{animation-duration:40s!important}</style>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Jost:wght@500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>/*Jan date no wrap Dec18*/.jjbcd-brand-subtitle{white-space:nowrap!important;font-size:min(11px,2.85vw)!important;letter-spacing:.08em!important}.jjbcd-brand-subtitle:before,.jjbcd-brand-subtitle:after{flex:1 1 8px;min-width:6px;width:auto}.jjbcd-details dd,.jjbcd-occasion,.jjbcd-offering{white-space:nowrap}.jjbcd-details dd{font-size:min(17px,4.4vw)}</style><style>/*tight splash one screen Dec18*/#jjb-splash .jjbcd-brand-subtitle{font-size:min(13px,3.35vw)!important}#jjb-splash .jjbcd-film{aspect-ratio:auto!important;height:20.5svh}#jjb-splash .jjbcd-diamond{width:92px;height:82px}#jjb-splash .ama{font-size:12px!important;line-height:1.35!important;margin:4px 0 0}#jjb-splash .jjbcd-brand-name{font-size:clamp(30px,4.6vh,44px)}#jjb-splash .jjbcd-brand-style{font-size:clamp(21px,3.2vh,30px)}</style><style>/*Dec18 silver fix + item detail*/#jjb-upfront .cat{height:auto!important;background:none!important;min-height:0!important;position:static!important;overflow:visible!important}
 #jjb-upfront .cat:after,#jjb-upfront .cat:before{display:none!important;content:none!important;background:none!important}
@@ -666,7 +666,7 @@ var V="./assets/voice-full2-dec18/";
 var FILES={shop:V+"shop-short.mp3",
  designers:V+"designers.mp3",editorial:V+"editorial.mp3",sell:V+"sell-upload.mp3",about:V+"about.mp3",
  faq:V+"faq.mp3",jarvis27:V+"jarvis27.mp3",women:V+"women.mp3",handbags:V+"handbags.mp3",watches:V+"watches.mp3",jewelry:V+"jewelry.mp3",shoes:V+"shoes.mp3",payment:V+"payment.mp3",cart:V+"cart.mp3",
- tour1:V+"tour-1cat.mp3",tour2:V+"tour-2cat.mp3",entry:V+"entry-welcome-v3-dec18.mp3",splash:V+"splash-voice-dec18.mp3",catonly:V+"categories-only-v2-dec18.mp3",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3"};
+ tour1:V+"tour-1cat.mp3",tour2:V+"tour-2cat.mp3",entry:V+"entry-welcome-v3-dec18.mp3",splash:V+"splash-voice-dec18.mp3",catonly:V+"categories-only-v2-dec18.mp3",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3",tv01:"./assets/voice-tour-dec18/01-lobby.mp3",tv02:"./assets/voice-tour-dec18/02-shop.mp3",tv03:"./assets/voice-tour-dec18/03-tops.mp3",tv04:"./assets/voice-tour-dec18/04-jeans.mp3",tv05:"./assets/voice-tour-dec18/05-dresses.mp3",tv06:"./assets/voice-tour-dec18/06-sets.mp3",tv07:"./assets/voice-tour-dec18/07-shoes.mp3",tv08:"./assets/voice-tour-dec18/08-bags.mp3",tv09:"./assets/voice-tour-dec18/09-description.mp3",tv10:"./assets/voice-tour-dec18/10-payment.mp3",tv11:"./assets/voice-tour-dec18/11-designers.mp3",tv12:"./assets/voice-tour-dec18/12-editorial.mp3",tv13:"./assets/voice-tour-dec18/13-sell.mp3",tv14:"./assets/voice-tour-dec18/14-story.mp3",tv15:"./assets/voice-tour-dec18/15-jarvis.mp3",tv16:"./assets/voice-tour-dec18/16-care.mp3",tv17:"./assets/voice-tour-dec18/17-thankyou.mp3"};
 var A={},current=null,unlocked=false,entered=false;
 var voiceEl=new Audio();voiceEl.id="jjb-voice";voiceEl.preload="auto";document.body.appendChild(voiceEl);Object.keys(FILES).forEach(function(k){A[k]=voiceEl;});window.__jjbVoiceEl=voiceEl;
 window.__jjbAudio=A;window.__jjbLog=[];
@@ -787,67 +787,96 @@ document.getElementById("jjb-nav").addEventListener("click",function(e){
  if(k==="sell"){showPanel("jjb-sell-panel");play("sell");renderMine();}
  if(k==="pay"){showPanel("jjb-pay-panel");renderCart();play("payment");}
 });
-/* Pandora tour — old AMA system: page -> voice -> auto next (1.2s), no manual Next/Back, no yellow button */
+/* Pandora tour Dec18 proper script: page/category shown FIRST, then Pandora speaks the exact banner words, voice end +1.2s = next. English only. */
 var TOURSTEPS=[
- {room:0,badge:"JJB Salon Tour",title:"The Main Lobby",voice:"tour1",text:"Welcome to JJB Stylish. I am Pandora, your guide. The categories are right in front of you. Everything you see is ready to buy."},
- {room:1,badge:"Shop Tour",title:"The Shop",voice:"tour2",text:"Tap a category. Tops, Jeans and Bottoms, Dresses and Skirts, Sets and Tracksuits, Shoes, or Bags and Sunglasses. Only that category will show, with pictures and prices."},
- {room:2,badge:"Designers Tour",title:"Designer Index",voice:"designers",text:"The Designer Index. Our curated hall of heritage fashion houses and contemporary luxury ateliers. Select any fashion house to explore their archived masterpieces."},
- {room:3,badge:"Editorial Tour",title:"JJB Journal & Editorial",voice:"editorial",text:"The Editorial Journal. Deep-dive essays, market valuation reports, and authentication guides written by industry curators."},
- {room:4,badge:"Consignment Tour",title:"Sell With Us",voice:"sell",text:"Selling with us is easy. Tap Sell, add your picture, name, price and information, and your piece appears in the shop."},
- {room:-1,badge:"Payment Tour",title:"Payment Room",voice:"tour4",text:"To pay, open your cart and tap Pay. You can pay by PayPal, Cash App, Klarna, card, or Apple Pay. Your order goes to Jeannie on WhatsApp, and she confirms your payment and delivery with you personally."},
- {room:5,badge:"Our Story Tour",title:"Our Story & Atelier",voice:"about",text:"Our Story and Atelier. Celebrating five years as a premier destination for authenticated circular luxury, built on sustainability, provenance, and personal client care."},
- {room:6,badge:"Jarvis-27 At Your Service",title:"AMA Jarvis-27 Suite",voice:"jarvis27",text:"The AMA Jarvis-27 Suite. Meet Jarvis-27 and Pandora Lee, our companion agents engineered to make complex browsing smoother, faster, and stress-free."},
- {room:7,badge:"Client Care & FAQ",title:"Client Care & FAQ",voice:"faq",text:"Client Care. Our lifetime authenticity guarantee, insured courier delivery, and hassle-free returns, all explained here."},
- {room:0,badge:"Pandora Virtual Tour",title:"Thank You",voice:"tour6",text:"That is the tour. Happy shopping, and welcome to the family. Thank you."}];
-var tourI=0,tourTimer=null;window.__jjbTourOn=false;
-function tourShowPage(st){
- var up=document.getElementById("jjb-upfront"),hero=document.querySelector(".hero");
- var showShop=(st.room===0||st.room===1);
- if(up)up.style.display=showShop?"":"none";
- if(hero)hero.style.display=(st.room===0)?"":"none";
- if(st.room===-1){showPanel("jjb-pay-panel");renderCart();return;}
- showPanel(null);
+ {"badge": "Pandora Tour", "title": "The Main Lobby", "kind": "room", "text": "Welcome to JJB Stylish. I am Pandora, your guide. This is the main lobby. Follow me, and I will show you every category and every page, one at a time.", "dur": 9.65, "room": 0, "cat": "All", "voice": "tv01"},
+ {"badge": "Pandora Tour", "title": "Shop by Category", "kind": "room", "text": "This is the shop. Every piece is in a category. Tap a category, and only those pieces will show, with a big picture, the price, the sizes, and how many are left.", "dur": 10.19, "room": 1, "cat": "All", "voice": "tv02"},
+ {"badge": "Category Tour", "title": "Tops", "kind": "cat", "text": "Tops. Eleven pieces. Blouses, tank tops, and bodysuits. Tap Description on any piece to see it big, read about it, and choose your size.", "dur": 8.39, "cat": "Tops", "voice": "tv03"},
+ {"badge": "Category Tour", "title": "Jeans and Bottoms", "kind": "cat", "text": "Jeans and Bottoms. Five pieces. Every pair shows its sizes, so you pick your size before you buy. No guessing.", "dur": 6.79, "cat": "Jeans & Bottoms", "voice": "tv04"},
+ {"badge": "Category Tour", "title": "Dresses and Skirts", "kind": "cat", "text": "Dresses and Skirts. Eight pieces, from the satin leopard skirt to the shirt dress. Each one shows small, medium, and large where Jeannie has them.", "dur": 8.12, "cat": "Dresses & Skirts", "voice": "tv05"},
+ {"badge": "Category Tour", "title": "Sets and Tracksuits", "kind": "cat", "text": "Sets and Tracksuits. Five pieces. Two-piece sets and tracksuits, ready to wear, with the size and the price on every card.", "dur": 7.22, "cat": "Sets & Tracksuits", "voice": "tv06"},
+ {"badge": "Category Tour", "title": "Shoes", "kind": "cat", "text": "Shoes. Four pieces, heels, sneakers, pumps, and boots. The shoe size is on the card, and inside the description too.", "dur": 7.2, "cat": "Shoes", "voice": "tv07"},
+ {"badge": "Category Tour", "title": "Bags and Sunglasses", "kind": "cat", "text": "Bags and Sunglasses. Two pieces. A Michael Kors crossbody bag, and Bottega Veneta sunglasses. That is every category in the shop.", "dur": 8.08, "cat": "Bags & Sunglasses", "voice": "tv08"},
+ {"badge": "How to Buy", "title": "Description and Choose Your Size", "kind": "detail", "text": "This is the description page. Big picture first. Then choose your size. Each size tells you how many are left, one left, two left, or sold out. Then tap Buy Now.", "dur": 9.3, "cat": "All", "voice": "tv09"},
+ {"badge": "How to Buy", "title": "The Payment Room", "kind": "pay", "text": "This is the Payment Room. Your piece, your size, and your total are here. Pay by PayPal, Cash App, Klarna, card, or Apple Pay. Jeannie confirms with you personally on WhatsApp.", "dur": 10.69, "voice": "tv10"},
+ {"badge": "Page Tour", "title": "The Designer Index", "kind": "room", "text": "The Designer Index. The designer names behind the collection. Tap a designer, and their pieces show in the shop.", "dur": 6.0, "room": 2, "voice": "tv11"},
+ {"badge": "Page Tour", "title": "The Editorial Room", "kind": "room", "text": "The Editorial Room. Stories and style notes from JJB Stylish, written for our clients.", "dur": 5.21, "room": 3, "voice": "tv12"},
+ {"badge": "Page Tour", "title": "Sell With Us", "kind": "room", "text": "Sell With Us. Have a designer piece to sell? Tap Sell at the bottom, add the picture, name, price, size, and how many you have. It appears in the shop.", "dur": 8.35, "room": 4, "voice": "tv13"},
+ {"badge": "Page Tour", "title": "Our Story", "kind": "room", "text": "Our Story. Five years of JJB Stylish. Jeannie's executive salon, where the price is right.", "dur": 5.68, "room": 5, "voice": "tv14"},
+ {"badge": "Page Tour", "title": "AMA Jarvis-27 Suite", "kind": "room", "text": "The AMA Jarvis-27 Suite. This website was made by AMA, Ask Morpheus Alliance. We make websites, we make mockups, we make brands.", "dur": 9.6, "room": 6, "voice": "tv15"},
+ {"badge": "Page Tour", "title": "Client Care and FAQ", "kind": "room", "text": "Client Care. Questions about a piece, your size, delivery, or how to pay? The answers are here, and Jeannie is one WhatsApp message away.", "dur": 7.64, "room": 7, "voice": "tv16"},
+ {"badge": "Pandora Tour", "title": "Thank You", "kind": "room", "text": "That is the whole tour, every category and every page. Happy shopping, and welcome to the family. Thank you.", "dur": 6.03, "room": 0, "cat": "All", "voice": "tv17"}];
+var tourI=0,tourTimer=null,tourSettle=null;window.__jjbTourOn=false;
+function tourRoom(room,done){
  var roomsBtn=[].slice.call(document.querySelectorAll("#root button")).find(function(x){return /^ROOMS/.test((x.textContent||"").trim());});
  if(roomsBtn)roomsBtn.click();
  var tries=0;
  (function go(){
   var cards=document.querySelectorAll(".room-card-btn");
-  if(cards[st.room]){cards[st.room].click();log("tour:page-"+st.room);}
-  else if(tries++<8){setTimeout(go,300);return;}
-  else log("tour:no-room-card-"+st.room);
-  if(showShop){renderUpfront();restoreModelTop();
-   if(up)up.style.display="";if(hero)hero.style.display=(st.room===0)?"":"none";}
-  window.scrollTo(0,0);
+  if(cards[room]){cards[room].click();log("tour:page-"+room);setTimeout(done,800);}
+  else if(tries++<10){setTimeout(go,300);}
+  else{log("tour:no-room-card-"+room);done();}
  })();}
+function tourShowPage(st,done){
+ var up=document.getElementById("jjb-upfront"),hero=document.querySelector(".hero");
+ clearTimeout(window.__jjbDetailTimer);
+ if(st.kind==="pay"){if(up)up.style.display="none";showPanel("jjb-pay-panel");renderCart();window.scrollTo(0,0);setTimeout(done,700);return;}
+ if(st.kind==="detail"){showPanel(null);window.__jjbCat="All";renderUpfront();
+  if(up)up.style.display="";var idx=0,items=window.__jjbAllItems||[];
+  for(var i=0;i<items.length;i++){if(/Satin Leopard/.test(items[i].name)){idx=i;break;}}
+  if(window.__jjbOpenDetail)window.__jjbOpenDetail(idx);
+  clearTimeout(window.__jjbDetailTimer);setTimeout(done,800);return;}
+ if(st.kind==="cat"){showPanel(null);window.__jjbCat=st.cat;renderUpfront();
+  if(up)up.style.display="";if(hero)hero.style.display="none";
+  if(up)window.scrollTo(0,Math.max(0,up.getBoundingClientRect().top+window.scrollY-110));
+  log("tour:cat-"+st.cat+":"+(window.__jjbCounts?window.__jjbCounts[st.cat]:"?"));
+  setTimeout(done,800);return;}
+ /* room pages */
+ showPanel(null);
+ var showShop=(st.room===0||st.room===1);
+ if(up)up.style.display=showShop?"":"none";
+ if(hero)hero.style.display=(st.room===0)?"":"none";
+ tourRoom(st.room,function(){
+  if(showShop){window.__jjbCat="All";renderUpfront();restoreModelTop();
+   if(up)up.style.display="";if(hero)hero.style.display=(st.room===0)?"":"none";}
+  window.scrollTo(0,0);done();});}
 function tourStep(i){
- if(!window.__jjbTourOn)return;if(tourTimer)clearTimeout(tourTimer);
+ if(!window.__jjbTourOn)return;if(tourTimer)clearTimeout(tourTimer);if(tourSettle)clearTimeout(tourSettle);
  if(i>=TOURSTEPS.length){stopPandoraTour(true);return;}
  tourI=i;var st=TOURSTEPS[i];
- document.getElementById("jjb-tour-badge").textContent=st.badge+" · "+(i+1)+" of "+TOURSTEPS.length;
+ document.getElementById("jjb-tour-badge").textContent=st.badge+" \u00b7 "+(i+1)+" of "+TOURSTEPS.length;
  document.getElementById("jjb-tour-title").textContent=st.title;
  document.getElementById("jjb-tour-text").textContent=st.text;
- tourShowPage(st);log("tour:step-"+(i+1)+":"+st.title);
+ log("tour:step-"+(i+1)+":"+st.title);
  var advanced=false;
  function advance(){if(advanced||!window.__jjbTourOn||tourI!==i)return;advanced=true;
   tourTimer=setTimeout(function(){tourStep(i+1);},1200);}
- voiceEl.onended=function(){if(current===st.voice&&voiceEl.ended)advance();};
- var DUR={tour1:11.5,tour2:12.8,designers:5.5,editorial:4.2,sell:6.1,tour4:14.1,about:3.6,jarvis27:2.8,faq:4.8,tour6:3.7};
- setTimeout(function(){if(window.__jjbTourOn&&tourI===i){play(st.voice);
-  tourTimer=setTimeout(advance,((DUR[st.voice]||8)+3)*1000);}},1000);}
+ tourShowPage(st,function(){
+  if(!window.__jjbTourOn||tourI!==i)return;
+  voiceEl.onended=function(){if(current===st.voice&&voiceEl.ended)advance();};
+  play(st.voice);log("tour:voice-"+st.voice);
+  tourTimer=setTimeout(advance,(st.dur+3)*1000);});}
 function startPandoraTour(){
+ try{localStorage.setItem("jjb_stylish_lang","EN");}catch(e){}
+ if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}
  window.__jjbWelcomeGuard=false;window.__jjbTourOn=true;
+ if(typeof __jjbAuto!=="undefined")__jjbAuto.on=false;
  document.getElementById("jjb-tour-banner").style.display="block";
  log("tour:start-auto");tourStep(0);}
 function stopPandoraTour(finished){
- window.__jjbTourOn=false;if(tourTimer)clearTimeout(tourTimer);
+ window.__jjbTourOn=false;if(tourTimer)clearTimeout(tourTimer);if(tourSettle)clearTimeout(tourSettle);
  try{voiceEl.pause();}catch(e){}
  document.getElementById("jjb-tour-banner").style.display="none";
  var up=document.getElementById("jjb-upfront"),hero=document.querySelector(".hero");
  if(up)up.style.display="";if(hero)hero.style.display="";
- showPanel(null);renderUpfront();restoreModelTop();window.scrollTo(0,0);
+ window.__jjbCat="All";showPanel(null);renderUpfront();restoreModelTop();window.scrollTo(0,0);
  log(finished?"tour:finished-thank-you":"tour:stopped");
  if(finished)startAutoScroll(4000);}
 document.getElementById("jjb-tour-stop").addEventListener("click",function(){stopPandoraTour(false);});
+/* English only: hide the language picker so the tour never runs through languages */
+setInterval(function(){document.querySelectorAll("#root header button").forEach(function(b){
+ var t=(b.textContent||"").trim();
+ if(/^(EN|FR|ES|HT|IT|RU|ZH|HY)\u25bc?$/.test(t.replace(/[^A-Z\u25bc]/g,"")))b.style.display="none";});},700);
 /* remove yellow floating TOUR + START PANDORA buttons from bundle */
 setInterval(function(){
  document.querySelectorAll('aside[aria-label="Pandora Audio Tour Guide"]').forEach(function(e){e.style.display="none";});

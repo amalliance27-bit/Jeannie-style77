@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <script>/*Dec18 Pandora English only: force EN, no device TTS/Japanese*/try{localStorage.setItem("jjb_stylish_lang","EN");}catch(e){}setInterval(function(){try{if(localStorage.getItem("jjb_stylish_lang")!=="EN")localStorage.setItem("jjb_stylish_lang","EN");}catch(e){}try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.cancel();}catch(e){}},500);</script>
+    <!--jjb-lang-dec18: header language button works, no forced EN-->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JJB Stylish — Curated Pre-Owned Luxury Salon</title>
     <meta name="description" content="Curated pre-owned luxury resale storefront for distinctive fashion, handbags, watches, and jewelry." />
@@ -576,11 +576,11 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
   <p class="cover-www">www.jjbstylish.com</p>
   <p class="cover-property">Property of JJB Stylish. Do not attempt to copy.</p>
 </div>
-<div id="jjb-splash" role="dialog" aria-label="Countdown to the JJB Stylish Grand Opening, January 1, 2027. Tap the diamond to enter.">
+<div id="jjb-splash" role="dialog" aria-label="Countdown to the JJB Stylish Show, Spring Break 2027. Tap the diamond to enter.">
   <main class="jjbcd-main">
-    <section class="jjbcd-countdown" aria-label="Countdown to the Grand Opening celebration">
-      <p class="jjbcd-eyebrow">The celebration begins in</p>
-      <div class="jjbcd-clock" role="timer" aria-label="Time until January 1, 2027">
+    <section class="jjbcd-countdown" aria-label="Countdown to the Spring Break 2027 show">
+      <p class="jjbcd-eyebrow">The show begins in</p>
+      <div class="jjbcd-clock" role="timer" aria-label="Time until March 1, 2027">
         <div class="jjbcd-unit"><span class="jjbcd-value" id="jjb-cdDays">00</span><span class="jjbcd-label">Days</span></div>
         <div class="jjbcd-unit"><span class="jjbcd-value" id="jjb-cdHours">00</span><span class="jjbcd-label">Hours</span></div>
         <div class="jjbcd-unit"><span class="jjbcd-value" id="jjb-cdMins">00</span><span class="jjbcd-label">Minutes</span></div>
@@ -590,10 +590,10 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
     <header class="jjbcd-brand">
       <p class="jjbcd-eyebrow">Five years of style</p>
       <h1 aria-label="JJB Stylish"><span class="jjbcd-brand-name">JJB</span><span class="jjbcd-brand-style">Stylish</span></h1>
-      <p class="jjbcd-brand-subtitle">Grand Opening · January 1, 2027</p>
+      <p class="jjbcd-brand-subtitle">The Show · Spring Break 2027</p>
     </header>
     <section class="jjbcd-film" aria-label="JJB Stylish anniversary film">
-      <video id="jjb-film" muted src="./assets/jjb-splash-film-smooth-dec18.mp4?v=smooth-dec18" poster="./assets/jjb-splash-anim-poster-full2.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish — See you in the new year"></video>
+      <video id="jjb-film" muted src="./assets/jjb-splash-film-smooth-dec18.mp4?v=smooth-dec18" poster="./assets/jjb-splash-anim-poster-full2.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish — See you at Spring Break 2027"></video>
     </section>
     <section class="jjbcd-invitation">
       <button class="jjbcd-diamond" id="jjb-enter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
@@ -601,9 +601,9 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
       </button>
       <p class="jjbcd-eyebrow">You're invited</p>
       <h2>Come, Taste &amp; Shop</h2>
-      <p class="jjbcd-occasion">See you in the new year.</p>
+      <p class="jjbcd-occasion">See you at Spring Break 2027.</p>
       <dl class="jjbcd-details">
-        <div><dt>The date</dt><dd>January 1<small>Friday, 2027</small></dd></div>
+        <div><dt>The date</dt><dd>Spring Break<small>2027</small></dd></div>
         <div><dt>The time</dt><dd>3 PM<small>Eastern Time</small></dd></div>
         <div><dt>The place</dt><dd>Online<small>JJB Stylish boutique</small></dd></div>
       </dl>
@@ -672,7 +672,7 @@ function play(k){if(window.__jjbWelcomeGuard&&k!=="catonly"&&k!=="entry"&&k!=="s
  current=k;if(a.dataset.k!==k){a.src=FILES[k];a.dataset.k=k;}a.muted=false;a.volume=1;var p=a.play();log("play:"+k);
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
 function unlockAll(){["splash","entry","catonly"].forEach(function(k){try{fetch(FILES[k]).catch(function(){});}catch(e){}});log("preload-voice");}
-function tick(){var t=new Date("2027-01-01T20:00:00Z")-new Date();if(t<0)t=0;
+function tick(){var t=new Date("2027-03-01T20:00:00Z")-new Date();if(t<0)t=0;
  var d=Math.floor(t/864e5),h=Math.floor(t/36e5)%24,m=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
  function pad(n){return (n<10?"0":"")+n;}document.getElementById("jjb-cdDays").textContent=pad(d);document.getElementById("jjb-cdHours").textContent=pad(h);document.getElementById("jjb-cdMins").textContent=pad(m);document.getElementById("jjb-cdSecs").textContent=pad(s);}
 var splashTimer=null;
@@ -804,7 +804,7 @@ var TOURSTEPS=[
 var tourI=0,tourTimer=null,tourSettle=null;window.__jjbTourOn=false;
 function tourRoom(room,done){
  if(!document.querySelectorAll(".room-card-btn")[room]){
-  var roomsBtn=[].slice.call(document.querySelectorAll("#root button")).find(function(x){return /^ROOMS/.test((x.textContent||"").trim());});
+  var roomsBtn=[].slice.call(document.querySelectorAll("#root button")).find(function(x){return /^(ROOMS|SALONES|SALON)/.test((x.textContent||"").trim());});
   if(roomsBtn)roomsBtn.click();}
  var tries=0;
  (function go(){
@@ -841,8 +841,9 @@ function tourStep(i){
  if(i>=TOURSTEPS.length){stopPandoraTour(true);return;}
  tourI=i;var st=TOURSTEPS[i];
  document.getElementById("jjb-tour-badge").textContent=st.badge+" \u00b7 "+(i+1)+" of "+TOURSTEPS.length;
- document.getElementById("jjb-tour-title").textContent=st.title;
- document.getElementById("jjb-tour-text").textContent=st.text;
+ var tr=(window.__jjbTourTr?window.__jjbTourTr(i,st):st);
+ document.getElementById("jjb-tour-title").textContent=tr.title;
+ document.getElementById("jjb-tour-text").textContent=tr.text;
  log("tour:step-"+(i+1)+":"+st.title);
  var advanced=false;
  window.__jjbTourAdvance=function(){advance();};
@@ -852,10 +853,11 @@ function tourStep(i){
   if(!window.__jjbTourOn||tourI!==i)return;
   voiceEl.onended=function(){if(current===st.voice&&voiceEl.ended)advance();};
   window.__jjbTourPending=st.voice;
-  if(!window.__jjbTourPaused){play(st.voice);log("tour:voice-"+st.voice);
-   tourTimer=setTimeout(advance,(st.dur+3)*1000);}});}
+  if(!window.__jjbTourPaused){
+   if(window.__jjbTourSpeak&&window.__jjbTourSpeak(i,st,advance)){log("tour:voice-lang");}
+   else{play(st.voice);log("tour:voice-"+st.voice);}
+   tourTimer=setTimeout(advance,(st.dur+5)*1000);}});}
 function startPandoraTour(){
- try{localStorage.setItem("jjb_stylish_lang","EN");}catch(e){}
  if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}
  window.__jjbWelcomeGuard=false;window.__jjbTourOn=true;window.__jjbTourPaused=false;var pb=document.getElementById("jjb-tour-pause");if(pb)pb.textContent="\u23f8 Pause";
  if(typeof __jjbAuto!=="undefined")__jjbAuto.on=false;
@@ -1257,6 +1259,141 @@ function tick(){
  });
 }
 setInterval(tick,400);tick();
+})();
+</script>
+
+<style>/*jjb-jarvis-luxe-dec18: bigger Jarvis button, LUXE lower clean, tighter lower page*/
+.matrix-atelier-button{min-height:78px!important;padding:16px 22px!important;gap:14px!important;border-width:2px!important}
+.matrix-atelier-text{font-size:16px!important;letter-spacing:.08em!important;font-weight:800!important}
+.matrix-atelier-button span:last-child{font-size:14px!important;padding:8px 14px!important;font-weight:800!important}
+#root section.seller{display:none!important}
+.jjb-luxe-out{display:none!important}
+body.jjb-in:not(.jjb-room-page) #root .section{padding-top:22px!important;padding-bottom:22px!important}
+body.jjb-in:not(.jjb-room-page) #root footer{padding-top:22px!important;padding-bottom:96px!important}
+</style>
+<script>/*jjb-jarvis-luxe-dec18*/
+(function(){
+function tick(){
+ var root=document.getElementById("root");if(!root)return;
+ /* LUXE lower clean: wardrobe category tiles (Handbags/Watches/Jewelry/Shoes) are not Jeannie's shop categories */
+ root.querySelectorAll(".cats").forEach(function(c){
+  var t=c.textContent||"";
+  if(/HANDBAGS/.test(t)&&/WATCHES/.test(t)&&/JEWELRY/.test(t)){
+   var sec=c.closest("section");if(sec)sec.classList.add("jjb-luxe-out");}});
+ /* footer LUXE wording */
+ var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;
+ while(n=w.nextNode()){
+  if(n.nodeValue&&n.nodeValue.indexOf("CURATED LUXURY RESALE")>-1)n.nodeValue=n.nodeValue.replace("CURATED LUXURY RESALE","JJB STYLISH");
+  if(n.nodeValue&&n.nodeValue.indexOf("January 1, 2027 — Grand Opening")>-1)n.nodeValue=n.nodeValue.replace("January 1, 2027 — Grand Opening","Spring Break 2027 — The Show");
+  if(n.nodeValue&&n.nodeValue.indexOf("JJB Stylish Opens January 1, 2027")>-1)n.nodeValue=n.nodeValue.replace("JJB Stylish Opens January 1, 2027","JJB Stylish Show — Spring Break 2027");
+ }
+
+ /* seller links in every language + upfront labels follow language */
+ root.querySelectorAll("button,a").forEach(function(e){
+  var t=(e.textContent||"").trim();
+  if(t.length<60&&/sell with us|vendez avec nous|venda con nosotros|vann avèk nou|start a submission|iniciar una solicitud/i.test(t))e.classList.add("jjb-luxe-out");});
+ var L="EN";try{L=localStorage.getItem("jjb_stylish_lang")||"EN";}catch(e){}
+ var UP={FR:{"Shop by Category":"Acheter par catégorie","All":"Tout","Tops":"Hauts","Jeans & Bottoms":"Jeans et bas","Dresses & Skirts":"Robes et jupes","Sets & Tracksuits":"Ensembles","Shoes":"Chaussures","Bags & Sunglasses":"Sacs et lunettes","Description":"Description","Buy Now":"Acheter","Add to Cart":"Ajouter au panier"},
+ ES:{"Shop by Category":"Comprar por categoría","All":"Todo","Tops":"Tops","Jeans & Bottoms":"Jeans y pantalones","Dresses & Skirts":"Vestidos y faldas","Sets & Tracksuits":"Conjuntos","Shoes":"Zapatos","Bags & Sunglasses":"Bolsos y gafas","Description":"Descripción","Buy Now":"Comprar","Add to Cart":"Añadir al carrito"},
+ HT:{"Shop by Category":"Achte pa kategori","All":"Tout","Tops":"Top","Jeans & Bottoms":"Jean ak pantalon","Dresses & Skirts":"Wòb ak jip","Sets & Tracksuits":"Ansanm","Shoes":"Soulye","Bags & Sunglasses":"Sak ak linèt","Description":"Deskripsyon","Buy Now":"Achte","Add to Cart":"Mete nan panye"}};
+ if(UP[L]){var up=document.getElementById("jjb-upfront");
+  if(up){var w2=document.createTreeWalker(up,NodeFilter.SHOW_TEXT),n2;
+   while(n2=w2.nextNode()){var key=(n2.nodeValue||"").trim();if(UP[L][key])n2.nodeValue=n2.nodeValue.replace(key,UP[L][key]);}}}
+ /* Jarvis video: lighter file, pause hidden splash film, stall watchdog */
+ var v=document.getElementById("jjb-jarvis-video");
+ if(v){
+  var film=document.getElementById("jjb-film");
+  if(film&&!film.paused)film.pause();
+  v.muted=true;v.loop=true;v.playsInline=true;v.preload="auto";
+  if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}
+ }
+}
+setInterval(tick,400);tick();
+})();
+</script>
+<script>/*jjb-lang-dec18 tour follows header language*/
+(function(){
+var TR={
+FR:[["Le hall principal","Bienvenue chez JJB Stylish. Je suis Pandora. Je vais vous montrer chaque catégorie et chaque page, une à la fois."],
+["Acheter par catégorie","Voici la boutique. Chaque pièce est dans une catégorie. Touchez une catégorie : la grande photo, le prix, les tailles et le nombre restant s'affichent."],
+["Hauts","Hauts. Onze pièces. Blouses, débardeurs et bodies. Touchez Description pour voir la pièce en grand et choisir votre taille."],
+["Jeans et bas","Jeans et bas. Cinq pièces. Chaque paire montre ses tailles, vous choisissez avant d'acheter."],
+["Robes et jupes","Robes et jupes. Huit pièces, de la jupe léopard en satin à la robe chemise. Petit, moyen et grand quand Jeannie les a."],
+["Ensembles et survêtements","Ensembles et survêtements. Cinq pièces, prêtes à porter, avec la taille et le prix sur chaque carte."],
+["Chaussures","Chaussures. Quatre pièces : talons, baskets, escarpins et bottes. La pointure est sur la carte et dans la description."],
+["Sacs et lunettes de soleil","Sacs et lunettes de soleil. Deux pièces : un sac Michael Kors et des lunettes Bottega Veneta. Voilà toutes les catégories."],
+["Description et choix de la taille","Voici la page description. La grande photo d'abord, puis choisissez votre taille. Chaque taille dit combien il en reste. Puis touchez Acheter."],
+["La salle de paiement","Voici la salle de paiement. Votre pièce, votre taille et votre total sont ici. Payez par PayPal, Cash App, Klarna, carte ou Apple Pay. Jeannie confirme avec vous sur WhatsApp."],
+["L'index des créateurs","L'index des créateurs. Les noms derrière la collection. Touchez un créateur et ses pièces s'affichent dans la boutique."],
+["Le salon éditorial","Le salon éditorial. Des histoires et des notes de style de JJB Stylish, pour nos clientes."],
+["Notre histoire","Notre histoire. Cinq ans de JJB Stylish. Le salon exécutif de Jeannie, où le prix est juste."],
+["Suite AMA Jarvis-27","La suite AMA Jarvis-27. Ce site a été fait par AMA, Ask Morpheus Alliance. Nous faisons des sites, des maquettes et des marques."],
+["Service client et FAQ","Service client. Une question sur une pièce, votre taille, la livraison ou le paiement ? Les réponses sont ici, et Jeannie est à un message WhatsApp."],
+["Merci","Voilà toute la visite, chaque catégorie et chaque page. Bon shopping, et bienvenue dans la famille. Merci."]],
+ES:[["El vestíbulo principal","Bienvenidos a JJB Stylish. Soy Pandora. Les mostraré cada categoría y cada página, una a la vez."],
+["Comprar por categoría","Esta es la tienda. Cada pieza está en una categoría. Toque una categoría: verá la foto grande, el precio, las tallas y cuántas quedan."],
+["Tops","Tops. Once piezas. Blusas, camisetas y bodis. Toque Descripción para ver la pieza en grande y elegir su talla."],
+["Jeans y pantalones","Jeans y pantalones. Cinco piezas. Cada par muestra sus tallas, elige antes de comprar."],
+["Vestidos y faldas","Vestidos y faldas. Ocho piezas, de la falda leopardo de satén al vestido camisero. Pequeño, mediano y grande cuando Jeannie los tiene."],
+["Conjuntos y chándales","Conjuntos y chándales. Cinco piezas, listas para usar, con la talla y el precio en cada tarjeta."],
+["Zapatos","Zapatos. Cuatro piezas: tacones, zapatillas, salones y botas. La talla está en la tarjeta y en la descripción."],
+["Bolsos y gafas de sol","Bolsos y gafas de sol. Dos piezas: un bolso Michael Kors y gafas Bottega Veneta. Esas son todas las categorías."],
+["Descripción y elige tu talla","Esta es la página de descripción. Primero la foto grande, luego elige tu talla. Cada talla dice cuántas quedan. Luego toca Comprar."],
+["La sala de pago","Esta es la sala de pago. Tu pieza, tu talla y tu total están aquí. Paga con PayPal, Cash App, Klarna, tarjeta o Apple Pay. Jeannie confirma contigo por WhatsApp."],
+["El índice de diseñadores","El índice de diseñadores. Los nombres detrás de la colección. Toca un diseñador y sus piezas aparecen en la tienda."],
+["La sala editorial","La sala editorial. Historias y notas de estilo de JJB Stylish, para nuestras clientas."],
+["Nuestra historia","Nuestra historia. Cinco años de JJB Stylish. El salón ejecutivo de Jeannie, donde el precio es justo."],
+["Suite AMA Jarvis-27","La suite AMA Jarvis-27. Este sitio fue hecho por AMA, Ask Morpheus Alliance. Hacemos sitios, maquetas y marcas."],
+["Atención al cliente y FAQ","Atención al cliente. ¿Preguntas sobre una pieza, tu talla, la entrega o cómo pagar? Las respuestas están aquí, y Jeannie está a un mensaje de WhatsApp."],
+["Gracias","Ese es todo el recorrido, cada categoría y cada página. Felices compras, y bienvenidos a la familia. Gracias."]],
+HT:[["Salon prensipal la","Byenveni nan JJB Stylish. Mwen se Pandora. M ap montre w chak kategori ak chak paj, youn apre lòt."],
+["Achte pa kategori","Sa se boutik la. Chak pyès nan yon kategori. Touche yon kategori: gwo foto a, pri a, tay yo ak konbyen ki rete ap parèt."],
+["Top","Top. Onz pyès. Blouz, mayo ak bodi. Touche Deskripsyon pou w wè pyès la an gran epi chwazi tay ou."],
+["Jean ak pantalon","Jean ak pantalon. Senk pyès. Chak pè montre tay li yo, ou chwazi anvan w achte."],
+["Wòb ak jip","Wòb ak jip. Uit pyès, depi jip leyopa saten an rive nan wòb chemiz la. Piti, mwayen ak gwo lè Jeannie genyen yo."],
+["Ansanm ak survètman","Ansanm ak survètman. Senk pyès, pare pou mete, ak tay la ak pri a sou chak kat."],
+["Soulye","Soulye. Kat pyès: talon, tenis, eskarpen ak bòt. Tay soulye a sou kat la epi nan deskripsyon an."],
+["Sak ak linèt solèy","Sak ak linèt solèy. De pyès: yon sak Michael Kors ak linèt Bottega Veneta. Se tout kategori yo."],
+["Deskripsyon ak chwazi tay ou","Sa se paj deskripsyon an. Gwo foto a anvan, apre chwazi tay ou. Chak tay di konbyen ki rete. Apre touche Achte."],
+["Sal peman an","Sa se sal peman an. Pyès ou, tay ou ak total ou la. Peye ak PayPal, Cash App, Klarna, kat oswa Apple Pay. Jeannie konfime avè w sou WhatsApp."],
+["Endèks kreyatè yo","Endèks kreyatè yo. Non ki dèyè koleksyon an. Touche yon kreyatè epi pyès li yo parèt nan boutik la."],
+["Sal editoryal la","Sal editoryal la. Istwa ak nòt estil JJB Stylish, pou kliyan nou yo."],
+["Istwa nou","Istwa nou. Senk an JJB Stylish. Salon egzekitif Jeannie a, kote pri a jis."],
+["Swit AMA Jarvis-27","Swit AMA Jarvis-27. AMA, Ask Morpheus Alliance, ki fè sit sa a. Nou fè sit entènèt, makèt ak mak."],
+["Sèvis kliyan ak FAQ","Sèvis kliyan. Kesyon sou yon pyès, tay ou, livrezon oswa kijan pou peye? Repons yo la, epi Jeannie a yon mesaj WhatsApp."],
+["Mèsi","Se tout vizit la, chak kategori ak chak paj. Bon acha, epi byenveni nan fanmi an. Mèsi."]]};
+function lang(){try{return localStorage.getItem("jjb_stylish_lang")||"EN";}catch(e){return "EN";}}
+window.__jjbTourTr=function(i,st){var L=lang();if(TR[L]&&TR[L][i])return{title:TR[L][i][0],text:TR[L][i][1]};return st;};
+window.__jjbTourSpeak=function(i,st,advance){
+ var L=lang();if(!TR[L]||!TR[L][i]||!window.speechSynthesis)return false;
+ try{
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(TR[L][i][0]+". "+TR[L][i][1]);
+  u.lang=(L==="FR"||L==="HT")?"fr-FR":"es-ES";u.rate=0.98;
+  var vs=speechSynthesis.getVoices()||[];
+  for(var k=0;k<vs.length;k++){if(vs[k].lang&&vs[k].lang.toLowerCase().indexOf(u.lang.slice(0,2))===0){u.voice=vs[k];break;}}
+  u.onend=function(){advance();};
+  speechSynthesis.speak(u);return true;
+ }catch(e){return false;}
+};
+document.addEventListener("click",function(e){
+ var id=e.target&&e.target.id;
+ if(id==="jjb-tour-stop"&&window.speechSynthesis)speechSynthesis.cancel();
+ if(id==="jjb-tour-pause"&&window.speechSynthesis){if(speechSynthesis.paused)speechSynthesis.resume();else if(speechSynthesis.speaking)speechSynthesis.pause();}
+},true);
+
+/* show existing header language button */
+setInterval(function(){
+ document.querySelectorAll("header button").forEach(function(b){
+  if(/^(EN|FR|ES|HT|IT|RU|ZH|HY)▼/.test((b.textContent||"").replace(/[^A-Z▼]/g,""))){
+   b.style.setProperty("display","inline-flex","important");
+   b.style.setProperty("min-width","54px","important");
+   b.style.setProperty("height","34px","important");
+   b.style.setProperty("font-size","13px","important");
+   b.style.setProperty("align-items","center","important");
+   b.style.setProperty("justify-content","center","important");
+  }});
+},400);
 })();
 </script>
 </body>

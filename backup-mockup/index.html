@@ -26,7 +26,7 @@
 window.Audio=function(src){if(src&&/pandora\/|Back%20On%20My%20Feet/.test(src)){window.__jjbBlockedAudio.push(src);var a=new OA();a.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";return a;}return src?new OA(src):new OA();};
 window.Audio.prototype=OA.prototype;
 if(window.speechSynthesis){var os=window.speechSynthesis.speak.bind(window.speechSynthesis);window.speechSynthesis.speak=function(u){if(u){window.__jjbBlockedAudio.push("tts:"+(u.text||"").slice(0,60));return;}return os(u);};}
-setInterval(function(){document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-voice"){m.muted=true;if(m.id!=="jjb-film"&&!m.paused){try{m.pause();}catch(e){}}}});},50);
+setInterval(function(){document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-voice"){m.muted=true;if(m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&!m.paused){try{m.pause();}catch(e){}}}});},50);
 })();
 </script>
 <script type="module" crossorigin src="./assets/index-jjbdec18c.js?v=jjb-english-dec18"></script>
@@ -160,6 +160,12 @@ html{scroll-behavior:auto!important}
 #jjb-cart-items .cartline{background:rgba(255,255,255,.08)!important;border:1px solid #d4af37!important;border-radius:12px!important;padding:12px!important;margin:10px 0!important}
 #jjb-cart-items select{width:100%!important;font-size:18px!important;font-weight:800!important;padding:12px!important;border-radius:10px!important;margin-top:8px!important}
 @media(max-width:380px){.jjb-card img{height:52vw!important;min-height:168px!important}.jjb-card .nm{font-size:15px!important}}
+</style>
+<style>/*Dec18 tour page-to-page + Jarvis top video*/
+body.jjb-touring .rooms-drop-panel{visibility:hidden!important;pointer-events:none!important}
+body.jjb-jarvis-room #jjb-upfront,body.jjb-jarvis-room .hero{display:none!important}
+#root div:has(>.mb-14 #jjb-jarvis-video){display:flex!important;flex-direction:column!important}
+#root div:has(>.mb-14 #jjb-jarvis-video)>.mb-14:has(#jjb-jarvis-video){order:-1!important;margin-bottom:20px!important}
 </style></head>
   <body>
     <div id="root"></div>
@@ -674,7 +680,7 @@ var A={},current=null,unlocked=false,entered=false;
 var voiceEl=new Audio();voiceEl.id="jjb-voice";voiceEl.preload="auto";document.body.appendChild(voiceEl);Object.keys(FILES).forEach(function(k){A[k]=voiceEl;});window.__jjbVoiceEl=voiceEl;
 window.__jjbAudio=A;window.__jjbLog=[];
 function log(m){window.__jjbLog.push(m);}
-function play(k){if(window.__jjbWelcomeGuard&&k!=="catonly"&&k!=="entry"&&k!=="splash"){log("guarded:"+k);return;}var a=voiceEl;if(!FILES[k])return;document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&m.id!=="jjb-film"&&!m.paused){try{m.pause();}catch(e){}}});var film=document.getElementById("jjb-film");if(film)film.muted=true;
+function play(k){if(window.__jjbWelcomeGuard&&k!=="catonly"&&k!=="entry"&&k!=="splash"){log("guarded:"+k);return;}var a=voiceEl;if(!FILES[k])return;document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&!m.paused){try{m.pause();}catch(e){}}});var film=document.getElementById("jjb-film");if(film)film.muted=true;
  current=k;a.src=FILES[k];a.muted=false;a.volume=1;var p=a.play();log("play:"+k);
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
 function unlockAll(){["splash","entry","catonly"].forEach(function(k){try{fetch(FILES[k]).catch(function(){});}catch(e){}});log("preload-voice");}
@@ -811,8 +817,9 @@ var TOURSTEPS=[
  {"badge": "Pandora Tour", "title": "Thank You", "kind": "room", "text": "That is the whole tour, every category and every page. Happy shopping, and welcome to the family. Thank you.", "dur": 6.03, "room": 0, "cat": "All", "voice": "tv17"}];
 var tourI=0,tourTimer=null,tourSettle=null;window.__jjbTourOn=false;
 function tourRoom(room,done){
- var roomsBtn=[].slice.call(document.querySelectorAll("#root button")).find(function(x){return /^ROOMS/.test((x.textContent||"").trim());});
- if(roomsBtn)roomsBtn.click();
+ if(!document.querySelectorAll(".room-card-btn")[room]){
+  var roomsBtn=[].slice.call(document.querySelectorAll("#root button")).find(function(x){return /^ROOMS/.test((x.textContent||"").trim());});
+  if(roomsBtn)roomsBtn.click();}
  var tries=0;
  (function go(){
   var cards=document.querySelectorAll(".room-card-btn");
@@ -866,12 +873,12 @@ function startPandoraTour(){
  if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}
  window.__jjbWelcomeGuard=false;window.__jjbTourOn=true;window.__jjbTourPaused=false;var pb=document.getElementById("jjb-tour-pause");if(pb)pb.textContent="\u23f8 Pause";
  if(typeof __jjbAuto!=="undefined")__jjbAuto.on=false;
- document.getElementById("jjb-tour-banner").style.display="block";
+ document.body.classList.add("jjb-touring");document.getElementById("jjb-tour-banner").style.display="block";
  log("tour:start-auto");tourStep(0);}
 function stopPandoraTour(finished){
  window.__jjbTourOn=false;window.__jjbTourPaused=false;window.__jjbTourPending=null;if(tourTimer)clearTimeout(tourTimer);if(tourSettle)clearTimeout(tourSettle);
  try{voiceEl.pause();}catch(e){}
- document.getElementById("jjb-tour-banner").style.display="none";
+ document.body.classList.remove("jjb-touring");document.getElementById("jjb-tour-banner").style.display="none";
  var up=document.getElementById("jjb-upfront"),hero=document.querySelector(".hero");
  if(up)up.style.display="";if(hero)hero.style.display="";
  window.__jjbCat="All";showPanel(null);renderUpfront();restoreModelTop();window.scrollTo(0,0);
@@ -1060,15 +1067,31 @@ function renderUpfront(scroll){
 })();
 </script>
 <script>/*Dec18 Close becomes Return*/(function(){function fix(){document.querySelectorAll("button").forEach(function(b){var t=(b.textContent||"").trim();if(t==="Close"||t==="Close Article"||t==="✕ Close")b.textContent="Return";});}fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});})();</script>
-<style>/*Dec18 Jarvis button+room no wrap*/
-.matrix-atelier-button{flex-wrap:nowrap!important;white-space:nowrap!important;max-width:calc(100vw - 16px)!important;padding-left:14px!important;padding-right:14px!important;gap:8px!important}
-.matrix-atelier-button *{white-space:nowrap!important;flex-shrink:0!important}
-.matrix-atelier-text{letter-spacing:.12em!important;font-size:11px!important}
-.room-card-btn,.room-card-btn *{white-space:nowrap!important}
-.room-card-btn>div{min-width:0!important;overflow:hidden!important}
-.room-card-btn>div>div{overflow:hidden!important;text-overflow:ellipsis!important}
-</style>
-<script>/*Dec18 remove Jarvis at your service*/(function(){function fix(){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){var t=n.nodeValue;if(!t||!/jarvis/i.test(t))continue;var u=t.replace(/Jarvis-27\s*@\s*your Service/i,"AMA Jarvis-27 Suite").replace(/JARVIS-27\s*@\s*YOUR SERVICE/g,"JARVIS-27").replace(/JARVIS-27\s+AT\s+YOUR\s+SERVICE/gi,"JARVIS-27").replace(/\s*@\s*your service/gi,"").replace(/\s+at your service/gi,"");if(u!==t){n.nodeValue=u;var p=n.parentElement;if(p&&p.tagName==="H1"){p.style.whiteSpace="nowrap";p.style.fontSize="min(30px,7.5vw)";}}}}fix();var q=false;new MutationObserver(function(){if(q)return;q=true;requestAnimationFrame(function(){q=false;fix();});}).observe(document.body,{childList:true,subtree:true});})();</script>
+
+<script>/*Dec18 Jarvis room: video on top, autoplay, loop*/
+(function(){
+function jarvisTick(){
+ var v=document.getElementById("jjb-jarvis-video");
+ if(!v){var vs=document.querySelectorAll("#root video");
+  for(var i=0;i<vs.length;i++){var src=vs[i].currentSrc||vs[i].src||"";
+   if(/Jarvis-27complete|jarvis-27-loop/.test(src)){v=vs[i];break;}}}
+ if(!v){document.body.classList.remove("jjb-jarvis-room");return;}
+ document.body.classList.add("jjb-jarvis-room");
+ if(v.id!=="jjb-jarvis-video")v.id="jjb-jarvis-video";
+ v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;
+ v.setAttribute("playsinline","");v.setAttribute("muted","");v.setAttribute("loop","");v.setAttribute("autoplay","");
+ if(!v.poster)v.poster="assets/jarvis-27-poster-dec18.jpg";
+ var cur=v.currentSrc||v.src||"";
+ var file=v.canPlayType('video/mp4; codecs="avc1.42E01E"')?"jarvis-27-loop-dec18.mp4":"jarvis-27-loop-dec18.webm";
+ if(cur.indexOf(file)===-1){
+  v.src="assets/"+file+"?v=jarvis-dec18";try{v.load();}catch(e){}}
+ if(v.paused&&(!v.dataset.jjbPlayed||window.__jjbTourOn)){
+  var p=v.play();if(p&&p.catch)p.catch(function(){});}
+ if(!v.paused)v.dataset.jjbPlayed="1";
+}
+setInterval(jarvisTick,400);jarvisTick();
+})();
+</script>
 </body>
 </html>
 

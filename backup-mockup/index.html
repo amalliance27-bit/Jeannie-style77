@@ -525,11 +525,13 @@ body.jjb-in #root>div{display:flex!important;flex-direction:column!important}
 body.jjb-in #root>div>*{order:3}body.jjb-in #root header{order:0}body.jjb-in #root main{display:contents!important}
 body.jjb-in #root .hero{order:1}body.jjb-in #jjb-upfront{order:2}
 body.jjb-in #root main>*{order:3}body.jjb-in #root main>.hero{order:1}
-#jjb-tour-banner{position:fixed;left:10px;right:10px;bottom:96px;z-index:99996;display:none;background:rgba(22,11,46,.97);color:#fff;font-family:system-ui;border:2px solid #d4af37;border-radius:18px;padding:14px 16px;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+#jjb-tour-banner{position:fixed;right:10px;bottom:88px;z-index:99996;display:none;background:transparent;color:#fff;font-family:system-ui;border:0;padding:0;box-shadow:none;text-align:right}
+#jjb-tour-banner .jjb-tour-badge,#jjb-tour-banner .jjb-tour-title,#jjb-tour-banner p{display:none!important}
+#jjb-tour-pause{display:inline-block;width:auto;padding:9px 16px;margin-right:8px;font-size:15px;font-weight:900;border:2px solid #d4af37;border-radius:999px;background:rgba(22,11,46,.95);color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 #jjb-tour-banner .jjb-tour-badge{font-size:15px;font-weight:900;letter-spacing:.08em;color:#f9a8d4;text-transform:uppercase}
 #jjb-tour-banner .jjb-tour-title{font-family:Georgia,serif;font-size:27px;margin:2px 0;color:#fff}
 #jjb-tour-banner p{font-size:19px;font-weight:600;line-height:1.5;margin:4px 0 10px;max-height:24vh;overflow:auto}
-#jjb-tour-stop{display:block;width:100%;padding:13px;font-size:18px;font-weight:900;border:2px solid #d4af37;border-radius:999px;background:#1e1b4b;color:#fff;cursor:pointer}
+#jjb-tour-stop{display:inline-block;width:auto;padding:9px 16px;font-size:15px;font-weight:900;border:2px solid #d4af37;border-radius:999px;background:rgba(22,11,46,.95);color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 
 
 
@@ -636,7 +638,7 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
 </section>
 <section id="jjb-tour-banner" aria-label="Pandora virtual tour"><div class="jjb-tour-badge" id="jjb-tour-badge">Pandora Virtual Tour</div>
  <h2 class="jjb-tour-title" id="jjb-tour-title">Pandora Tour</h2><p id="jjb-tour-text"></p>
- <button id="jjb-tour-stop" type="button">■ Stop Tour</button>
+ <button id="jjb-tour-pause" type="button" aria-label="Pause tour">⏸ Pause</button><button id="jjb-tour-stop" type="button">■ Stop</button>
 </section>
 <section class="jjb-panel" id="jjb-sell-panel"><button class="jjb-close" data-close type="button">Return</button>
  <h2>Sell With Us — Upload</h2>
@@ -850,22 +852,24 @@ function tourStep(i){
  document.getElementById("jjb-tour-text").textContent=st.text;
  log("tour:step-"+(i+1)+":"+st.title);
  var advanced=false;
- function advance(){if(advanced||!window.__jjbTourOn||tourI!==i)return;advanced=true;
+ window.__jjbTourAdvance=function(){advance();};
+ function advance(){if(advanced||!window.__jjbTourOn||window.__jjbTourPaused||tourI!==i)return;advanced=true;
   tourTimer=setTimeout(function(){tourStep(i+1);},1200);}
  tourShowPage(st,function(){
   if(!window.__jjbTourOn||tourI!==i)return;
   voiceEl.onended=function(){if(current===st.voice&&voiceEl.ended)advance();};
-  play(st.voice);log("tour:voice-"+st.voice);
-  tourTimer=setTimeout(advance,(st.dur+3)*1000);});}
+  window.__jjbTourPending=st.voice;
+  if(!window.__jjbTourPaused){play(st.voice);log("tour:voice-"+st.voice);
+   tourTimer=setTimeout(advance,(st.dur+3)*1000);}});}
 function startPandoraTour(){
  try{localStorage.setItem("jjb_stylish_lang","EN");}catch(e){}
  if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}
- window.__jjbWelcomeGuard=false;window.__jjbTourOn=true;
+ window.__jjbWelcomeGuard=false;window.__jjbTourOn=true;window.__jjbTourPaused=false;var pb=document.getElementById("jjb-tour-pause");if(pb)pb.textContent="\u23f8 Pause";
  if(typeof __jjbAuto!=="undefined")__jjbAuto.on=false;
  document.getElementById("jjb-tour-banner").style.display="block";
  log("tour:start-auto");tourStep(0);}
 function stopPandoraTour(finished){
- window.__jjbTourOn=false;if(tourTimer)clearTimeout(tourTimer);if(tourSettle)clearTimeout(tourSettle);
+ window.__jjbTourOn=false;window.__jjbTourPaused=false;window.__jjbTourPending=null;if(tourTimer)clearTimeout(tourTimer);if(tourSettle)clearTimeout(tourSettle);
  try{voiceEl.pause();}catch(e){}
  document.getElementById("jjb-tour-banner").style.display="none";
  var up=document.getElementById("jjb-upfront"),hero=document.querySelector(".hero");
@@ -874,6 +878,21 @@ function stopPandoraTour(finished){
  log(finished?"tour:finished-thank-you":"tour:stopped");
  if(finished)startAutoScroll(4000);}
 document.getElementById("jjb-tour-stop").addEventListener("click",function(){stopPandoraTour(false);});
+document.getElementById("jjb-tour-pause").addEventListener("click",function(){
+ var btn=this;
+ if(!window.__jjbTourOn)return;
+ if(!window.__jjbTourPaused){
+  window.__jjbTourPaused=true;if(tourTimer)clearTimeout(tourTimer);
+  try{voiceEl.pause();}catch(e){}
+  btn.textContent="\u25b6 Resume";btn.setAttribute("aria-label","Resume tour");log("tour:paused");
+ }else{
+  window.__jjbTourPaused=false;btn.textContent="\u23f8 Pause";btn.setAttribute("aria-label","Pause tour");log("tour:resumed");
+  var pend=window.__jjbTourPending;
+  if(pend&&current!==pend){play(pend);log("tour:voice-"+pend);}
+  else{try{var pr=voiceEl.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}}
+  var remain=10;try{if(voiceEl.duration&&isFinite(voiceEl.duration))remain=Math.max(1,voiceEl.duration-voiceEl.currentTime);}catch(e){}
+  tourTimer=setTimeout(function(){if(window.__jjbTourAdvance)window.__jjbTourAdvance();},(remain+3)*1000);
+ }});
 /* English only: hide the language picker so the tour never runs through languages */
 setInterval(function(){document.querySelectorAll("#root header button").forEach(function(b){
  var t=(b.textContent||"").trim();

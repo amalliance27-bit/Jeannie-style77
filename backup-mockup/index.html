@@ -430,7 +430,7 @@
 <script>
 (function(){
 "use strict";
-var WARNING=["WELCOME","JJB Stylish","Executive Salon","Grand Opening · December 24, 2026","Designed by AMA Ask Morpheus Alliance.","We connect."];
+var WARNING=["WELCOME","JJB Stylish","Executive Salon","Grand Opening · December 24, 2026","Designed by","AMA","Ask Morpheus Alliance","All rights reserved.","We connect."];
 /* segments cut from main site entrance audio: gong 0-33.6, gleam+welcome 33.6-50.9, song 52.9-end */
 var entered=false,tapped=false,timers=[],musicWanted=true,pressAt=0,filmUnlocked=false,filmShown=false;
 function startFilm(){var film=$("bm-cdFilm");if(!film)return;film.loop=false;try{film.currentTime=0;}catch(e){}film.volume=1;film.muted=!tapped;var pp;try{pp=film.play();}catch(e){pp=null;}if(pp&&pp.catch)pp.catch(function(){film.muted=true;var q=film.play();if(q&&q.catch)q.catch(function(){});});}

@@ -118,6 +118,17 @@ aside[aria-label="Pandora Audio Tour Guide"]{display:none!important}
 #jjb-tour-panel .jjb-big{display:inline-block!important;width:48%!important;margin:8px 1% 0 0!important;padding:14px 4px!important;font-size:18px!important}
 #jjb-tour-panel .jjb-close{padding:8px 14px!important}
 .jjb-card .ds{font-size:15px!important;font-weight:600!important;line-height:1.45;color:#334155;margin:6px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+</style><style>/*Dec18 scroll smooth + bigger pictures less description*/
+#jjb-grid{gap:10px!important}
+.jjb-card img{height:242px!important;object-fit:cover!important}
+.jjb-card .in{padding:8px 9px 10px!important}
+.jjb-card .cat{margin-bottom:2px!important}
+.jjb-card .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.jjb-card .pr{margin:3px 0!important}
+.jjb-card .ds{-webkit-line-clamp:2!important;margin:3px 0!important;line-height:1.35!important}
+.jjb-card button{margin-top:6px!important;padding:10px 4px!important}
+#jjb-detail-panel img{max-height:62vh!important}
+html{scroll-behavior:auto!important}
 </style></head>
   <body>
     <div id="root"></div>
@@ -654,23 +665,28 @@ function welcomeIntro(){window.__jjbWelcomeGuard=true;var tries=0;play("entry");
 var __jjbAuto={on:false,dir:1,pos:0,timer:null,pauseUntil:0};
 function __jjbPanelOpen(){if(window.__jjbTourOn)return true;return ["jjb-sell-panel","jjb-pay-panel","jjb-detail-panel"].some(function(p){var e=document.getElementById(p);return e&&e.style.display==="block";});}
 function __jjbAutoTick(){
+ if(__jjbAuto.on&&entered&&Math.abs(window.scrollY-__jjbAuto.pos)>40&&Date.now()-(window.__jjbEnteredAt||0)>1500){__jjbAuto.pauseUntil=Date.now()+15000;__jjbAuto.pos=window.scrollY;log("autoscroll:manual-hold");return;}
  if(!__jjbAuto.on||!entered||Date.now()<__jjbAuto.pauseUntil||__jjbPanelOpen())return;
  var ae=document.activeElement;
  if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
  var root=document.scrollingElement||document.documentElement;
  var max=Math.max(0,root.scrollHeight-window.innerHeight);
  if(max<8)return;
- __jjbAuto.pos=Math.min(max,Math.max(0,window.scrollY))+__jjbAuto.dir*2;
+ __jjbAuto.pos=Math.min(max,Math.max(0,window.scrollY))+__jjbAuto.dir*1;
  if(__jjbAuto.dir>0&&__jjbAuto.pos>=max-1){__jjbAuto.pos=max;__jjbAuto.dir=-1;__jjbAuto.pauseUntil=Date.now()+4500;log("autoscroll:bottom-bounce");}
  if(__jjbAuto.dir<0&&__jjbAuto.pos<=1){__jjbAuto.pos=0;__jjbAuto.dir=1;__jjbAuto.pauseUntil=Date.now()+4500;log("autoscroll:top-bounce");}
  window.scrollTo(0,__jjbAuto.pos);}
 function startAutoScroll(pauseMs){window.scrollTo(0,0);__jjbAuto.on=true;__jjbAuto.dir=1;__jjbAuto.pos=0;
  __jjbAuto.pauseUntil=Date.now()+(pauseMs||4000);log("autoscroll:top-pause:"+(pauseMs||4000));
  if(__jjbAuto.timer)clearInterval(__jjbAuto.timer);
- __jjbAuto.timer=setInterval(__jjbAutoTick,50);}
+ __jjbAuto.timer=setInterval(__jjbAutoTick,25);}
 window.__jjbStartAutoScroll=startAutoScroll;
-["touchstart","pointerdown","wheel","keydown"].forEach(function(ev){
- document.addEventListener(ev,function(){if(__jjbAuto.on&&entered){if(Date.now()-(window.__jjbEnteredAt||0)<1200)return;__jjbAuto.pauseUntil=Date.now()+5000;log("autoscroll:touch-stop");}}, {passive:true});});
+["touchstart","touchmove","pointerdown","pointermove","wheel","keydown"].forEach(function(ev){
+ document.addEventListener(ev,function(){if(__jjbAuto.on&&entered){if(Date.now()-(window.__jjbEnteredAt||0)<1200)return;__jjbAuto.pauseUntil=Date.now()+15000;__jjbAuto.pos=window.scrollY;log("autoscroll:touch-stop");}}, {passive:true});});
+/* manual scroll (incl. iOS momentum after finger lifts) also holds auto-scroll off */
+var __jjbLastY=0;window.addEventListener("scroll",function(){var y=window.scrollY;
+ if(__jjbAuto.on&&entered&&Date.now()>__jjbAuto.pauseUntil&&Math.abs(y-__jjbAuto.pos)>40){__jjbAuto.pauseUntil=Date.now()+15000;log("autoscroll:manual-hold");}
+ __jjbLastY=y;},{passive:true});
 
 /* Dec18 Dec24 removed everywhere -> Jan 1 2027 */
 function __jjbFixDates(){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var n;

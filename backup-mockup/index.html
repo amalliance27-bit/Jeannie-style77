@@ -651,6 +651,9 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
  <div id="jjb-cart-items"></div>
  <p><b>Ways to pay:</b> PayPal · Cash App · Klarna · Credit / Debit Cards · Apple Pay</p>
  <p>Tap Pay below. Your order opens on WhatsApp to Jeannie with your pieces and total. She confirms payment and delivery with you personally. No card is charged on this page.</p>
+ <a class="jjb-big" id="jjb-pay-paypal" href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;business=jjbstylish14%40gmail.com&amp;item_name=JJB%20Stylish%20order&amp;currency_code=USD" target="_blank" rel="noopener" style="background:#0070ba;color:#fff">Pay with PayPal</a>
+ <a class="jjb-big" id="jjb-wa-call" href="https://wa.me/17789535496?text=Hello%20Jeannie%2C%20I%20would%20like%20to%20talk%20about%20my%20JJB%20Stylish%20order." target="_blank" rel="noopener" style="background:#25d366;color:#fff">WhatsApp Jeannie — Chat or Call</a>
+ <a class="jjb-big" id="jjb-call" href="tel:+17789535496" style="background:#1e1b4b;border:2px solid #d4af37">Call Jeannie</a>
  <a class="jjb-big" id="jjb-pay-wa" href="https://wa.me/17789535496?text=Hello%20Jeannie%2C%20I%20would%20like%20to%20buy%20from%20JJB%20Stylish." target="_blank" rel="noopener">💳 Pay — Order on WhatsApp</a>
  <button class="jjb-big" id="jjb-cart-clear" type="button" style="background:#1e1b4b;border:2px solid #d4af37">Clear Cart</button>
 </section>
@@ -918,7 +921,12 @@ function renderCart(note){var c=getCart(),box=document.getElementById("jjb-cart-
    '<button type="button" class="jjb-rm" data-rm="'+i+'">✕ Remove</button></p>'+pick+"</div>";}).join("");
   box.querySelectorAll("select[data-cart-size]").forEach(function(sel){sel.addEventListener("change",function(){var cc=getCart(),ix=parseInt(sel.getAttribute("data-cart-size"),10);cc[ix].size=sel.value;setCart(cc);renderCart();});});}
  var msg="Hello Jeannie, I would like to buy from JJB Stylish:"+(c.length?c.map(function(x){return "\n- "+x.name+(x.size?" (Size "+x.size+")":"")+((x.qty||1)>1?" x "+(x.qty||1):"")+" ("+x.price+")";}).join("")+"\nTotal: $"+total.toFixed(2)+"\nI would like to pay by: ":"");
- document.getElementById("jjb-pay-wa").href="https://wa.me/17789535496?text="+encodeURIComponent(msg);}
+ document.getElementById("jjb-pay-wa").href="https://wa.me/17789535496?text="+encodeURIComponent(msg);
+ var pp=document.getElementById("jjb-pay-paypal");if(pp){if(c.length&&total>0){var nm=c.map(function(x){return x.name+(x.size?" (Size "+x.size+")":"")+((x.qty||1)>1?" x "+(x.qty||1):"");}).join(", ").slice(0,120);
+  pp.href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business="+encodeURIComponent("jjbstylish14@gmail.com")+"&item_name="+encodeURIComponent("JJB Stylish: "+nm)+"&amount="+total.toFixed(2)+"&currency_code=USD";
+  pp.textContent="Pay with PayPal — $"+total.toFixed(2);pp.style.opacity="1";}
+  else{pp.href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business="+encodeURIComponent("jjbstylish14@gmail.com")+"&item_name="+encodeURIComponent("JJB Stylish order")+"&currency_code=USD";
+  pp.textContent="Pay with PayPal — add a piece first";pp.style.opacity=".65";}}/*jjb-paypal-dec18*/}
 document.getElementById("jjb-cart-items").addEventListener("click",function(e){
  var b=e.target.closest("button[data-rm]");if(!b)return;
  var c=getCart();c.splice(parseInt(b.getAttribute("data-rm"),10),1);setCart(c);renderCart();});

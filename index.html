@@ -767,11 +767,11 @@ function messageLink(name){return "mailto:"+CATALOG.email+"?subject="+encodeURIC
 function photoHTML(item,large){
   if(!item.photos||!item.photos.length)
     return '<div class="photo-none"><p>Photo coming — Jeannie to send one</p></div>';
-  var h='<div><div class="photo-box'+(large?" large":"")+'"><img src="'+esc(item.photos[0])+'" alt="'+esc(item.name)+'" loading="'+(large?"eager":"lazy")+'" data-main-photo></div>';
+  var h='<div><div class="photo-box'+(large?" large":"")+'"><img src="'+esc(item.photos[0])+'" alt="'+esc(item.name)+'" loading="eager" decoding="async" data-main-photo></div>';
   if(item.photos.length>1){
     h+='<div class="thumbs">';
     item.photos.forEach(function(src,i){
-      h+='<button type="button" data-thumb="'+esc(src)+'" data-idx="'+i+'" aria-label="Show photo '+(i+1)+' of '+item.photos.length+' for '+esc(item.name)+'" aria-pressed="'+(i===0)+'"><img src="'+esc(src)+'" alt="" loading="lazy"></button>';
+      h+='<button type="button" data-thumb="'+esc(src)+'" data-idx="'+i+'" aria-label="Show photo '+(i+1)+' of '+item.photos.length+' for '+esc(item.name)+'" aria-pressed="'+(i===0)+'"><img src="'+esc(src)+'" alt="" loading="eager"></button>';
     });
     h+='<span data-thumb-count>Photo 1 of '+item.photos.length+'</span></div>';
   }

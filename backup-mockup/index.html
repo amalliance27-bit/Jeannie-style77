@@ -648,13 +648,13 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
 </section>
 <section class="jjb-panel" id="jjb-sell-panel"><button class="jjb-close" data-close type="button">Return</button>
  <h2>Sell With Us — Upload</h2>
- <p>Add your picture, name, price, size, how many loaded / left and information. Your piece appears in the shop on this phone right away, ready to sell.</p>
+ <p>Add your picture, name, price, size, how many left and information. Your piece appears in the shop on this phone right away, ready to sell.</p>
  <label>Picture</label><input id="jjb-up-photo" type="file" accept="image/*">
  <label>Product name</label><input id="jjb-up-name" type="text" placeholder="e.g. Pink designer handbag">
  <label>Price ($)</label><input id="jjb-up-price" type="number" inputmode="decimal" placeholder="e.g. 99">
  <label>Category</label><select id="jjb-up-category"><option>Tops</option><option>Jeans &amp; Bottoms</option><option>Dresses &amp; Skirts</option><option>Sets &amp; Tracksuits</option><option>Shoes</option><option>Bags &amp; Sunglasses</option></select>
  <label>Size</label><input id="jjb-up-size" type="text" placeholder="e.g. Small, Medium, Large — or S, M, L">
- <label>How many loaded / left</label><input id="jjb-up-stock" type="text" placeholder="e.g. 1 — or S:2, M:3, L:1">
+ <label>How many left</label><input id="jjb-up-stock" type="text" placeholder="e.g. 1 — or S:2, M:3, L:1">
  <label>Information</label><textarea id="jjb-up-info" rows="4" placeholder="Condition, colour, fabric, details…"></textarea>
  <button class="jjb-big" id="jjb-up-publish" type="button">Publish to Shop</button>
  <p id="jjb-up-status" role="status"></p>
@@ -929,7 +929,7 @@ function renderCart(note){var c=getCart(),box=document.getElementById("jjb-cart-
  if(!c.length){txt.textContent="Your cart is empty. Tap Shop, pick a piece, tap Buy Now or Add to Cart.";box.innerHTML="";}
  else{txt.innerHTML=(note?"<b>"+esc(note)+"</b><br>":"")+"<b>"+pieces+" piece(s) — Total $"+total.toFixed(2)+"</b>";
   box.innerHTML=c.map(function(x,i){var it=(window.__jjbAllItems||[]).find(function(y){return y.name===x.name;})||x,ss=jjbSizes(it),t=jjbTotals(it);
-    var pick=ss.length>1?'<label>Pick your size</label><select data-cart-size="'+i+'">'+ss.map(function(sz){var n=jjbStock(it,sz);return '<option value="'+esc(sz)+'"'+(String(x.size||"")===sz?" selected":"")+(n<=0?" disabled":"")+'>Size '+esc(sz)+" — "+n+" loaded · "+n+" left</option>";}).join("")+"</select>":'<p>'+t.loaded+" loaded · "+t.left+" left</p>";
+    var pick=ss.length>1?'<label>Pick your size</label><select data-cart-size="'+i+'">'+ss.map(function(sz){var n=jjbStock(it,sz);return '<option value="'+esc(sz)+'"'+(String(x.size||"")===sz?" selected":"")+(n<=0?" disabled":"")+'>Size '+esc(sz)+" — "+(n<=1?"Only 1 left":n+" left")+"</option>";}).join("")+"</select>":'<p>'+(t.left<=1?"Only 1 left":t.left+" left")+"</p>";
     return '<div class="cartline"><p>• '+esc(x.name)+(x.size?" — <b>Size "+esc(x.size)+"</b>":"")+
    ((x.qty||1)>1?" × "+(x.qty||1):"")+" — <b>$"+(num(x)*(x.qty||1)).toFixed(2)+"</b>"+
    '<button type="button" class="jjb-rm" data-rm="'+i+'">✕ Remove</button></p>'+pick+"</div>";}).join("");
@@ -972,7 +972,7 @@ function renderMine(){var items=getSaved();
 var __jjbItems=[];
 function card(x,idx){var img=x.photoData||x.photo||x.image||"";
  return '<div class="jjb-card">'+(img?'<img data-view="'+idx+'" src="'+esc(img)+'" alt="'+esc(x.name)+'" loading="eager" decoding="async" onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src.replace(\'https://amalliance27-bit.github.io/Jeannie-style77/\',\'https://raw.githubusercontent.com/amalliance27-bit/Jeannie-style77/main/\');}">':"")+
-  '<div class="in"><div class="cat">'+esc(x.category||"Tops")+'</div><div class="nm">'+esc(x.name)+'</div><div class="pr">'+esc(x.price)+'</div>'+(function(){var ss=jjbSizes(x),t=jjbTotals(x);return '<div class="szline">'+(ss.length?("Size"+(ss.length>1?"s":"")+": "+esc(ss.join(" · "))):"Size: Ask Jeannie")+"<br>"+t.loaded+" loaded · "+t.left+" left</div>";})()+(x.description?'<div class="ds">'+esc(x.description)+'</div>':"")+
+  '<div class="in"><div class="cat">'+esc(x.category||"Tops")+'</div><div class="nm">'+esc(x.name)+'</div><div class="pr">'+esc(x.price)+'</div>'+(function(){var ss=jjbSizes(x),t=jjbTotals(x);return '<div class="szline">'+(ss.length?("Size"+(ss.length>1?"s":"")+": "+esc(ss.join(" · "))):"Size: Ask Jeannie")+"<br>"+(t.left<=1?"Only 1 left":t.left+" left")+"</div>";})()+(x.description?'<div class="ds">'+esc(x.description)+'</div>':"")+
   '<button type="button" data-view="'+idx+'" style="background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;border:0">Description</button>'+
   '<button type="button" data-view="'+idx+'">Buy Now</button>'+
   '<button type="button" data-addidx="'+idx+'">Add to Cart</button></div></div>';}
@@ -1004,12 +1004,12 @@ function openDetail(idx){var x=__jjbItems[idx];if(!x)return;var img=x.photoData|
  var sizes=jjbSizes(x);
  window.__jjbChosenSize=(sizes.length===1&&jjbStock(x,sizes[0])>0)?sizes[0]:"";
  var sbox=document.getElementById("jjb-d-sizes"),smsg=document.getElementById("jjb-d-size-msg");
- if(!sizes.length){sbox.innerHTML='<p class="jjb-size-h">Size: Ask Jeannie — '+jjbTotals(x).loaded+' loaded · '+jjbTotals(x).left+' left</p>';}
- else{sbox.innerHTML='<p class="jjb-size-h">Pick your size — '+jjbTotals(x).loaded+' loaded · '+jjbTotals(x).left+' left</p><div class="row">'+
+ if(!sizes.length){sbox.innerHTML='<p class="jjb-size-h">Size: Ask Jeannie — '+(jjbTotals(x).left<=1?'Only 1 left':jjbTotals(x).left+' left')+'</p>';}
+ else{sbox.innerHTML='<p class="jjb-size-h">Pick your size — '+(jjbTotals(x).left<=1?'Only 1 left':jjbTotals(x).left+' left')+'</p><div class="row">'+
   sizes.map(function(sz){var n=jjbStock(x,sz);
    return '<button type="button" class="jjb-size-btn'+(sz===window.__jjbChosenSize?" on":"")+
     '" data-size="'+esc(sz)+'"'+(n<=0?" disabled":"")+">"+esc(sz)+"<small>"+
-    (n<=0?"Sold out":n+" loaded · "+n+" left")+"</small></button>";}).join("")+"</div>";}
+    (n<=0?"Sold out":(n<=1?"Only 1 left":n+" left"))+"</small></button>";}).join("")+"</div>";}
  smsg.textContent="";
  sbox.querySelectorAll("button[data-size]").forEach(function(btn){
   btn.addEventListener("click",function(){window.__jjbChosenSize=btn.getAttribute("data-size");
@@ -1085,7 +1085,11 @@ function jarvisTick(){
  var file=v.canPlayType('video/mp4; codecs="avc1.42E01E"')?"jarvis-27-loop-dec18.mp4":"jarvis-27-loop-dec18.webm";
  if(cur.indexOf(file)===-1){
   v.src="assets/"+file+"?v=jarvis-dec18";try{v.load();}catch(e){}}
- if(v.paused&&(!v.dataset.jjbPlayed||window.__jjbTourOn)){
+ v.controls=false;v.removeAttribute("controls");
+ if(!v.dataset.jjbTap){v.dataset.jjbTap="1";
+  v.addEventListener("click",function(){v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});});
+  v.addEventListener("touchend",function(){v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});},{passive:true});}
+ if(v.paused){
   var p=v.play();if(p&&p.catch)p.catch(function(){});}
  if(!v.paused)v.dataset.jjbPlayed="1";
 }
@@ -1238,7 +1242,7 @@ function tick(){
 setInterval(tick,300);tick();
 })();
 </script>
-</body>
+<script>/*Dec18 header PAY/CART opens Payment Room*/document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button.pay-strong");if(!b)return;var p=document.querySelector('#jjb-nav button[data-jjb="pay"]');if(p)p.click();},true);</script></body>
 </html>
 
 

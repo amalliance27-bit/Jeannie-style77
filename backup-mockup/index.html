@@ -43,6 +43,14 @@
 @media(prefers-reduced-motion:reduce){.bm-price-pulse{animation:none}}
 .bm-cover-www{position:absolute;left:0;right:0;bottom:44px;z-index:2;text-align:center;font-size:17px;font-weight:600;letter-spacing:.3em;color:#34d399;white-space:nowrap;margin:0}
 
+#bm-splash{position:fixed;inset:0;z-index:9997;display:none;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:18px;text-align:center;background:radial-gradient(circle at 50% 35%,#3b0764 0%,#1e1b4b 55%,#0f0a2e 100%);font-family:Jost,system-ui,sans-serif;color:#fff}
+#bm-splash video{width:min(560px,94vw);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.bm-sp-count{font-size:min(20px,5vw);font-weight:700;letter-spacing:.08em;color:#f9a8d4;margin:0 0 4px}
+.bm-sp-title{font-family:"Playfair Display",Georgia,serif;font-size:min(40px,10vw);margin:0;line-height:1.1}
+.bm-sp-grand{font-size:min(17px,4.6vw);color:#fde68a;margin:4px 0 12px}
+#bm-enterBtn{margin-top:14px;padding:12px 34px;font-size:18px;font-weight:700;border:0;border-radius:999px;background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;cursor:pointer}
+.bm-sp-ama{margin-top:14px;font-size:14px;line-height:1.5;color:#e9d5ff}
+.bm-sp-ama b{display:block;font-size:17px;letter-spacing:.25em;color:#f9a8d4}
 </style>
 </head>
   <body>
@@ -62,6 +70,15 @@
     <p class="bm-price-pulse">and our price is right...</p>
   </div>
   <p class="bm-cover-www">www.jjbstylish.com</p>
+</div>
+<div id="bm-splash" role="dialog" aria-label="JJB Stylish grand opening splash">
+  <p class="bm-sp-count" id="bm-count">Grand Opening countdown</p>
+  <p class="bm-sp-title">JJB Stylish</p>
+  <p class="bm-sp-grand">Grand Opening December 24, 2026</p>
+  <video id="bm-film" poster="./assets/jjb-splash-new-poster.jpg?v=newsplash-dec18" playsinline preload="auto"><source src="./assets/jjb-splash-new-dec18.mp4?v=newsplash-dec18" type="video/mp4"><source src="./assets/jjb-splash-new-dec18.webm?v=newsplash-dec18" type="video/webm"></video>
+  <audio id="bm-lobby" src="./assets/main-lobby.mp3?v=newsplash-dec18" preload="auto"></audio>
+  <button id="bm-enterBtn" type="button">Enter the Boutique</button>
+  <p class="bm-sp-ama">Designed by<b>AMA</b>Ask Morpheus Alliance<br>All rights reserved<br>We connect</p>
 </div>
 <script>
 (function(){
@@ -118,12 +135,25 @@ function sayMainLobby(){
 /* No middle splash (Master Paul, Dec 18): cover diamond goes straight into
    the main lobby with the original sound: chime + "The main lobby".
    (Original store-song URL returns 404, verified Dec 18, so not carried.) */
+var inLobby=false;
+function enterLobby(){if(inLobby)return;inLobby=true;claim();
+  var f=$("bm-film");try{f.pause();}catch(e){}
+  $("bm-splash").style.display="none";
+  var a=$("bm-lobby");a.volume=1;try{a.currentTime=0;}catch(e){}var pa=a.play();if(pa&&pa.catch)pa.catch(function(){playLuxuryChime();sayMainLobby();});window.scrollTo(0,0);}
+function tick(){var t=new Date("2026-12-24T20:00:00Z")-new Date();
+  if(t<0)t=0;var d=Math.floor(t/864e5),h=Math.floor(t/36e5)%24,m=Math.floor(t/6e4)%60,sec=Math.floor(t/1e3)%60;
+  $("bm-count").textContent=d+" days "+h+" hrs "+m+" min "+sec+" sec";}
 function pressDiamond(){if(entered)return;entered=true;claim();
   playLuxuryChime();
-  sayMainLobby();
+  var la=$("bm-lobby");la.volume=0;var lp=la.play();if(lp&&lp.then)lp.then(function(){la.pause();try{la.currentTime=0;}catch(e){}la.volume=1;}).catch(function(){la.volume=1;});
   $("bm-cover").style.display="none";
-  window.scrollTo(0,0);}
+  $("bm-splash").style.display="flex";
+  tick();setInterval(tick,1000);
+  var f=$("bm-film");f.muted=false;
+  var p=f.play();if(p&&p.catch)p.catch(function(){f.muted=true;f.play().catch(function(){});});
+  f.addEventListener("ended",enterLobby);}
 $("bm-diamondBtn").addEventListener("click",pressDiamond);
+$("bm-enterBtn").addEventListener("click",enterLobby);
 })();
 </script>
 

@@ -20,7 +20,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=Outfit:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,700&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="./assets/index-g2lJu88J.js?v=full2-dec18"></script>
+    <script>/* ONE WELCOME ONLY Dec18: kill old React-bundle welcome (pandora/intro.mp3) + welcome TTS; mute foreign media during welcome */
+(function(){var OA=window.Audio;window.__jjbBlockedAudio=[];
+window.Audio=function(src){if(src&&/pandora\/intro\.mp3/.test(src)){window.__jjbBlockedAudio.push(src);var a=new OA();a.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";return a;}return src?new OA(src):new OA();};
+window.Audio.prototype=OA.prototype;
+if(window.speechSynthesis){var os=window.speechSynthesis.speak.bind(window.speechSynthesis);window.speechSynthesis.speak=function(u){if(u&&/welcome to jjb|main lobby/i.test(u.text||"")){window.__jjbBlockedAudio.push("tts:"+(u.text||"").slice(0,60));return;}return os(u);};}
+setInterval(function(){if(!window.__jjbWelcomeGuard)return;document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-film"&&!m.paused){try{m.pause();}catch(e){}}});},300);
+})();
+</script>
+<script type="module" crossorigin src="./assets/index-g2lJu88J.js?v=onewelcome-dec18"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BmHfgeZy.css?v=full2-dec18">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Jost:wght@500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
 </head>
@@ -495,7 +503,7 @@ var V="./assets/voice-full2-dec18/";
 var FILES={shop:V+"shop-short.mp3",
  designers:V+"designers.mp3",editorial:V+"editorial.mp3",sell:V+"sell-upload.mp3",about:V+"about.mp3",
  faq:V+"faq.mp3",jarvis27:V+"jarvis27.mp3",women:V+"women.mp3",handbags:V+"handbags.mp3",watches:V+"watches.mp3",jewelry:V+"jewelry.mp3",shoes:V+"shoes.mp3",payment:V+"payment.mp3",cart:V+"cart.mp3",
- tour1:V+"tour-1cat.mp3",tour2:V+"tour-2cat.mp3",entry:V+"entry-welcome-dec18.mp3?v=welcomefix-dec18",catonly:V+"categories-only-dec18.mp3?v=welcomefix-dec18",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3"};
+ tour1:V+"tour-1cat.mp3",tour2:V+"tour-2cat.mp3",entry:V+"entry-welcome-dec18.mp3?v=onewelcome-dec18",catonly:V+"categories-only-dec18.mp3?v=onewelcome-dec18",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3"};
 var A={},current=null,unlocked=false,entered=false;
 Object.keys(FILES).forEach(function(k){var a=new Audio(FILES[k]);a.preload=((k==="entry"||k==="catonly")?"auto":"none");a.volume=1;A[k]=a;});
 window.__jjbAudio=A;window.__jjbLog=[];

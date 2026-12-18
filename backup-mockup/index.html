@@ -617,7 +617,6 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
 <nav id="jjb-nav"><div class="row">
  <button data-jjb="shop" type="button">🛍 Shop</button>
  <button data-jjb="tour" type="button">▶ Tour</button>
- <button data-jjb="sell" type="button">⬆ Sell</button>
  <button data-jjb="pay" type="button">💳 Pay</button>
 </div></nav>
 <style>/*choose-size-dec18 standard shop: size pills + left count*/
@@ -646,20 +645,6 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
  <h2 class="jjb-tour-title" id="jjb-tour-title">Pandora Tour</h2><p id="jjb-tour-text"></p>
  <button id="jjb-tour-pause" type="button" aria-label="Pause tour">⏸ Pause</button><button id="jjb-tour-stop" type="button">■ Stop</button>
 </section>
-<section class="jjb-panel" id="jjb-sell-panel"><button class="jjb-close" data-close type="button">Return</button>
- <h2>Sell With Us — Upload</h2>
- <p>Add your picture, name, price, size, how many left and information. Your piece appears in the shop on this phone right away, ready to sell.</p>
- <label>Picture</label><input id="jjb-up-photo" type="file" accept="image/*">
- <label>Product name</label><input id="jjb-up-name" type="text" placeholder="e.g. Pink designer handbag">
- <label>Price ($)</label><input id="jjb-up-price" type="number" inputmode="decimal" placeholder="e.g. 99">
- <label>Category</label><select id="jjb-up-category"><option>Tops</option><option>Jeans &amp; Bottoms</option><option>Dresses &amp; Skirts</option><option>Sets &amp; Tracksuits</option><option>Shoes</option><option>Bags &amp; Sunglasses</option></select>
- <label>Size</label><input id="jjb-up-size" type="text" placeholder="e.g. Small, Medium, Large — or S, M, L">
- <label>How many left</label><input id="jjb-up-stock" type="text" placeholder="e.g. 1 — or S:2, M:3, L:1">
- <label>Information</label><textarea id="jjb-up-info" rows="4" placeholder="Condition, colour, fabric, details…"></textarea>
- <button class="jjb-big" id="jjb-up-publish" type="button">Publish to Shop</button>
- <p id="jjb-up-status" role="status"></p>
- <div id="jjb-my-items"></div>
-</section>
 <section class="jjb-panel" id="jjb-pay-panel"><button class="jjb-close" data-close type="button">Return</button>
  <h2>Payment Room</h2>
  <p id="jjb-cart-text">Your cart is empty. Tap Shop, pick a piece, tap Buy Now or Add to Cart.</p>
@@ -673,9 +658,9 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
 (function(){"use strict";
 var V="./assets/voice-full2-dec18/";var VQ="?v=en-dec18";
 var FILES={shop:V+"shop-short.mp3"+VQ,
- designers:V+"designers.mp3"+VQ,editorial:V+"editorial.mp3"+VQ,sell:V+"sell-upload.mp3"+VQ,about:V+"about.mp3"+VQ,
+ designers:V+"designers.mp3"+VQ,editorial:V+"editorial.mp3"+VQ,about:V+"about.mp3"+VQ,
  faq:V+"faq.mp3"+VQ,jarvis27:V+"jarvis27.mp3"+VQ,women:V+"women.mp3"+VQ,handbags:V+"handbags.mp3"+VQ,watches:V+"watches.mp3"+VQ,jewelry:V+"jewelry.mp3"+VQ,shoes:V+"shoes.mp3"+VQ,payment:V+"payment.mp3"+VQ,cart:V+"cart.mp3"+VQ,
- tour1:V+"tour-1cat.mp3"+VQ,tour2:V+"tour-2cat.mp3"+VQ,entry:V+"entry-welcome-v3-dec18.mp3"+VQ,splash:V+"splash-voice-v2-dec18.mp3"+VQ,catonly:V+"categories-only-v2-dec18.mp3"+VQ,catall:V+"cat-all.mp3"+VQ,cattops:V+"cat-tops.mp3"+VQ,catjeans:V+"cat-jeans.mp3"+VQ,catdresses:V+"cat-dresses.mp3"+VQ,catsets:V+"cat-sets.mp3"+VQ,catshoes:V+"cat-shoes.mp3"+VQ,catbags:V+"cat-bags.mp3"+VQ,tour3:V+"tour-3.mp3"+VQ,tour4:V+"tour-4.mp3"+VQ,tour5:V+"tour-5.mp3"+VQ,tour6:V+"tour-6.mp3"+VQ,tv01:"./assets/voice-tour-dec18/01-lobby.mp3"+VQ,tv02:"./assets/voice-tour-dec18/02-shop.mp3"+VQ,tv03:"./assets/voice-tour-dec18/03-tops.mp3"+VQ,tv04:"./assets/voice-tour-dec18/04-jeans.mp3"+VQ,tv05:"./assets/voice-tour-dec18/05-dresses.mp3"+VQ,tv06:"./assets/voice-tour-dec18/06-sets.mp3"+VQ,tv07:"./assets/voice-tour-dec18/07-shoes.mp3"+VQ,tv08:"./assets/voice-tour-dec18/08-bags.mp3"+VQ,tv09:"./assets/voice-tour-dec18/09-description.mp3"+VQ,tv10:"./assets/voice-tour-dec18/10-payment.mp3"+VQ,tv11:"./assets/voice-tour-dec18/11-designers.mp3"+VQ,tv12:"./assets/voice-tour-dec18/12-editorial.mp3"+VQ,tv13:"./assets/voice-tour-dec18/13-sell.mp3"+VQ,tv14:"./assets/voice-tour-dec18/14-story.mp3"+VQ,tv15:"./assets/voice-tour-dec18/15-jarvis.mp3"+VQ,tv16:"./assets/voice-tour-dec18/16-care.mp3"+VQ,tv17:"./assets/voice-tour-dec18/17-thankyou.mp3"+VQ};
+ tour1:V+"tour-1cat.mp3"+VQ,tour2:V+"tour-2cat.mp3"+VQ,entry:V+"entry-welcome-v3-dec18.mp3"+VQ,splash:V+"splash-voice-v2-dec18.mp3"+VQ,catonly:V+"categories-only-v2-dec18.mp3"+VQ,catall:V+"cat-all.mp3"+VQ,cattops:V+"cat-tops.mp3"+VQ,catjeans:V+"cat-jeans.mp3"+VQ,catdresses:V+"cat-dresses.mp3"+VQ,catsets:V+"cat-sets.mp3"+VQ,catshoes:V+"cat-shoes.mp3"+VQ,catbags:V+"cat-bags.mp3"+VQ,tour3:V+"tour-3.mp3"+VQ,tour4:V+"tour-4.mp3"+VQ,tour5:V+"tour-5.mp3"+VQ,tour6:V+"tour-6.mp3"+VQ,tv01:"./assets/voice-tour-dec18/01-lobby.mp3"+VQ,tv02:"./assets/voice-tour-dec18/02-shop.mp3"+VQ,tv03:"./assets/voice-tour-dec18/03-tops.mp3"+VQ,tv04:"./assets/voice-tour-dec18/04-jeans.mp3"+VQ,tv05:"./assets/voice-tour-dec18/05-dresses.mp3"+VQ,tv06:"./assets/voice-tour-dec18/06-sets.mp3"+VQ,tv07:"./assets/voice-tour-dec18/07-shoes.mp3"+VQ,tv08:"./assets/voice-tour-dec18/08-bags.mp3"+VQ,tv09:"./assets/voice-tour-dec18/09-description.mp3"+VQ,tv10:"./assets/voice-tour-dec18/10-payment.mp3"+VQ,tv11:"./assets/voice-tour-dec18/11-designers.mp3"+VQ,tv12:"./assets/voice-tour-dec18/12-editorial.mp3"+VQ,tv14:"./assets/voice-tour-dec18/14-story.mp3"+VQ,tv15:"./assets/voice-tour-dec18/15-jarvis.mp3"+VQ,tv16:"./assets/voice-tour-dec18/16-care.mp3"+VQ,tv17:"./assets/voice-tour-dec18/17-thankyou.mp3"+VQ};
 var A={},current=null,unlocked=false,entered=false;
 var voiceEl=new Audio();voiceEl.id="jjb-voice";voiceEl.preload="auto";voiceEl.dataset.k="splash";voiceEl.src=FILES.splash;voiceEl.load();document.body.appendChild(voiceEl);Object.keys(FILES).forEach(function(k){A[k]=voiceEl;});window.__jjbVoiceEl=voiceEl;
 window.__jjbAudio=A;window.__jjbLog=[];
@@ -716,7 +701,7 @@ function welcomeIntro(){window.__jjbWelcomeGuard=true;var tries=0;play("entry");
 
 /* Dec18 main model top, pause, scroll, bottom bounce back up, touch stops (original edge/touch pauses) */
 var __jjbAuto={on:false,dir:1,pos:0,timer:null,pauseUntil:0};
-function __jjbPanelOpen(){if(window.__jjbTourOn)return true;return ["jjb-sell-panel","jjb-pay-panel","jjb-detail-panel"].some(function(p){var e=document.getElementById(p);return e&&e.style.display==="block";});}
+function __jjbPanelOpen(){if(window.__jjbTourOn)return true;return ["jjb-pay-panel","jjb-detail-panel"].some(function(p){var e=document.getElementById(p);return e&&e.style.display==="block";});}
 function __jjbAutoTick(){
  if(__jjbAuto.on&&entered&&Math.abs(window.scrollY-__jjbAuto.pos)>40&&Date.now()-(window.__jjbEnteredAt||0)>1500){__jjbAuto.pauseUntil=Date.now()+15000;__jjbAuto.pos=window.scrollY;log("autoscroll:manual-hold");return;}
  if(!__jjbAuto.on||!entered||Date.now()<__jjbAuto.pauseUntil||__jjbPanelOpen())return;
@@ -765,8 +750,7 @@ function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(spla
 document.getElementById("jjb-enter").addEventListener("click",enter);
 /* film loops during longer splash; enter on voice+hold or diamond */
 /* room intro voices on app nav clicks */
-var ROOMS=[[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/sell|consign/i,"sell"],
- [/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],
+var ROOMS=[[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],
  [/jewel/i,"jewelry"],[/shoe/i,"shoes"],[/^women/i,"women"],
  [/payment/i,"payment"],[/pay \/ cart|^cart/i,"cart"],[/shop|collection/i,"shop"],[/home|lobby/i,"entry"]];
 var lastVoice=0;
@@ -784,7 +768,7 @@ document.addEventListener("click",function(e){
 function appClick(re){var els=[].slice.call(document.querySelectorAll("#root button,#root a"));
  var el=els.find(function(x){return re.test((x.textContent||"").trim())&&(x.textContent||"").trim().length<40;});
  if(el){el.click();return true;}return false;}
-function showPanel(id){["jjb-sell-panel","jjb-pay-panel","jjb-detail-panel"].forEach(function(p){
+function showPanel(id){["jjb-pay-panel","jjb-detail-panel"].forEach(function(p){
  document.getElementById(p).style.display=(p===id?"block":"none");});}
 document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){clearTimeout(window.__jjbDetailTimer);showPanel(null);
  try{voiceEl.pause();}catch(e){}});});
@@ -793,7 +777,7 @@ document.getElementById("jjb-nav").addEventListener("click",function(e){
  if(k==="lobby"){showPanel(null);if(!appClick(/home|lobby/i))appClick(/jjb/i);window.scrollTo({top:0,behavior:"smooth"});play("entry");}
  if(k==="shop"){showPanel(null);renderUpfront(true);play("shop");}
  if(k==="tour"){startPandoraTour();}
- if(k==="sell"){showPanel("jjb-sell-panel");play("sell");renderMine();}
+ 
  if(k==="pay"){showPanel("jjb-pay-panel");renderCart();play("payment");}
 });
 /* Pandora tour Dec18 proper script: page/category shown FIRST, then Pandora speaks the exact banner words, voice end +1.2s = next. English only. */
@@ -810,7 +794,6 @@ var TOURSTEPS=[
  {"badge": "How to Buy", "title": "The Payment Room", "kind": "pay", "text": "This is the Payment Room. Your piece, your size, and your total are here. Pay by PayPal, Cash App, Klarna, card, or Apple Pay. Jeannie confirms with you personally on WhatsApp.", "dur": 10.69, "voice": "tv10"},
  {"badge": "Page Tour", "title": "The Designer Index", "kind": "room", "text": "The Designer Index. The designer names behind the collection. Tap a designer, and their pieces show in the shop.", "dur": 6.0, "room": 2, "voice": "tv11"},
  {"badge": "Page Tour", "title": "The Editorial Room", "kind": "room", "text": "The Editorial Room. Stories and style notes from JJB Stylish, written for our clients.", "dur": 5.21, "room": 3, "voice": "tv12"},
- {"badge": "Page Tour", "title": "Sell With Us", "kind": "room", "text": "Sell With Us. Have a designer piece to sell? Tap Sell at the bottom, add the picture, name, price, size, and how many you have. It appears in the shop.", "dur": 8.35, "room": 4, "voice": "tv13"},
  {"badge": "Page Tour", "title": "Our Story", "kind": "room", "text": "Our Story. Five years of JJB Stylish. Jeannie's executive salon, where the price is right.", "dur": 5.68, "room": 5, "voice": "tv14"},
  {"badge": "Page Tour", "title": "AMA Jarvis-27 Suite", "kind": "room", "text": "The AMA Jarvis-27 Suite. This website was made by AMA, Ask Morpheus Alliance. We make websites, we make mockups, we make brands.", "dur": 9.6, "room": 6, "voice": "tv15"},
  {"badge": "Page Tour", "title": "Client Care and FAQ", "kind": "room", "text": "Client Care. Questions about a piece, your size, delivery, or how to pay? The answers are here, and Jeannie is one WhatsApp message away.", "dur": 7.64, "room": 7, "voice": "tv16"},
@@ -943,7 +926,7 @@ document.getElementById("jjb-cart-clear").addEventListener("click",function(){se
 function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 /* uploader she can sell from */
 function getSaved(){try{return JSON.parse(localStorage.getItem("jjb_saved_items")||"[]");}catch(e){return[];}}
-document.getElementById("jjb-up-publish").addEventListener("click",function(){
+(document.getElementById("jjb-up-publish")||{addEventListener:function(){}}).addEventListener("click",function(){
  var name=document.getElementById("jjb-up-name").value.trim();
  var price=document.getElementById("jjb-up-price").value.trim();
  var info=document.getElementById("jjb-up-info").value.trim();  var size=document.getElementById("jjb-up-size").value.trim();
@@ -965,8 +948,8 @@ document.getElementById("jjb-up-publish").addEventListener("click",function(){
    img.src=r.result;};r.readAsDataURL(file);}
  else save("");
 });
-function renderMine(){var items=getSaved();
- document.getElementById("jjb-my-items").innerHTML=items.length?"<h3>Your pieces in the shop ("+items.length+")</h3>"+
+function renderMine(){var items=getSaved();var __mi=document.getElementById("jjb-my-items");if(!__mi)return;
+ __mi.innerHTML=items.length?"<h3>Your pieces in the shop ("+items.length+")</h3>"+
   items.map(function(x){return "<p>• "+esc(x.name)+" — <b>"+esc(x.price)+"</b>"+(x.size?"<br>Size: "+esc(x.size):"")+(x.stock?"<br>How many left: "+esc(x.stock):"")+((x.description||x.information)?"<br>"+esc(x.description||x.information):"")+"</p>";}).join(""):"";}
 /* products upfront */
 var __jjbItems=[];
@@ -1242,7 +1225,33 @@ function tick(){
 setInterval(tick,300);tick();
 })();
 </script>
-<script>/*Dec18 header PAY/CART opens Payment Room*/document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button.pay-strong");if(!b)return;var p=document.querySelector('#jjb-nav button[data-jjb="pay"]');if(p)p.click();},true);</script></body>
+<script>/*Dec18 header PAY/CART opens Payment Room*/document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button.pay-strong");if(!b)return;var p=document.querySelector('#jjb-nav button[data-jjb="pay"]');if(p)p.click();},true);</script><style>/*jjb-no-resale-dec18: Jeannie is the only seller - no other sellers/merchants*/
+.jjb-no-seller{display:none!important}
+</style>
+<script>/*jjb-no-resale-dec18*/
+(function(){
+var BTN=/sell with us|start a consignment|consignment \(85%\)/i;
+var SEC=/consignment at jjb stylish|submit your item for consignment|consign or sell pre-owned|how does selling and consignment work|have a rare piece with provenance/i;
+function tick(){
+ var root=document.getElementById("root");if(!root)return;
+ root.querySelectorAll("button,a,.room-card-btn").forEach(function(e){
+  var t=(e.textContent||"").trim().replace(/\s+/g," ");
+  if(t.length<90&&BTN.test(t))e.classList.add("jjb-no-seller");
+ });
+ root.querySelectorAll("h1,h2,h3,h4,p,div,span").forEach(function(e){
+  if(e.children.length>3)return;
+  var t=(e.textContent||"").trim();
+  if(t.length<220&&SEC.test(t)){
+   var sec=e.closest("section");
+   if(sec&&!sec.classList.contains("hero"))sec.classList.add("jjb-no-seller");
+   else if(e.tagName!=="DIV"||t.length<90)e.classList.add("jjb-no-seller");
+  }
+ });
+}
+setInterval(tick,400);tick();
+})();
+</script>
+</body>
 </html>
 
 

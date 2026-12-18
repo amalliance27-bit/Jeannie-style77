@@ -20,8 +20,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=Outfit:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,700&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="./assets/index-g2lJu88J.js?v=original-dec18"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BmHfgeZy.css?v=original-dec18">
+    <script type="module" crossorigin src="./assets/index-g2lJu88J.js?v=play-dec18"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BmHfgeZy.css?v=play-dec18">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Jost:wght@500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
 /* AMA entry front: exact copy of main live site cover/warning, short warning */
@@ -414,8 +414,7 @@
       <p class="mockup-brand-subtitle">Grand Opening · December 24, 2026</p>
     </header>
     <section class="mockup-film" aria-label="JJB Stylish anniversary video cover">
-      <video id="bm-cdFilm" muted playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="auto" poster="./assets/jjb-stylish-splash-poster-v2.jpg" src="./assets/jjb-stylish-original-ios.mp4?v=original-dec18" aria-label="JJB Stylish anniversary film"></video>
-      <div class="video-touch-free-overlay" aria-hidden="true"></div>
+      <video id="bm-cdFilm" autoplay muted playsinline webkit-playsinline loop preload="auto" aria-label="JJB Stylish anniversary film"><source src="./assets/jjb-stylish-splash-play-v4.mp4?v=play-dec18" type="video/mp4"><source src="./assets/jjb-stylish-splash-play-v4.webm?v=play-dec18" type="video/webm"></video>
     </section>
     <section class="mockup-invitation" aria-labelledby="bm-invite-title">
       <button class="mockup-diamond" id="bm-cdEnter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
@@ -459,14 +458,10 @@
 var WARNING=["WELCOME","JJB Stylish","Executive Salon","Grand Opening · December 24, 2026","Designed by","AMA","Ask Morpheus Alliance","All rights reserved.","We connect."];
 /* segments cut from main site entrance audio: gong 0-33.6, gleam+welcome 33.6-50.9, song 52.9-end */
 var entered=false,tapped=false,timers=[],musicWanted=true,pressAt=0,filmUnlocked=false,filmShown=false;
-function startFilm(){var film=$("bm-cdFilm");if(!film)return;film.loop=false;film.playsInline=true;film.setAttribute("playsinline","");film.setAttribute("webkit-playsinline","");
-  /* ORIGINAL flow: diamond tap -> countdown splash at once, film plays WITH sound in the tap gesture.
-     No load() reset, no prime-pause. If iOS refuses sound, play muted and unmute on next tap. */
-  if(film.readyState>=1&&film.currentTime>0.05&&!film.ended){try{film.currentTime=0;}catch(e){}}
-  film.muted=false;film.volume=1;
+function startFilm(){var film=$("bm-cdFilm");if(!film)return;film.loop=true;film.muted=true;film.playsInline=true;
+  try{film.currentTime=0;}catch(e){}
   var pp;try{pp=film.play();}catch(e){pp=null;}
-  if(pp&&pp.catch)pp.catch(function(){film.muted=true;var q;try{q=film.play();}catch(e){q=null;}
-    if(q&&q.catch)q.catch(function(){film.addEventListener("canplay",function h(){film.removeEventListener("canplay",h);if(filmShown&&!entered){film.muted=true;var r=film.play();if(r&&r.catch)r.catch(function(){});}});});});}
+  if(pp&&pp.catch)pp.catch(function(){film.muted=true;var q;try{q=film.play();}catch(e){q=null;}if(q&&q.catch)q.catch(function(){});});}
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function $(id){return document.getElementById(id);}
 function claim(){try{var s=navigator.audioSession;if(s)s.type="playback";}catch(e){}}
@@ -500,7 +495,7 @@ function showCountdown(){if(entered)return;
   filmWatch=setInterval(function(){if(entered){clearInterval(filmWatch);return;}
     var t=film?film.currentTime:0;
     if(t>lastT+0.05){lastT=t;stalls=0;}
-    else if(film&&film.paused&&!film.ended){var q=film.play();if(q&&q.catch)q.catch(function(){film.muted=true;var r=film.play();if(r&&r.catch)r.catch(function(){});});stalls++;}},1000);}
+    else if(film&&film.paused){film.muted=true;var q=film.play();if(q&&q.catch)q.catch(function(){});stalls++;}},1000);}
 function enterShop(){if(entered)return;entered=true;
   timers.forEach(clearTimeout);timers=[];
   if(cdTimer)clearInterval(cdTimer);
@@ -522,9 +517,7 @@ $("bm-diamondBtn").addEventListener("click",pressDiamond);
 $("bm-warning").addEventListener("click",function(){if(tapped&&!entered)showCountdown();});
 $("bm-cdEnter").addEventListener("click",enterShop);
 $("bm-countdown").addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#bm-cdEnter"))return;var f=$("bm-cdFilm");if(f&&filmShown&&!entered){f.muted=false;f.volume=1;if(f.paused){var q=f.play();if(q&&q.catch)q.catch(function(){f.muted=true;var r=f.play();if(r&&r.catch)r.catch(function(){});});}}});
-$("bm-cdFilm").addEventListener("ended",function(){var f=$("bm-cdFilm");if(entered)return;f.muted=true;f.loop=true;try{f.currentTime=0;}catch(e){}var q=f.play();if(q&&q.catch)q.catch(function(){});});
 $("bm-cdFilm").addEventListener("error",function(){var f=$("bm-cdFilm");if(filmShown&&!entered&&!f.dataset.retried){f.dataset.retried="1";setTimeout(function(){f.muted=true;var q=f.play();if(q&&q.catch)q.catch(function(){});},600);}});
-try{$("bm-cdFilm").pause();}catch(e){}
 $("bm-song").addEventListener("ended",function(){if(musicWanted&&entered)resumeSong();});
 })();
 </script>

@@ -492,18 +492,18 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
 <script>
 (function(){"use strict";
 var V="./assets/voice-full2-dec18/";
-var FILES={lobby:V+"lobby-chime-voice.mp3",shop:V+"shop-short.mp3",
+var FILES={shop:V+"shop-short.mp3",
  designers:V+"designers.mp3",editorial:V+"editorial.mp3",sell:V+"sell-upload.mp3",about:V+"about.mp3",
  faq:V+"faq.mp3",jarvis27:V+"jarvis27.mp3",women:V+"women.mp3",handbags:V+"handbags.mp3",watches:V+"watches.mp3",jewelry:V+"jewelry.mp3",shoes:V+"shoes.mp3",payment:V+"payment.mp3",cart:V+"cart.mp3",
- tour1:V+"tour-1cat.mp3",tour2:V+"tour-2cat.mp3",gleam:V+"gleam.mp3",catwelcome:V+"categories-welcome.mp3",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3"};
+ tour1:V+"tour-1cat.mp3",tour2:V+"tour-2cat.mp3",entry:V+"entry-welcome-dec18.mp3?v=welcomefix-dec18",catonly:V+"categories-only-dec18.mp3?v=welcomefix-dec18",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3"};
 var A={},current=null,unlocked=false,entered=false;
-Object.keys(FILES).forEach(function(k){var a=new Audio(FILES[k]);a.preload=(k==="lobby"?"auto":"none");a.volume=1;A[k]=a;});
+Object.keys(FILES).forEach(function(k){var a=new Audio(FILES[k]);a.preload=((k==="entry"||k==="catonly")?"auto":"none");a.volume=1;A[k]=a;});
 window.__jjbAudio=A;window.__jjbLog=[];
 function log(m){window.__jjbLog.push(m);}
-function play(k){if(window.__jjbWelcomeGuard&&k!=="catwelcome"&&k!=="gleam"){log("guarded:"+k);return;}var a=A[k];if(!a)return;if(current&&current!==a){try{current.pause();current.currentTime=0;}catch(e){}}
+function play(k){if(window.__jjbWelcomeGuard&&k!=="catonly"&&k!=="entry"){log("guarded:"+k);return;}var a=A[k];if(!a)return;Object.keys(A).forEach(function(x){if(A[x]!==a&&!A[x].paused){try{A[x].pause();A[x].currentTime=0;}catch(e){}}});var film=document.getElementById("jjb-film");if(film&&!film.paused&&k==="entry"){try{film.pause();}catch(e){}}
  current=a;try{a.currentTime=0;}catch(e){}var p=a.play();log("play:"+k);
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
-function unlockAll(){log("single-film");}
+function unlockAll(){["entry","catonly"].forEach(function(k){var a=A[k];if(!a||!a.paused)return;a.muted=true;a.volume=0;var p=a.play();var done=function(){try{a.pause();a.currentTime=0;}catch(e){}a.muted=false;a.volume=1;log("unlocked:"+k);};if(p&&p.then)p.then(done).catch(function(){a.muted=false;a.volume=1;log("unlock-blocked:"+k);});else done();});log("unlock-entry");}
 function tick(){var t=new Date("2027-01-01T20:00:00Z")-new Date();if(t<0)t=0;
  var d=Math.floor(t/864e5),h=Math.floor(t/36e5)%24,m=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
  function pad(n){return (n<10?"0":"")+n;}document.getElementById("jjb-cdDays").textContent=pad(d);document.getElementById("jjb-cdHours").textContent=pad(h);document.getElementById("jjb-cdMins").textContent=pad(m);document.getElementById("jjb-cdSecs").textContent=pad(s);}
@@ -521,7 +521,7 @@ document.getElementById("jjb-diamond").addEventListener("click",function(){
   film.addEventListener("click",function(){film.muted=false;},{once:true});});
  splashTimer=setTimeout(enter,14000);
 });
-function welcomeIntro(){window.__jjbWelcomeGuard=true;play("gleam");A.catwelcome.onended=function(){window.__jjbWelcomeGuard=false;log("welcome-ended");};A.gleam.onended=function(){setTimeout(function(){play("catwelcome");},450);};setTimeout(function(){window.__jjbWelcomeGuard=false;},20000);}
+function welcomeIntro(){window.__jjbWelcomeGuard=true;play("entry");A.catonly.onended=function(){window.__jjbWelcomeGuard=false;log("welcome-ended");};A.entry.onended=function(){if(current!==A.entry)return;setTimeout(function(){if(current===A.entry)play("catonly");},450);};setTimeout(function(){window.__jjbWelcomeGuard=false;},25000);}
 function goLobby(){showPanel(null);window.__jjbCat="All";renderUpfront();window.scrollTo({top:0,behavior:"smooth"});welcomeIntro();log("logo-lobby");}
 window.__jjbGoLobby=goLobby;
 function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(splashTimer);var film=document.getElementById("jjb-film");try{film.pause();}catch(e){}
@@ -529,7 +529,7 @@ function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(spla
  document.getElementById("jjb-nav").style.display="block";
  document.body.classList.add("jjb-in");
  renderUpfront();window.scrollTo(0,0);welcomeIntro();
- document.addEventListener("pointerdown",function once(){if(current===A.gleam&&A.gleam.paused&&A.gleam.currentTime<0.2){play("gleam");}},{once:true});
+ document.addEventListener("pointerdown",function once(){if(current===A.entry&&A.entry.paused&&A.entry.currentTime<0.2){play("entry");}},{once:true});
  log("entered");}
 document.getElementById("jjb-enter").addEventListener("click",enter);
 document.getElementById("jjb-film").addEventListener("ended",enter);
@@ -537,7 +537,7 @@ document.getElementById("jjb-film").addEventListener("ended",enter);
 var ROOMS=[[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/sell|consign/i,"sell"],
  [/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],
  [/jewel/i,"jewelry"],[/shoe/i,"shoes"],[/^women/i,"women"],
- [/payment/i,"payment"],[/pay \/ cart|^cart/i,"cart"],[/shop|collection/i,"shop"],[/home|lobby/i,"lobby"]];
+ [/payment/i,"payment"],[/pay \/ cart|^cart/i,"cart"],[/shop|collection/i,"shop"],[/home|lobby/i,"entry"]];
 var lastVoice=0;
 document.addEventListener("click",function(e){
  if(!entered)return;
@@ -559,7 +559,7 @@ document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener
  if(current){try{current.pause();}catch(e){}}});});
 document.getElementById("jjb-nav").addEventListener("click",function(e){
  var b=e.target.closest("button[data-jjb]");if(!b)return;var k=b.getAttribute("data-jjb");
- if(k==="lobby"){showPanel(null);if(!appClick(/home|lobby/i))appClick(/jjb/i);window.scrollTo({top:0,behavior:"smooth"});play("lobby");}
+ if(k==="lobby"){showPanel(null);if(!appClick(/home|lobby/i))appClick(/jjb/i);window.scrollTo({top:0,behavior:"smooth"});play("entry");}
  if(k==="shop"){showPanel(null);renderUpfront(true);play("shop");}
  if(k==="tour"){showPanel("jjb-tour-panel");tourGo(0);}
  if(k==="sell"){showPanel("jjb-sell-panel");play("sell");renderMine();}

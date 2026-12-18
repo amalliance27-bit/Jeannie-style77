@@ -1060,6 +1060,15 @@ function renderUpfront(scroll){
 })();
 </script>
 <script>/*Dec18 Close becomes Return*/(function(){function fix(){document.querySelectorAll("button").forEach(function(b){var t=(b.textContent||"").trim();if(t==="Close"||t==="Close Article"||t==="✕ Close")b.textContent="Return";});}fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});})();</script>
+<style>/*Dec18 Jarvis button+room no wrap*/
+.matrix-atelier-button{flex-wrap:nowrap!important;white-space:nowrap!important;max-width:calc(100vw - 16px)!important;padding-left:14px!important;padding-right:14px!important;gap:8px!important}
+.matrix-atelier-button *{white-space:nowrap!important;flex-shrink:0!important}
+.matrix-atelier-text{letter-spacing:.12em!important;font-size:11px!important}
+.room-card-btn,.room-card-btn *{white-space:nowrap!important}
+.room-card-btn>div{min-width:0!important;overflow:hidden!important}
+.room-card-btn>div>div{overflow:hidden!important;text-overflow:ellipsis!important}
+</style>
+<script>/*Dec18 remove Jarvis at your service*/(function(){function fix(){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){var t=n.nodeValue;if(!t||!/jarvis/i.test(t))continue;var u=t.replace(/Jarvis-27\s*@\s*your Service/i,"AMA Jarvis-27 Suite").replace(/JARVIS-27\s*@\s*YOUR SERVICE/g,"JARVIS-27").replace(/JARVIS-27\s+AT\s+YOUR\s+SERVICE/gi,"JARVIS-27").replace(/\s*@\s*your service/gi,"").replace(/\s+at your service/gi,"");if(u!==t){n.nodeValue=u;var p=n.parentElement;if(p&&p.tagName==="H1"){p.style.whiteSpace="nowrap";p.style.fontSize="min(30px,7.5vw)";}}}}fix();var q=false;new MutationObserver(function(){if(q)return;q=true;requestAnimationFrame(function(){q=false;fix();});}).observe(document.body,{childList:true,subtree:true});})();</script>
 </body>
 </html>
 

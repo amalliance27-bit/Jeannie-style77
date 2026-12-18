@@ -1102,8 +1102,9 @@ var HOME=/Jeannie.s style|Find your next signature piece|Complete Collection/i;
 function roomTick(){
  var root=document.getElementById("root");if(!root)return;
  var heads=[].slice.call(root.querySelectorAll("h1,h2,h3")).map(function(e){return e.textContent||"";}).join(" | ");
- if(ROOM.test(heads)){if(!document.body.classList.contains("jjb-room-page")){document.body.classList.add("jjb-room-page");window.scrollTo(0,0);}}
- else if(HOME.test(heads)){if(document.body.classList.contains("jjb-room-page")){document.body.classList.remove("jjb-room-page");window.scrollTo(0,0);}}
+ var hero=root.querySelector(".hero");
+ if(hero||HOME.test(heads)&&!ROOM.test(heads)){if(document.body.classList.contains("jjb-room-page")){document.body.classList.remove("jjb-room-page");}}
+ else if(ROOM.test(heads)){if(!document.body.classList.contains("jjb-room-page")){document.body.classList.add("jjb-room-page");window.scrollTo(0,0);}}
  /* no signature (article/detail/menu overlay): keep last state */
 }
 setInterval(roomTick,350);roomTick();
@@ -1217,6 +1218,26 @@ body.jjb-jarvis-room #root .mb-14 span{white-space:nowrap!important;overflow:hid
 <style>/*maggi-hero-restore-dec18: front restored as before, only hero model picture widened, nothing removed*/
 .heroimg{background-size:cover!important;background-position:50% 14%!important}
 </style>
+<style>/*jjb-model-top-dec18: Grand Opening belongs on splash alone, not repeated green on main; model picture back at top*/
+.jjb-grand-repeat{display:none!important}
+body.jjb-in:not(.jjb-room-page) #root .hero{display:grid!important}
+</style>
+<script>/*jjb-model-top-dec18*/
+(function(){
+function tick(){
+ var root=document.getElementById("root");if(!root)return;
+ var heads=root.querySelectorAll("h1,h2,h3");
+ for(var i=0;i<heads.length;i++){
+  if(/JJB Stylish Opens January 1/.test(heads[i].textContent||"")){
+   var e=heads[i];
+   while(e&&e.parentElement&&e.parentElement.tagName!=="MAIN"&&e.parentElement!==root){e=e.parentElement;}
+   if(e&&!e.classList.contains("hero")){e.classList.add("jjb-grand-repeat");}
+  }
+ }
+}
+setInterval(tick,300);tick();
+})();
+</script>
 </body>
 </html>
 

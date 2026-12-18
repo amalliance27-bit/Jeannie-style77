@@ -518,7 +518,7 @@ var V="./assets/voice-full2-dec18/";
 var FILES={splash:"./assets/jjb-splash-audio-full2.mp3?v=effect-dec18",lobby:V+"lobby-chime-voice.mp3",shop:V+"shop-short.mp3",
  designers:V+"designers.mp3",editorial:V+"editorial.mp3",sell:V+"sell-upload.mp3",about:V+"about.mp3",
  faq:V+"faq.mp3",jarvis27:V+"jarvis27.mp3",women:V+"women.mp3",handbags:V+"handbags.mp3",watches:V+"watches.mp3",jewelry:V+"jewelry.mp3",shoes:V+"shoes.mp3",payment:V+"payment.mp3",cart:V+"cart.mp3",
- tour1:V+"tour-1cat.mp3",tour2:V+"tour-2cat.mp3",gleam:V+"gleam.mp3",catwelcome:V+"categories-welcome.mp3",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3"};
+ tour1:V+"tour-1.mp3",tour2:V+"tour-2.mp3",welcome:V+"lobby-voice.mp3",gleam:V+"gleam.mp3",catwelcome:V+"categories-welcome.mp3",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6-thankyou.mp3"};
 var A={},current=null,unlocked=false,entered=false;
 Object.keys(FILES).forEach(function(k){var a=new Audio(FILES[k]);a.preload=((k==="lobby"||k==="splash"||k==="gleam")?"auto":"none");a.volume=1;A[k]=a;});
 window.__jjbAudio=A;window.__jjbLog=[];
@@ -538,17 +538,20 @@ document.getElementById("jjb-diamond").addEventListener("click",function(){
  var ei=document.getElementById("jjb-effect-img");if(ei){ei.src="./assets/jjb-splash-effect-dec18.webp?v=effect-dec18&r="+Date.now();}
  tick();setInterval(tick,1000);
  play("splash");A.splash.onended=enter;log("effect-run");
- splashTimer=setTimeout(enter,13000);
+ A.splash.addEventListener("playing",function once(){if(splashTimer)clearTimeout(splashTimer);
+  var remain=(isFinite(A.splash.duration)?A.splash.duration-A.splash.currentTime:12)+1.5;
+  splashTimer=setTimeout(enter,remain*1000);log("splash-full-course:"+remain.toFixed(1));},{once:true});
+ splashTimer=setTimeout(function(){if(A.splash.paused&&A.splash.currentTime<0.2)enter();},25000);
 });
 function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(splashTimer);try{A.splash.pause();}catch(e){}
  document.getElementById("jjb-splash").style.display="none";
  document.getElementById("jjb-nav").style.display="block";
  document.body.classList.add("jjb-in");
  renderUpfront();window.scrollTo(0,0);
- play("gleam");A.gleam.onended=function(){setTimeout(function(){play("catwelcome");},450);};
+ play("gleam");A.gleam.onended=function(){setTimeout(function(){play("welcome");A.welcome.onended=function(){setTimeout(function(){play("catwelcome");},450);};},450);};
  document.addEventListener("pointerdown",function once(){if(current===A.gleam&&A.gleam.paused&&A.gleam.currentTime<0.2){play("gleam");}},{once:true});
  log("entered");}
-document.getElementById("jjb-enter").addEventListener("click",enter);
+document.getElementById("jjb-enter").addEventListener("click",function(){if(A.splash.paused&&!entered){play("splash");}log("splash-holds-till-voice-ends");});
 /* room intro voices on app nav clicks */
 var ROOMS=[[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/sell|consign/i,"sell"],
  [/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],
@@ -581,12 +584,12 @@ document.getElementById("jjb-nav").addEventListener("click",function(e){
 });
 /* tour */
 var TOUR=[
- "Welcome to JJB Stylish. I am Pandora, your guide. The categories are right in front of you. Everything you see is ready to buy.",
- "Tap a category. Tops, Jeans and Bottoms, Dresses and Skirts, Sets and Tracksuits, Shoes, or Bags and Sunglasses. Only that category will show, with pictures and prices.",
+ "Welcome to JJB Stylish. I am Pandora, your guide. This is the main lobby. Everything you see is ready to buy.",
+ "Tap Shop to see all of Jeannie's pieces up front, with pictures and prices. Tap any piece to see it close up.",
  "Found something you love? Tap Add to Cart, or tap Buy Now to go straight to payment.",
  "To pay, open your cart and tap Pay. You can pay by PayPal, Cash App, Klarna, card, or Apple Pay. Your order goes to Jeannie on WhatsApp, and she confirms your payment and delivery with you personally.",
  "Selling with us is easy. Tap Sell and Upload, add your picture, name, price and information, and your piece appears in the shop.",
- "That is the tour. Happy shopping, and welcome to the family."];
+ "That is the tour. Happy shopping, and welcome to the family. Thank you."];
 var tourI=0;
 function tourGo(i){tourI=Math.max(0,Math.min(TOUR.length-1,i));
  if(tourI===0||tourI===1||tourI===2){showPanel("jjb-tour-panel");renderUpfront();var u=document.getElementById("jjb-upfront");if(u)u.scrollIntoView();}

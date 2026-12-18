@@ -166,7 +166,12 @@ body.jjb-touring .rooms-drop-panel{visibility:hidden!important;pointer-events:no
 body.jjb-jarvis-room #jjb-upfront,body.jjb-jarvis-room .hero{display:none!important}
 #root div:has(>.mb-14 #jjb-jarvis-video){display:flex!important;flex-direction:column!important}
 #root div:has(>.mb-14 #jjb-jarvis-video)>.mb-14:has(#jjb-jarvis-video){order:-1!important;margin-bottom:20px!important}
-</style></head>
+</style><style>/*Dec18 screenshot fix: collection kicker one line + hero picture full width pronounced*/
+.herocopy .kicker{font-size:min(13.5px,3.45vw)!important;letter-spacing:.13em!important;white-space:nowrap!important}
+.heroimg{background-size:cover!important;background-position:50% 16%!important;width:100%!important}
+@media(max-width:700px){.heroimg{min-height:64svh!important}}
+</style>
+</head>
   <body>
     <div id="root"></div>
 

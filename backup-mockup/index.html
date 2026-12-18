@@ -86,6 +86,38 @@ main p,main li{font-size:max(17px,1em);font-weight:600}
 #jjb-detail-panel .ddesc{font-size:22px!important;font-weight:600;line-height:1.65}
 footer p,footer a,.foot p,.foot a,small{font-size:15px!important;font-weight:700!important}
 .cover-property{font-size:14px!important;font-weight:700}
+</style><style>/*Maggi Dec18 JJB restore + splash bright/bold + bottom small up + old round out, bottom Tour sync*/
+header.header .brand>span{padding:6px 14px!important}
+header.header .brand b:after{content:"J J B"!important;font-size:24px!important;letter-spacing:.14em!important}
+@media(max-width:380px){header.header .brand b:after{font-size:21px!important}header.header .brand>span{padding:6px 10px!important}}
+aside[aria-label="Pandora Audio Tour Guide"]{display:none!important}
+#jjb-splash .jjbcd-eyebrow{font-weight:800!important}
+#jjb-splash .jjbcd-countdown .jjbcd-eyebrow{color:#ffe9b8!important}
+#jjb-splash .jjbcd-brand .jjbcd-eyebrow{color:#5c451f!important}
+#jjb-splash .jjbcd-brand-name{font-weight:800!important;filter:brightness(1.18) saturate(1.15)}
+#jjb-splash .jjbcd-brand-style{color:#c2185b!important;font-weight:800!important}
+#jjb-splash .jjbcd-brand-subtitle{color:#043e30!important;font-weight:800!important}
+#jjb-splash .jjbcd-invitation .jjbcd-eyebrow{color:#c2185b!important}
+#jjb-splash .jjbcd-invitation h2{font-weight:700!important;color:#043e30!important}
+#jjb-splash .jjbcd-label{color:#eafff3!important;font-weight:700!important}
+#jjb-splash .jjbcd-value{font-weight:700!important}
+/* small fonts at bottom only, main ones untouched */
+#jjb-splash .jjbcd-occasion{font-size:14px!important;font-weight:700!important;color:#334155!important}
+#jjb-splash .jjbcd-details dt{font-size:11px!important;font-weight:800!important;color:#475569!important}
+#jjb-splash .jjbcd-details dd{font-size:min(18px,4.6vw)!important}
+#jjb-splash .jjbcd-details small{font-size:12.5px!important;font-weight:700!important;color:#334155!important}
+#jjb-splash .jjbcd-offering{font-size:13.5px!important;font-weight:700!important;color:#334155!important;line-height:1.45!important}
+#jjb-splash .ama{font-size:14px!important;font-weight:700!important;color:#073f35!important}
+#jjb-splash .jjbcd-property{font-size:14px!important;font-weight:800!important}
+#jjb-splash .jjbcd-footer a{font-size:15px!important;font-weight:800!important;color:#fff7e0!important}
+/* bottom Tour: compact sheet, page moves behind it, synced */
+#jjb-tour-panel{inset:auto 0 84px 0!important;max-height:44svh!important;overflow:auto!important;padding:14px 16px 16px!important;border-top:3px solid #d4af37;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.55)}
+#jjb-tour-panel h2{font-size:26px!important;margin:0!important}
+#jjb-tour-step{font-size:15px!important;font-weight:800;color:#fde68a;margin:4px 0!important}
+#jjb-tour-text{font-size:19px!important;line-height:1.5!important;min-height:0!important;margin:6px 0!important;font-weight:700}
+#jjb-tour-panel .jjb-big{display:inline-block!important;width:48%!important;margin:8px 1% 0 0!important;padding:14px 4px!important;font-size:18px!important}
+#jjb-tour-panel .jjb-close{padding:8px 14px!important}
+.jjb-card .ds{font-size:15px!important;font-weight:600!important;line-height:1.45;color:#334155;margin:6px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 </style></head>
   <body>
     <div id="root"></div>
@@ -684,27 +716,48 @@ document.getElementById("jjb-nav").addEventListener("click",function(e){
  if(k==="sell"){showPanel("jjb-sell-panel");play("sell");renderMine();}
  if(k==="pay"){showPanel("jjb-pay-panel");renderCart();play("payment");}
 });
-/* tour */
+/* tour: ORIGINAL synchronized system in new site — page to page on button/voice end, welcome synced (home>shop>designers>editorial>sell>about>jarvis27>faq) */
 var TOUR=[
- "Welcome to JJB Stylish. I am Pandora, your guide. The categories are right in front of you. Everything you see is ready to buy.",
- "Tap a category. Tops, Jeans and Bottoms, Dresses and Skirts, Sets and Tracksuits, Shoes, or Bags and Sunglasses. Only that category will show, with pictures and prices.",
- "Found something you love? Tap Add to Cart, or tap Buy Now to go straight to payment.",
- "To pay, open your cart and tap Pay. You can pay by PayPal, Cash App, Klarna, card, or Apple Pay. Your order goes to Jeannie on WhatsApp, and she confirms your payment and delivery with you personally.",
- "Selling with us is easy. Tap Sell and Upload, add your picture, name, price and information, and your piece appears in the shop.",
- "That is the tour. Happy shopping, and welcome to the family."];
-var tourI=0;
-function tourGo(i){tourI=Math.max(0,Math.min(TOUR.length-1,i));
- if(tourI===0||tourI===1||tourI===2){showPanel("jjb-tour-panel");renderUpfront();var u=document.getElementById("jjb-upfront");if(u)u.scrollIntoView();}
- if(tourI===3){showPanel("jjb-tour-panel");renderCart();}
- if(tourI===4){showPanel("jjb-tour-panel");}
- if(tourI===5){showPanel("jjb-tour-panel");renderUpfront();}
- document.getElementById("jjb-tour-step").textContent="Step "+(tourI+1)+" of "+TOUR.length;
- document.getElementById("jjb-tour-text").textContent=TOUR[tourI];
- document.getElementById("jjb-tour-next").textContent=tourI===TOUR.length-1?"Finish ✓":"Next ▶";
- play("tour"+(tourI+1));}
+ {view:"home",title:"The Main Lobby",voice:"entry",re:/home|lobby/i,text:"Welcome to JJB Stylish. I am Pandora, your guide. This is the main lobby."},
+ {view:"shop",title:"The Shop",voice:"shop",re:/^shop|collection/i,text:"The Shop. Categories are right in front of you, pictures and prices, everything ready to buy."},
+ {view:"designers",title:"The Designer Index",voice:"designers",re:/designer/i,text:"The Designer Index. The great fashion houses, in one place."},
+ {view:"editorial",title:"The Editorial Room",voice:"editorial",re:/editorial/i,text:"The Editorial Room. Stories and guides from our experts."},
+ {view:"sell",title:"Sell With Us",voice:"sell",re:/sell|consign/i,text:"Sell With Us. Add your picture, name and price, and your piece appears in the shop."},
+ {view:"about",title:"Our Story",voice:"about",re:/about|our story/i,text:"Our Story. Five years of style, care and trust."},
+ {view:"jarvis27",title:"AMA Jarvis-27 Suite",voice:"jarvis27",re:/jarvis/i,text:"The AMA Jarvis-27 Suite. Pandora and Jarvis, at your service."},
+ {view:"faq",title:"Client Care & FAQ",voice:"faq",re:/faq|client care|help/i,text:"Client Care. Questions answered, and help whenever you need it. That is the tour. Happy shopping, and welcome to the family."}];
+var tourI=0,tourOn=false,tourTimer=null;
+function tourStop(resume){tourOn=false;if(tourTimer)clearTimeout(tourTimer);showPanel(null);try{voiceEl.pause();}catch(e){}if(resume)startAutoScroll(4000);log("tour:stop");}
+window.__jjbTourStop=tourStop;
+function tourGo(i){
+ tourI=Math.max(0,Math.min(TOUR.length-1,i));tourOn=true;
+ if(tourTimer)clearTimeout(tourTimer);
+ __jjbAuto.on=false; /* page holds while Pandora speaks — synced */
+ var step=TOUR[tourI];
+ showPanel("jjb-tour-panel");
+ document.querySelector("#jjb-tour-panel h2").textContent="Pandora Tour — "+step.title;
+ document.getElementById("jjb-tour-step").textContent="Step "+(tourI+1)+" of "+TOUR.length+" · "+step.title;
+ document.getElementById("jjb-tour-text").textContent=step.text;
+ document.getElementById("jjb-tour-next").textContent=tourI===TOUR.length-1?"Finish \u2713":"Next Page \u25b6";
+ document.getElementById("jjb-tour-back").style.visibility=tourI===0?"hidden":"visible";
+ /* move the page itself, original nextView chain */
+ if(step.view==="home"){renderUpfront();restoreModelTop();window.scrollTo(0,0);}
+ else if(step.view==="shop"){renderUpfront(true);}
+ else if(step.view==="sell"){appClick(step.re);}
+ else{appClick(step.re);}
+ window.__jjbWelcomeGuard=false; /* tour voice never fights the welcome */
+ play(step.voice);log("tour:"+step.view);
+ voiceEl.onended=function(){
+   if(!tourOn||current!==step.voice)return;
+   tourTimer=setTimeout(function(){ /* original 1.2s sync gap */
+     if(!tourOn)return;
+     if(tourI<TOUR.length-1)tourGo(tourI+1);else tourStop(true);
+   },1200);};
+}
 document.getElementById("jjb-tour-next").addEventListener("click",function(){
- if(tourI===TOUR.length-1){showPanel(null);renderUpfront(true);}else tourGo(tourI+1);});
+ if(tourI===TOUR.length-1)tourStop(true);else tourGo(tourI+1);});
 document.getElementById("jjb-tour-back").addEventListener("click",function(){tourGo(tourI-1);});
+document.querySelector("#jjb-tour-panel .jjb-close").addEventListener("click",function(){tourStop(true);});
 /* cart */
 function getCart(){try{return JSON.parse(localStorage.getItem("jjb_cart")||"[]");}catch(e){return[];}}
 function setCart(c){localStorage.setItem("jjb_cart",JSON.stringify(c));}
@@ -744,12 +797,12 @@ document.getElementById("jjb-up-publish").addEventListener("click",function(){
 });
 function renderMine(){var items=getSaved();
  document.getElementById("jjb-my-items").innerHTML=items.length?"<h3>Your pieces in the shop ("+items.length+")</h3>"+
-  items.map(function(x){return "<p>• "+esc(x.name)+" — <b>"+esc(x.price)+"</b></p>";}).join(""):"";}
+  items.map(function(x){return "<p>• "+esc(x.name)+" — <b>"+esc(x.price)+"</b>"+((x.description||x.information)?"<br>"+esc(x.description||x.information):"")+"</p>";}).join(""):"";}
 /* products upfront */
 var __jjbItems=[];
 function card(x,idx){var img=x.photoData||x.photo||x.image||"";
  return '<div class="jjb-card">'+(img?'<img data-view="'+idx+'" src="'+esc(img)+'" alt="'+esc(x.name)+'" loading="eager" decoding="async" onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src.replace(\'https://amalliance27-bit.github.io/Jeannie-style77/\',\'https://raw.githubusercontent.com/amalliance27-bit/Jeannie-style77/main/\');}">':"")+
-  '<div class="in"><div class="cat">'+esc(x.category||"Tops")+'</div><div class="nm">'+esc(x.name)+'</div><div class="pr">'+esc(x.price)+'</div>'+
+  '<div class="in"><div class="cat">'+esc(x.category||"Tops")+'</div><div class="nm">'+esc(x.name)+'</div><div class="pr">'+esc(x.price)+'</div>'+(x.description?'<div class="ds">'+esc(x.description)+'</div>':"")+
   '<button type="button" data-view="'+idx+'" style="background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;border:0">Description</button>'+
   '<button type="button" data-view="'+idx+'">Buy Now</button>'+
   '<button type="button" data-add="'+esc(x.name)+'" data-price="'+esc(x.price)+'">Add to Cart</button></div></div>';}

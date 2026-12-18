@@ -31,6 +31,7 @@ setInterval(function(){document.querySelectorAll("audio,video").forEach(function
 </script>
 <script type="module" crossorigin src="./assets/index-jjbdec18c.js?v=jjb-jan1-dec18"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BmHfgeZy.css?v=full2-dec18">
+<style>/*Dec18 hero model pictures slower: 20s to 40s cycle, 10s each*/.heroimg{animation-duration:40s!important}</style>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Jost:wght@500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>/*Jan date no wrap Dec18*/.jjbcd-brand-subtitle{white-space:nowrap!important;font-size:min(11px,2.85vw)!important;letter-spacing:.08em!important}.jjbcd-brand-subtitle:before,.jjbcd-brand-subtitle:after{flex:1 1 8px;min-width:6px;width:auto}.jjbcd-details dd,.jjbcd-occasion,.jjbcd-offering{white-space:nowrap}.jjbcd-details dd{font-size:min(17px,4.4vw)}</style><style>/*tight splash one screen Dec18*/#jjb-splash .jjbcd-brand-subtitle{font-size:min(13px,3.35vw)!important}#jjb-splash .jjbcd-film{aspect-ratio:auto!important;height:20.5svh}#jjb-splash .jjbcd-diamond{width:92px;height:82px}#jjb-splash .ama{font-size:12px!important;line-height:1.35!important;margin:4px 0 0}#jjb-splash .jjbcd-brand-name{font-size:clamp(30px,4.6vh,44px)}#jjb-splash .jjbcd-brand-style{font-size:clamp(21px,3.2vh,30px)}</style><style>/*Dec18 silver fix + item detail*/#jjb-upfront .cat{height:auto!important;background:none!important;min-height:0!important;position:static!important;overflow:visible!important}
 #jjb-upfront .cat:after,#jjb-upfront .cat:before{display:none!important;content:none!important;background:none!important}
@@ -622,7 +623,7 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
 #jjb-d-size-msg{font-size:20px;font-weight:900;color:#fda4af;min-height:26px;margin:10px 0 0}
 .jjb-rm{margin-left:10px;padding:6px 12px;border-radius:10px;border:2px solid #d4af37;background:#1e1b4b;color:#fff;font-size:16px;font-weight:900;cursor:pointer}
 </style>
-<section class="jjb-panel" id="jjb-detail-panel"><button class="jjb-close" data-close type="button">✕ Close</button>
+<section class="jjb-panel" id="jjb-detail-panel"><button class="jjb-close" data-close type="button">Return</button>
  <p class="dcat" id="jjb-d-cat"></p><h2 id="jjb-d-name"></h2>
  <img id="jjb-d-img" alt="">
  <p class="dprice" id="jjb-d-price"></p>
@@ -637,7 +638,7 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
  <h2 class="jjb-tour-title" id="jjb-tour-title">Pandora Tour</h2><p id="jjb-tour-text"></p>
  <button id="jjb-tour-stop" type="button">■ Stop Tour</button>
 </section>
-<section class="jjb-panel" id="jjb-sell-panel"><button class="jjb-close" data-close type="button">✕ Close</button>
+<section class="jjb-panel" id="jjb-sell-panel"><button class="jjb-close" data-close type="button">Return</button>
  <h2>Sell With Us — Upload</h2>
  <p>Add your picture, name, price, size, how many loaded / left and information. Your piece appears in the shop on this phone right away, ready to sell.</p>
  <label>Picture</label><input id="jjb-up-photo" type="file" accept="image/*">
@@ -651,7 +652,7 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
  <p id="jjb-up-status" role="status"></p>
  <div id="jjb-my-items"></div>
 </section>
-<section class="jjb-panel" id="jjb-pay-panel"><button class="jjb-close" data-close type="button">✕ Close</button>
+<section class="jjb-panel" id="jjb-pay-panel"><button class="jjb-close" data-close type="button">Return</button>
  <h2>Payment Room</h2>
  <p id="jjb-cart-text">Your cart is empty. Tap Shop, pick a piece, tap Buy Now or Add to Cart.</p>
  <div id="jjb-cart-items"></div>
@@ -1039,6 +1040,7 @@ function renderUpfront(scroll){
 }
 })();
 </script>
+<script>/*Dec18 Close becomes Return*/(function(){function fix(){document.querySelectorAll("button").forEach(function(b){var t=(b.textContent||"").trim();if(t==="Close"||t==="Close Article"||t==="✕ Close")b.textContent="Return";});}fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});})();</script>
 </body>
 </html>
 

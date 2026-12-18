@@ -479,6 +479,18 @@ body.jjb-in{padding-bottom:86px}
 .jjb-big{display:block;width:100%;margin:16px 0;padding:16px;font-size:20px;font-weight:800;border:0;border-radius:999px;background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
 .jjb-close{position:sticky;top:0;float:right;padding:10px 18px;font-size:17px;font-weight:700;border-radius:999px;border:2px solid #d4af37;background:#1e1b4b;color:#fff;cursor:pointer}
 #jjb-tour-text{font-size:21px;line-height:1.6;min-height:150px}
+body.jjb-in #root>div{display:flex!important;flex-direction:column!important}
+body.jjb-in #root>div>*{order:3}body.jjb-in #root header{order:0}body.jjb-in #root main{display:contents!important}
+body.jjb-in #root .hero{order:1}body.jjb-in #jjb-upfront{order:2}
+body.jjb-in #root main>*{order:3}body.jjb-in #root main>.hero{order:1}
+#jjb-tour-banner{position:fixed;left:10px;right:10px;bottom:96px;z-index:99996;display:none;background:rgba(22,11,46,.97);color:#fff;font-family:system-ui;border:2px solid #d4af37;border-radius:18px;padding:14px 16px;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+#jjb-tour-banner .jjb-tour-badge{font-size:15px;font-weight:900;letter-spacing:.08em;color:#f9a8d4;text-transform:uppercase}
+#jjb-tour-banner .jjb-tour-title{font-family:Georgia,serif;font-size:27px;margin:2px 0;color:#fff}
+#jjb-tour-banner p{font-size:19px;font-weight:600;line-height:1.5;margin:4px 0 10px;max-height:24vh;overflow:auto}
+#jjb-tour-stop{display:block;width:100%;padding:13px;font-size:18px;font-weight:900;border:2px solid #d4af37;border-radius:999px;background:#1e1b4b;color:#fff;cursor:pointer}
+
+
+
 #jjb-upfront{background:#160b2e;color:#fff;font-family:system-ui;padding:16px 12px 90px}
 #jjb-cats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:900px;margin:10px auto 4px}
 .jjb-chip{padding:12px 14px;border-radius:999px;border:2px solid #d4af37;background:#1e1b4b;color:#fff;font-size:16px;font-weight:800;cursor:pointer}
@@ -580,10 +592,9 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
  <button class="jjb-big" id="jjb-d-add" type="button" style="background:#1e1b4b;border:2px solid #d4af37">Add to Cart — Go to Pay Page</button>
  <button class="jjb-big" data-close type="button" style="background:#1e1b4b;border:2px solid #d4af37">◀ Back to Shop</button>
 </section>
-<section class="jjb-panel" id="jjb-tour-panel"><button class="jjb-close" data-close type="button">✕ Close</button>
- <h2>Pandora Tour</h2><p id="jjb-tour-step"></p><p id="jjb-tour-text"></p>
- <button class="jjb-big" id="jjb-tour-next" type="button">Next ▶</button>
- <button class="jjb-big" id="jjb-tour-back" type="button" style="background:#1e1b4b;border:2px solid #d4af37">◀ Back</button>
+<section id="jjb-tour-banner" aria-label="Pandora virtual tour"><div class="jjb-tour-badge" id="jjb-tour-badge">Pandora Virtual Tour</div>
+ <h2 class="jjb-tour-title" id="jjb-tour-title">Pandora Tour</h2><p id="jjb-tour-text"></p>
+ <button id="jjb-tour-stop" type="button">■ Stop Tour</button>
 </section>
 <section class="jjb-panel" id="jjb-sell-panel"><button class="jjb-close" data-close type="button">✕ Close</button>
  <h2>Sell With Us — Upload</h2>
@@ -655,7 +666,7 @@ function welcomeIntro(){window.__jjbWelcomeGuard=true;var tries=0;play("entry");
 
 /* Dec18 main model top, pause, scroll, bottom bounce back up, touch stops (original edge/touch pauses) */
 var __jjbAuto={on:false,dir:1,pos:0,timer:null,pauseUntil:0};
-function __jjbPanelOpen(){return ["jjb-sell-panel","jjb-pay-panel","jjb-detail-panel"].some(function(p){var e=document.getElementById(p);return e&&e.style.display==="block";});}
+function __jjbPanelOpen(){if(window.__jjbTourOn)return true;return ["jjb-sell-panel","jjb-pay-panel","jjb-detail-panel"].some(function(p){var e=document.getElementById(p);return e&&e.style.display==="block";});}
 function __jjbAutoTick(){
  if(!__jjbAuto.on||!entered||Date.now()<__jjbAuto.pauseUntil||__jjbPanelOpen())return;
  var ae=document.activeElement;
@@ -683,8 +694,8 @@ function __jjbFixDates(){var w=document.createTreeWalker(document.body,NodeFilte
   .replace(/24 décembre 2026/g,"1er janvier 2027").replace(/24 de diciembre de 2026/g,"1 de enero de 2027");
   if(u!==t)n.nodeValue=u;}}
 setInterval(__jjbFixDates,800);
-function restoreModelTop(){var hero=document.querySelector(".hero");var up=document.getElementById("jjb-upfront");
- if(hero&&up&&hero.parentNode&&up.parentNode){up.parentNode.insertBefore(hero,up);hero.style.display="";log("model-top-restored");}}
+function restoreModelTop(){var hero=document.querySelector(".hero");
+ if(hero){hero.style.display="";log("model-top-css-order");}}
 window.__jjbRestoreModelTop=restoreModelTop;
 function goLobby(){showPanel(null);window.__jjbCat="All";renderUpfront();restoreModelTop();welcomeIntro();startAutoScroll(4000);log("logo-lobby");}
 window.__jjbGoLobby=goLobby;
@@ -705,7 +716,7 @@ var ROOMS=[[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"edit
  [/payment/i,"payment"],[/pay \/ cart|^cart/i,"cart"],[/shop|collection/i,"shop"],[/home|lobby/i,"entry"]];
 var lastVoice=0;
 document.addEventListener("click",function(e){
- if(!entered)return;
+ if(!entered||window.__jjbTourOn)return;
  var lg=e.target.closest?e.target.closest("header button,header a"):null;
  if(lg&&/JJB/.test(lg.textContent||"")){e.preventDefault();e.stopPropagation();goLobby();return;}
  var el=e.target.closest?e.target.closest("button,a"):null;if(!el)return;
@@ -718,7 +729,7 @@ document.addEventListener("click",function(e){
 function appClick(re){var els=[].slice.call(document.querySelectorAll("#root button,#root a"));
  var el=els.find(function(x){return re.test((x.textContent||"").trim())&&(x.textContent||"").trim().length<40;});
  if(el){el.click();return true;}return false;}
-function showPanel(id){["jjb-tour-panel","jjb-sell-panel","jjb-pay-panel","jjb-detail-panel"].forEach(function(p){
+function showPanel(id){["jjb-sell-panel","jjb-pay-panel","jjb-detail-panel"].forEach(function(p){
  document.getElementById(p).style.display=(p===id?"block":"none");});}
 document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){clearTimeout(window.__jjbDetailTimer);showPanel(null);
  try{voiceEl.pause();}catch(e){}});});
@@ -726,49 +737,78 @@ document.getElementById("jjb-nav").addEventListener("click",function(e){
  var b=e.target.closest("button[data-jjb]");if(!b)return;var k=b.getAttribute("data-jjb");
  if(k==="lobby"){showPanel(null);if(!appClick(/home|lobby/i))appClick(/jjb/i);window.scrollTo({top:0,behavior:"smooth"});play("entry");}
  if(k==="shop"){showPanel(null);renderUpfront(true);play("shop");}
- if(k==="tour"){showPanel(null);tourGo(0);}
+ if(k==="tour"){startPandoraTour();}
  if(k==="sell"){showPanel("jjb-sell-panel");play("sell");renderMine();}
  if(k==="pay"){showPanel("jjb-pay-panel");renderCart();play("payment");}
 });
-/* tour: ORIGINAL synchronized system in new site — page to page on button/voice end, welcome synced (home>shop>designers>editorial>sell>about>jarvis27>faq) */
-var TOUR=[
- {view:"home",title:"The Main Lobby",voice:"entry",re:/home|lobby/i,text:"Welcome to JJB Stylish. I am Pandora, your guide. This is the main lobby."},
- {view:"shop",title:"The Shop",voice:"shop",re:/^shop|collection/i,text:"The Shop. Categories are right in front of you, pictures and prices, everything ready to buy."},
- {view:"designers",title:"The Designer Index",voice:"designers",re:/designer/i,text:"The Designer Index. The great fashion houses, in one place."},
- {view:"editorial",title:"The Editorial Room",voice:"editorial",re:/editorial/i,text:"The Editorial Room. Stories and guides from our experts."},
- {view:"sell",title:"Sell With Us",voice:"sell",re:/sell|consign/i,text:"Sell With Us. Add your picture, name and price, and your piece appears in the shop."},
- {view:"about",title:"Our Story",voice:"about",re:/about|our story/i,text:"Our Story. Five years of style, care and trust."},
- {view:"jarvis27",title:"AMA Jarvis-27 Suite",voice:"jarvis27",re:/jarvis/i,text:"The AMA Jarvis-27 Suite. Pandora and Jarvis, at your service."},
- {view:"faq",title:"Client Care & FAQ",voice:"faq",re:/faq|client care|help/i,text:"Client Care. Questions answered, and help whenever you need it. That is the tour. Happy shopping, and welcome to the family."}];
-var tourI=0,tourOn=false,tourTimer=null;
-function tourStop(resume){tourOn=false;if(tourTimer)clearTimeout(tourTimer);showPanel(null);try{voiceEl.pause();}catch(e){}if(resume)startAutoScroll(4000);log("tour:stop");}
-window.__jjbTourStop=tourStop;
-function tourGo(i){
- tourI=Math.max(0,Math.min(TOUR.length-1,i));tourOn=true;
- if(tourTimer)clearTimeout(tourTimer);
- __jjbAuto.on=false; /* page holds while Pandora speaks — synced */
- var step=TOUR[tourI];
- showPanel(null); /* no popups — voice only, just go to page */
- /* move the page itself, original nextView chain */
- if(step.view==="home"){renderUpfront();restoreModelTop();window.scrollTo(0,0);}
- else if(step.view==="shop"){renderUpfront(true);}
- else if(step.view==="sell"){appClick(step.re);}
- else{appClick(step.re);}
- window.__jjbWelcomeGuard=false; /* tour voice never fights the welcome */
- setTimeout(function(){if(!tourOn)return;var t=(document.body.innerText||"").trim();
-  if(t.length<200||document.documentElement.scrollHeight<400){log("tour:blank-guard:"+step.view);renderUpfront();restoreModelTop();window.scrollTo(0,0);}},900);
- play(step.voice);log("tour:"+step.view);
- voiceEl.onended=function(){
-   if(!tourOn||current!==step.voice)return;
-   tourTimer=setTimeout(function(){ /* original 1.2s sync gap */
-     if(!tourOn)return;
-     if(tourI<TOUR.length-1)tourGo(tourI+1);else tourStop(true);
-   },1200);};
-}
-document.getElementById("jjb-tour-next").addEventListener("click",function(){
- if(tourI===TOUR.length-1)tourStop(true);else tourGo(tourI+1);});
-document.getElementById("jjb-tour-back").addEventListener("click",function(){tourGo(tourI-1);});
-document.querySelector("#jjb-tour-panel .jjb-close").addEventListener("click",function(){tourStop(true);});
+/* Pandora tour — old AMA system: page -> voice -> auto next (1.2s), no manual Next/Back, no yellow button */
+var TOURSTEPS=[
+ {room:0,badge:"JJB Salon Tour",title:"The Main Lobby",voice:"tour1",text:"Welcome to JJB Stylish. I am Pandora, your guide. The categories are right in front of you. Everything you see is ready to buy."},
+ {room:1,badge:"Shop Tour",title:"The Shop",voice:"tour2",text:"Tap a category. Tops, Jeans and Bottoms, Dresses and Skirts, Sets and Tracksuits, Shoes, or Bags and Sunglasses. Only that category will show, with pictures and prices."},
+ {room:2,badge:"Designers Tour",title:"Designer Index",voice:"designers",text:"The Designer Index. Our curated hall of heritage fashion houses and contemporary luxury ateliers. Select any fashion house to explore their archived masterpieces."},
+ {room:3,badge:"Editorial Tour",title:"JJB Journal & Editorial",voice:"editorial",text:"The Editorial Journal. Deep-dive essays, market valuation reports, and authentication guides written by industry curators."},
+ {room:4,badge:"Consignment Tour",title:"Sell With Us",voice:"sell",text:"Selling with us is easy. Tap Sell, add your picture, name, price and information, and your piece appears in the shop."},
+ {room:-1,badge:"Payment Tour",title:"Payment Room",voice:"tour4",text:"To pay, open your cart and tap Pay. You can pay by PayPal, Cash App, Klarna, card, or Apple Pay. Your order goes to Jeannie on WhatsApp, and she confirms your payment and delivery with you personally."},
+ {room:5,badge:"Our Story Tour",title:"Our Story & Atelier",voice:"about",text:"Our Story and Atelier. Celebrating five years as a premier destination for authenticated circular luxury, built on sustainability, provenance, and personal client care."},
+ {room:6,badge:"Jarvis-27 At Your Service",title:"AMA Jarvis-27 Suite",voice:"jarvis27",text:"The AMA Jarvis-27 Suite. Meet Jarvis-27 and Pandora Lee, our companion agents engineered to make complex browsing smoother, faster, and stress-free."},
+ {room:7,badge:"Client Care & FAQ",title:"Client Care & FAQ",voice:"faq",text:"Client Care. Our lifetime authenticity guarantee, insured courier delivery, and hassle-free returns, all explained here."},
+ {room:0,badge:"Pandora Virtual Tour",title:"Thank You",voice:"tour6",text:"That is the tour. Happy shopping, and welcome to the family. Thank you."}];
+var tourI=0,tourTimer=null;window.__jjbTourOn=false;
+function tourShowPage(st){
+ var up=document.getElementById("jjb-upfront"),hero=document.querySelector(".hero");
+ var showShop=(st.room===0||st.room===1);
+ if(up)up.style.display=showShop?"":"none";
+ if(hero)hero.style.display=(st.room===0)?"":"none";
+ if(st.room===-1){showPanel("jjb-pay-panel");renderCart();return;}
+ showPanel(null);
+ var roomsBtn=[].slice.call(document.querySelectorAll("#root button")).find(function(x){return /^ROOMS/.test((x.textContent||"").trim());});
+ if(roomsBtn)roomsBtn.click();
+ var tries=0;
+ (function go(){
+  var cards=document.querySelectorAll(".room-card-btn");
+  if(cards[st.room]){cards[st.room].click();log("tour:page-"+st.room);}
+  else if(tries++<8){setTimeout(go,300);return;}
+  else log("tour:no-room-card-"+st.room);
+  if(showShop){renderUpfront();restoreModelTop();
+   if(up)up.style.display="";if(hero)hero.style.display=(st.room===0)?"":"none";}
+  window.scrollTo(0,0);
+ })();}
+function tourStep(i){
+ if(!window.__jjbTourOn)return;if(tourTimer)clearTimeout(tourTimer);
+ if(i>=TOURSTEPS.length){stopPandoraTour(true);return;}
+ tourI=i;var st=TOURSTEPS[i];
+ document.getElementById("jjb-tour-badge").textContent=st.badge+" · "+(i+1)+" of "+TOURSTEPS.length;
+ document.getElementById("jjb-tour-title").textContent=st.title;
+ document.getElementById("jjb-tour-text").textContent=st.text;
+ tourShowPage(st);log("tour:step-"+(i+1)+":"+st.title);
+ var advanced=false;
+ function advance(){if(advanced||!window.__jjbTourOn||tourI!==i)return;advanced=true;
+  tourTimer=setTimeout(function(){tourStep(i+1);},1200);}
+ voiceEl.onended=function(){if(current===st.voice&&voiceEl.ended)advance();};
+ var DUR={tour1:11.5,tour2:12.8,designers:5.5,editorial:4.2,sell:6.1,tour4:14.1,about:3.6,jarvis27:2.8,faq:4.8,tour6:3.7};
+ setTimeout(function(){if(window.__jjbTourOn&&tourI===i){play(st.voice);
+  tourTimer=setTimeout(advance,((DUR[st.voice]||8)+3)*1000);}},1000);}
+function startPandoraTour(){
+ window.__jjbWelcomeGuard=false;window.__jjbTourOn=true;
+ document.getElementById("jjb-tour-banner").style.display="block";
+ log("tour:start-auto");tourStep(0);}
+function stopPandoraTour(finished){
+ window.__jjbTourOn=false;if(tourTimer)clearTimeout(tourTimer);
+ try{voiceEl.pause();}catch(e){}
+ document.getElementById("jjb-tour-banner").style.display="none";
+ var up=document.getElementById("jjb-upfront"),hero=document.querySelector(".hero");
+ if(up)up.style.display="";if(hero)hero.style.display="";
+ showPanel(null);renderUpfront();restoreModelTop();window.scrollTo(0,0);
+ log(finished?"tour:finished-thank-you":"tour:stopped");
+ if(finished)startAutoScroll(4000);}
+document.getElementById("jjb-tour-stop").addEventListener("click",function(){stopPandoraTour(false);});
+/* remove yellow floating TOUR + START PANDORA buttons from bundle */
+setInterval(function(){
+ document.querySelectorAll('aside[aria-label="Pandora Audio Tour Guide"]').forEach(function(e){e.style.display="none";});
+ document.querySelectorAll("#root button").forEach(function(b){
+  var t=(b.textContent||"").trim();
+  if(/^START PANDORA/i.test(t)||t==="TOUR")b.style.display="none";});
+},700);
 /* cart */
 function getCart(){try{return JSON.parse(localStorage.getItem("jjb_cart")||"[]");}catch(e){return[];}}
 function setCart(c){localStorage.setItem("jjb_cart",JSON.stringify(c));}

@@ -370,7 +370,7 @@
     animation: float 5s ease-in-out infinite;
   }
 }
-#jjb-splash .jjbcd-film img{width:100%;display:block}#jjb-anim{width:100%}.jjbcd-property{text-align:center;font-size:12px;color:#073f35;padding:6px;margin:0}
+#jjb-splash .jjbcd-film img{width:100%;display:block}#jjb-film{width:100%;display:block;background:#000}.jjbcd-property{text-align:center;font-size:12px;color:#073f35;padding:6px;margin:0}
 #jjb-nav{position:fixed;left:0;right:0;bottom:0;z-index:99990;display:none;background:rgba(10,6,24,.96);border-top:2px solid #d4af37;padding:8px 4px calc(8px + env(safe-area-inset-bottom));font-family:system-ui}
 #jjb-nav .row{display:flex;gap:4px;max-width:640px;margin:0 auto}
 #jjb-nav button{flex:1;padding:12px 2px;font-size:15px;font-weight:700;border:1px solid #d4af37;border-radius:12px;background:#1e1b4b;color:#fff;cursor:pointer}
@@ -430,7 +430,7 @@ body.jjb-in{padding-bottom:86px}
       <p class="jjbcd-brand-subtitle">Grand Opening · January 1, 2027</p>
     </header>
     <section class="jjbcd-film" aria-label="JJB Stylish anniversary film">
-      <img id="jjb-anim" src="./assets/jjb-splash-anim-poster-full2.jpg" alt="JJB Stylish — See you in the new year">
+      <video id="jjb-film" src="./assets/jjb-splash-film-dec18.mp4?v=through-dec18" poster="./assets/jjb-splash-anim-poster-full2.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish — See you in the new year"></video>
     </section>
     <section class="jjbcd-invitation">
       <button class="jjbcd-diamond" id="jjb-enter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
@@ -486,22 +486,18 @@ body.jjb-in{padding-bottom:86px}
 <script>
 (function(){"use strict";
 var V="./assets/voice-full2-dec18/";
-var FILES={splash:"./assets/jjb-splash-audio-full2.mp3?v=full2-dec18",lobby:V+"lobby-chime-voice.mp3",shop:V+"shop-short.mp3",
+var FILES={lobby:V+"lobby-chime-voice.mp3",shop:V+"shop-short.mp3",
  designers:V+"designers.mp3",editorial:V+"editorial.mp3",sell:V+"sell-upload.mp3",about:V+"about.mp3",
  faq:V+"faq.mp3",jarvis27:V+"jarvis27.mp3",women:V+"women.mp3",handbags:V+"handbags.mp3",watches:V+"watches.mp3",jewelry:V+"jewelry.mp3",shoes:V+"shoes.mp3",payment:V+"payment.mp3",cart:V+"cart.mp3",
  tour1:V+"tour-1.mp3",tour2:V+"tour-2.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3"};
 var A={},current=null,unlocked=false,entered=false;
-Object.keys(FILES).forEach(function(k){var a=new Audio(FILES[k]);a.preload="auto";a.volume=1;A[k]=a;});
+Object.keys(FILES).forEach(function(k){var a=new Audio(FILES[k]);a.preload=(k==="lobby"?"auto":"none");a.volume=1;A[k]=a;});
 window.__jjbAudio=A;window.__jjbLog=[];
 function log(m){window.__jjbLog.push(m);}
 function play(k){var a=A[k];if(!a)return;if(current&&current!==a){try{current.pause();current.currentTime=0;}catch(e){}}
  current=a;try{a.currentTime=0;}catch(e){}var p=a.play();log("play:"+k);
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
-function unlockAll(){if(unlocked)return;unlocked=true;
- Object.keys(A).forEach(function(k){if(k==="splash")return;var a=A[k];a.muted=true;
-  var p=a.play();var done=function(){try{a.pause();a.currentTime=0;}catch(e){}a.muted=false;};
-  if(p&&p.then)p.then(done).catch(function(){a.muted=false;});else done();});
- log("unlocked");}
+function unlockAll(){log("single-film");}
 function tick(){var t=new Date("2027-01-01T20:00:00Z")-new Date();if(t<0)t=0;
  var d=Math.floor(t/864e5),h=Math.floor(t/36e5)%24,m=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
  function pad(n){return (n<10?"0":"")+n;}document.getElementById("jjb-cdDays").textContent=pad(d);document.getElementById("jjb-cdHours").textContent=pad(h);document.getElementById("jjb-cdMins").textContent=pad(m);document.getElementById("jjb-cdSecs").textContent=pad(s);}
@@ -511,16 +507,21 @@ document.getElementById("jjb-diamond").addEventListener("click",function(){
  document.getElementById("jjb-cover").style.display="none";
  document.getElementById("jjb-splash").style.display="flex";
  tick();setInterval(tick,1000);
- document.getElementById("jjb-anim").src="./assets/jjb-splash-anim-full2.webp?v=full2-dec18&t="+Date.now();
- play("splash");
- splashTimer=setTimeout(enter,12500);
+ var film=document.getElementById("jjb-film");
+ if(!film.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')){film.src="./assets/jjb-splash-film-dec18.webm?v=through-dec18";log("film-webm");}else{log("film-mp4");}
+ try{film.currentTime=0;}catch(e){}
+ var fp=film.play();log("film-play");
+ if(fp&&fp.catch)fp.catch(function(){film.muted=true;var mp=film.play();log("film-muted-fallback");
+  film.addEventListener("click",function(){film.muted=false;},{once:true});});
+ splashTimer=setTimeout(enter,14000);
 });
-function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(splashTimer);
+function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(splashTimer);var film=document.getElementById("jjb-film");try{film.pause();}catch(e){}
  document.getElementById("jjb-splash").style.display="none";
  document.getElementById("jjb-nav").style.display="block";
  document.body.classList.add("jjb-in");
- play("lobby");renderUpfront();window.scrollTo(0,0);log("entered");}
+ play("lobby");document.addEventListener("pointerdown",function once(){if(current===A.lobby&&A.lobby.paused&&A.lobby.currentTime<0.2)play("lobby");},{once:true});renderUpfront();window.scrollTo(0,0);log("entered");}
 document.getElementById("jjb-enter").addEventListener("click",enter);
+document.getElementById("jjb-film").addEventListener("ended",enter);
 /* room intro voices on app nav clicks */
 var ROOMS=[[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/sell|consign/i,"sell"],
  [/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],

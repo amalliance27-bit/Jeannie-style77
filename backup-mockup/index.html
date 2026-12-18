@@ -23,22 +23,6 @@
     <script type="module" crossorigin src="./assets/index-g2lJu88J.js?v=full2-dec18"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BmHfgeZy.css?v=full2-dec18">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Jost:wght@500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
-<style id="jjb-tight">
-#jjb-splash{overflow:hidden!important}
-.jjbcd-main{overflow:hidden!important;height:100svh;justify-content:space-between}
-.jjbcd-countdown{padding:6px 12px}.jjbcd-value{font-size:24px}
-.jjbcd-brand{padding:8px 12px 2px}.jjbcd-brand h1{line-height:1;white-space:nowrap}
-.jjbcd-brand-name{font-size:52px}.jjbcd-brand-style{font-size:40px}
-.jjbcd-brand-subtitle{white-space:nowrap;font-size:11px;letter-spacing:.08em;margin-top:4px}
-.jjbcd-brand-subtitle:before,.jjbcd-brand-subtitle:after{width:14px}
-.jjbcd-invitation{padding:14px 16px 4px}.jjbcd-diamond{width:112px;height:112px}
-.jjbcd-invitation h2{font-size:24px}.jjbcd-occasion{font-size:13px}
-.jjbcd-details{grid-template-columns:1fr 1fr;margin-top:14px;padding:8px 0}
-.jjbcd-offering{white-space:nowrap;font-size:11px;margin-top:6px}
-.jjbcd-invitation .ama{font-size:13px;line-height:1.6;margin:12px 0 0}
-.jjbcd-property{font-size:11px;padding:4px}.jjbcd-footer{padding:8px}
-@media (max-height:700px){.jjbcd-brand-name{font-size:36px}.jjbcd-brand-style{font-size:28px}.jjbcd-diamond{width:76px;height:76px}.jjbcd-value{font-size:20px}.jjbcd-invitation h2{font-size:20px}.jjbcd-invitation .ama{line-height:1.3;margin-top:5px}}
-</style>
 </head>
   <body>
     <div id="root"></div>
@@ -386,7 +370,7 @@
     animation: float 5s ease-in-out infinite;
   }
 }
-#jjb-splash .jjbcd-film img{width:100%;display:block}.jjbcd-property{text-align:center;font-size:12px;color:#073f35;padding:6px;margin:0}
+#jjb-splash .jjbcd-film img{width:100%;display:block}#jjb-film{width:100%;display:block;background:#000}.jjbcd-property{text-align:center;font-size:12px;color:#073f35;padding:6px;margin:0}
 #jjb-nav{position:fixed;left:0;right:0;bottom:0;z-index:99990;display:none;background:rgba(10,6,24,.96);border-top:2px solid #d4af37;padding:8px 4px calc(8px + env(safe-area-inset-bottom));font-family:system-ui}
 #jjb-nav .row{display:flex;gap:4px;max-width:640px;margin:0 auto}
 #jjb-nav button{flex:1;padding:12px 2px;font-size:15px;font-weight:700;border:1px solid #d4af37;border-radius:12px;background:#1e1b4b;color:#fff;cursor:pointer}
@@ -400,7 +384,13 @@ body.jjb-in{padding-bottom:86px}
 .jjb-big{display:block;width:100%;margin:16px 0;padding:16px;font-size:20px;font-weight:800;border:0;border-radius:999px;background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
 .jjb-close{position:sticky;top:0;float:right;padding:10px 18px;font-size:17px;font-weight:700;border-radius:999px;border:2px solid #d4af37;background:#1e1b4b;color:#fff;cursor:pointer}
 #jjb-tour-text{font-size:21px;line-height:1.6;min-height:150px}
-#jjb-upfront{background:linear-gradient(180deg,#1e1b4b,#160b2e);color:#fff;font-family:system-ui;padding:18px 14px}
+#jjb-upfront{background:#160b2e;color:#fff;font-family:system-ui;padding:16px 12px 90px}
+#jjb-cats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:900px;margin:10px auto 4px}
+.jjb-chip{padding:12px 14px;border-radius:999px;border:2px solid #d4af37;background:#1e1b4b;color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+.jjb-chip span{color:#fde68a}.jjb-chip.on{background:#ec4899;border-color:#fff}
+.jjb-card .cat{font-size:13px;font-weight:800;letter-spacing:.04em;color:#8b5cf6;text-transform:uppercase;margin-bottom:4px}
+body.jjb-in #root>div>div:first-child{display:none}
+body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:static!important}
 #jjb-upfront h2{font-family:Georgia,serif;color:#f9a8d4;font-size:28px;margin:0 0 4px;text-align:center}
 #jjb-upfront .sub{text-align:center;color:#fde68a;margin:0 0 14px;font-size:16px}
 #jjb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-width:900px;margin:0 auto}
@@ -442,9 +432,12 @@ body.jjb-in{padding-bottom:86px}
     </section>
     <header class="jjbcd-brand">
       <p class="jjbcd-eyebrow">Five years of style</p>
-      <h1 aria-label="JJB Stylish"><span class="jjbcd-brand-name">JJB</span> <span class="jjbcd-brand-style">Stylish</span></h1>
+      <h1 aria-label="JJB Stylish"><span class="jjbcd-brand-name">JJB</span><span class="jjbcd-brand-style">Stylish</span></h1>
       <p class="jjbcd-brand-subtitle">Grand Opening · January 1, 2027</p>
     </header>
+    <section class="jjbcd-film" aria-label="JJB Stylish anniversary film">
+      <video id="jjb-film" src="./assets/jjb-splash-film-dec18.mp4?v=through-dec18" poster="./assets/jjb-splash-anim-poster-full2.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish — See you in the new year"></video>
+    </section>
     <section class="jjbcd-invitation">
       <button class="jjbcd-diamond" id="jjb-enter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
         <img src="../diamond.gif" alt="JJB Stylish faceted diamond">
@@ -452,16 +445,19 @@ body.jjb-in{padding-bottom:86px}
       <p class="jjbcd-eyebrow">You're invited</p>
       <h2>Come, Taste &amp; Shop</h2>
       <p class="jjbcd-occasion">See you in the new year.</p>
-      <dl class="jjbcd-details"><div><dt>The date</dt><dd>January 1, 2027</dd></div><div><dt>The place</dt><dd>Online boutique</dd></div></dl>
-      <p class="jjbcd-offering">Food &amp; drinks · Music · Vendors · Door prizes</p>
-      <p class="ama">Designed by<br><b>AMA</b><br>Ask Morpheus Alliance<br>All rights reserved · We connect</p>
+      <dl class="jjbcd-details">
+        <div><dt>The date</dt><dd>January 1<small>Friday, 2027</small></dd></div>
+        <div><dt>The time</dt><dd>3 PM<small>Eastern Time</small></dd></div>
+        <div><dt>The place</dt><dd>Online<small>JJB Stylish boutique</small></dd></div>
+      </dl>
+      <p class="jjbcd-offering"><span>Food &amp; drinks</span><span class="sep" aria-hidden="true">·</span><span>Music</span><br><span>Curated vendors</span><span class="sep" aria-hidden="true">·</span><span>Door prizes</span></p>
+      <p class="ama" style="font-size:13px;line-height:1.5">Designed by <b>AMA</b> · Ask Morpheus Alliance<br>All rights reserved · We connect</p>
     </section>
     <p class="jjbcd-property">Property of JJB Stylish. Do not attempt to copy.</p>
     <footer class="jjbcd-footer"><a href="https://www.JJBStylish.com" target="_blank" rel="noopener noreferrer">www.JJBStylish.com</a></footer>
   </main>
 </div>
 <nav id="jjb-nav"><div class="row">
- <button data-jjb="lobby" type="button">🏛 Lobby</button>
  <button data-jjb="shop" type="button">🛍 Shop</button>
  <button data-jjb="tour" type="button">▶ Tour</button>
  <button data-jjb="sell" type="button">⬆ Sell</button>
@@ -478,6 +474,7 @@ body.jjb-in{padding-bottom:86px}
  <label>Picture</label><input id="jjb-up-photo" type="file" accept="image/*">
  <label>Product name</label><input id="jjb-up-name" type="text" placeholder="e.g. Pink designer handbag">
  <label>Price ($)</label><input id="jjb-up-price" type="number" inputmode="decimal" placeholder="e.g. 99">
+ <label>Category</label><select id="jjb-up-category"><option>Tops</option><option>Jeans &amp; Bottoms</option><option>Dresses &amp; Skirts</option><option>Sets &amp; Tracksuits</option><option>Shoes</option><option>Bags &amp; Sunglasses</option></select>
  <label>Information</label><textarea id="jjb-up-info" rows="4" placeholder="Size, condition, details…"></textarea>
  <button class="jjb-big" id="jjb-up-publish" type="button">Publish to Shop</button>
  <p id="jjb-up-status" role="status"></p>
@@ -495,19 +492,19 @@ body.jjb-in{padding-bottom:86px}
 <script>
 (function(){"use strict";
 var V="./assets/voice-full2-dec18/";
-var FILES={splash:"./assets/jjb-splash-audio-full2.mp3?v=tight-dec18",lobby:V+"lobby-chime-voice.mp3",shop:V+"shop-short.mp3",
+var FILES={lobby:V+"lobby-chime-voice.mp3",shop:V+"shop-short.mp3",
  designers:V+"designers.mp3",editorial:V+"editorial.mp3",sell:V+"sell-upload.mp3",about:V+"about.mp3",
  faq:V+"faq.mp3",jarvis27:V+"jarvis27.mp3",women:V+"women.mp3",handbags:V+"handbags.mp3",watches:V+"watches.mp3",jewelry:V+"jewelry.mp3",shoes:V+"shoes.mp3",payment:V+"payment.mp3",cart:V+"cart.mp3",
- tour1:V+"tour-1.mp3",tour2:V+"tour-2.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3"};
+ tour1:V+"tour-1cat.mp3",tour2:V+"tour-2cat.mp3",gleam:V+"gleam.mp3",catwelcome:V+"categories-welcome.mp3",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3"};
 var A={},current=null,unlocked=false,entered=false;
-Object.keys(FILES).forEach(function(k){var a=new Audio(FILES[k]);a.preload=((k==="lobby"||k==="splash")?"auto":"none");a.volume=1;A[k]=a;});
+Object.keys(FILES).forEach(function(k){var a=new Audio(FILES[k]);a.preload=(k==="lobby"?"auto":"none");a.volume=1;A[k]=a;});
 window.__jjbAudio=A;window.__jjbLog=[];
 function log(m){window.__jjbLog.push(m);}
 function play(k){var a=A[k];if(!a)return;if(current&&current!==a){try{current.pause();current.currentTime=0;}catch(e){}}
  current=a;try{a.currentTime=0;}catch(e){}var p=a.play();log("play:"+k);
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
 function unlockAll(){log("single-film");}
-function tick(){var t=new Date("2027-01-01T07:00:00Z")/* midnight Richmond UTC-7 */-new Date();if(t<0)t=0;
+function tick(){var t=new Date("2027-01-01T20:00:00Z")-new Date();if(t<0)t=0;
  var d=Math.floor(t/864e5),h=Math.floor(t/36e5)%24,m=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
  function pad(n){return (n<10?"0":"")+n;}document.getElementById("jjb-cdDays").textContent=pad(d);document.getElementById("jjb-cdHours").textContent=pad(h);document.getElementById("jjb-cdMins").textContent=pad(m);document.getElementById("jjb-cdSecs").textContent=pad(s);}
 var splashTimer=null;
@@ -516,15 +513,24 @@ document.getElementById("jjb-diamond").addEventListener("click",function(){
  document.getElementById("jjb-cover").style.display="none";
  document.getElementById("jjb-splash").style.display="flex";
  tick();setInterval(tick,1000);
- play("splash");A.splash.onended=enter;
- splashTimer=setTimeout(enter,13000);
+ var film=document.getElementById("jjb-film");
+ if(!film.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')){film.src="./assets/jjb-splash-film-dec18.webm?v=through-dec18";log("film-webm");}else{log("film-mp4");}
+ try{film.currentTime=0;}catch(e){}
+ var fp=film.play();log("film-play");
+ if(fp&&fp.catch)fp.catch(function(){film.muted=true;var mp=film.play();log("film-muted-fallback");
+  film.addEventListener("click",function(){film.muted=false;},{once:true});});
+ splashTimer=setTimeout(enter,14000);
 });
-function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(splashTimer);try{A.splash.pause();}catch(e){}
+function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(splashTimer);var film=document.getElementById("jjb-film");try{film.pause();}catch(e){}
  document.getElementById("jjb-splash").style.display="none";
  document.getElementById("jjb-nav").style.display="block";
  document.body.classList.add("jjb-in");
- play("lobby");document.addEventListener("pointerdown",function once(){if(current===A.lobby&&A.lobby.paused&&A.lobby.currentTime<0.2)play("lobby");},{once:true});renderUpfront();window.scrollTo(0,0);log("entered");}
+ renderUpfront();window.scrollTo(0,0);
+ play("gleam");A.gleam.onended=function(){setTimeout(function(){play("catwelcome");},450);};
+ document.addEventListener("pointerdown",function once(){if(current===A.gleam&&A.gleam.paused&&A.gleam.currentTime<0.2){play("gleam");}},{once:true});
+ log("entered");}
 document.getElementById("jjb-enter").addEventListener("click",enter);
+document.getElementById("jjb-film").addEventListener("ended",enter);
 /* room intro voices on app nav clicks */
 var ROOMS=[[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/sell|consign/i,"sell"],
  [/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],
@@ -557,20 +563,24 @@ document.getElementById("jjb-nav").addEventListener("click",function(e){
 });
 /* tour */
 var TOUR=[
- "Welcome to JJB Stylish. I am Pandora, your guide. This is the main lobby. Everything you see is ready to buy.",
- "Tap Shop to see all of Jeannie's pieces up front, with pictures and prices. Tap any piece to see it close up.",
+ "Welcome to JJB Stylish. I am Pandora, your guide. The categories are right in front of you. Everything you see is ready to buy.",
+ "Tap a category. Tops, Jeans and Bottoms, Dresses and Skirts, Sets and Tracksuits, Shoes, or Bags and Sunglasses. Only that category will show, with pictures and prices.",
  "Found something you love? Tap Add to Cart, or tap Buy Now to go straight to payment.",
  "To pay, open your cart and tap Pay. You can pay by PayPal, Cash App, Klarna, card, or Apple Pay. Your order goes to Jeannie on WhatsApp, and she confirms your payment and delivery with you personally.",
  "Selling with us is easy. Tap Sell and Upload, add your picture, name, price and information, and your piece appears in the shop.",
  "That is the tour. Happy shopping, and welcome to the family."];
 var tourI=0;
 function tourGo(i){tourI=Math.max(0,Math.min(TOUR.length-1,i));
+ if(tourI===0||tourI===1||tourI===2){showPanel("jjb-tour-panel");renderUpfront();var u=document.getElementById("jjb-upfront");if(u)u.scrollIntoView();}
+ if(tourI===3){showPanel("jjb-tour-panel");renderCart();}
+ if(tourI===4){showPanel("jjb-tour-panel");}
+ if(tourI===5){showPanel("jjb-tour-panel");renderUpfront();}
  document.getElementById("jjb-tour-step").textContent="Step "+(tourI+1)+" of "+TOUR.length;
  document.getElementById("jjb-tour-text").textContent=TOUR[tourI];
  document.getElementById("jjb-tour-next").textContent=tourI===TOUR.length-1?"Finish ✓":"Next ▶";
  play("tour"+(tourI+1));}
 document.getElementById("jjb-tour-next").addEventListener("click",function(){
- if(tourI===TOUR.length-1){showPanel(null);}else tourGo(tourI+1);});
+ if(tourI===TOUR.length-1){showPanel(null);renderUpfront(true);}else tourGo(tourI+1);});
 document.getElementById("jjb-tour-back").addEventListener("click",function(){tourGo(tourI-1);});
 /* cart */
 function getCart(){try{return JSON.parse(localStorage.getItem("jjb_cart")||"[]");}catch(e){return[];}}
@@ -597,7 +607,7 @@ document.getElementById("jjb-up-publish").addEventListener("click",function(){
  if(!name||!price){st.textContent="Please add a product name and price.";return;}
  function save(photoData){var items=getSaved();
   items.unshift({id:"up-"+Date.now(),name:name,price:"$"+price,description:info,information:info,
-   photoData:photoData||"",photo:photoData||"",category:"Women",brand:"JJB Stylish",condition:"Authenticated"});
+   photoData:photoData||"",photo:photoData||"",category:(document.getElementById("jjb-up-category")||{}).value||"Tops",brand:"JJB Stylish",condition:"Authenticated"});
   try{localStorage.setItem("jjb_saved_items",JSON.stringify(items));}
   catch(e){st.textContent="Picture too big for this phone's storage. Try a smaller picture.";return;}
   st.textContent="✅ Published: "+name+" — $"+price+". It is now in the shop below and on the main page.";
@@ -616,9 +626,11 @@ function renderMine(){var items=getSaved();
 function card(x){var img=x.photoData||x.photo||x.image||"";
  var wa="https://wa.me/17789535496?text="+encodeURIComponent("Hello Jeannie, I would like to buy: "+x.name+" ("+x.price+"). I would like to pay by: ");
  return '<div class="jjb-card">'+(img?'<img src="'+esc(img)+'" alt="'+esc(x.name)+'" loading="lazy">':"")+
-  '<div class="in"><div class="nm">'+esc(x.name)+'</div><div class="pr">'+esc(x.price)+'</div>'+
+  '<div class="in"><div class="cat">'+esc(x.category||"Tops")+'</div><div class="nm">'+esc(x.name)+'</div><div class="pr">'+esc(x.price)+'</div>'+
   '<a href="'+wa+'" target="_blank" rel="noopener">Buy Now</a>'+
   '<button type="button" data-add="'+esc(x.name)+'" data-price="'+esc(x.price)+'">Add to Cart</button></div></div>';}
+var CATS=["Tops","Jeans & Bottoms","Dresses & Skirts","Sets & Tracksuits","Shoes","Bags & Sunglasses"];
+window.__jjbCat="All";
 function renderUpfront(scroll){
  var saved=getSaved();
  var host=document.getElementById("jjb-upfront");
@@ -628,13 +640,20 @@ function renderUpfront(scroll){
   if(hdr&&hdr.parentNode)hdr.parentNode.insertBefore(host,hdr.nextSibling);
   else if(root&&root.parentNode)root.parentNode.insertBefore(host,root.nextSibling);
   else document.body.appendChild(host);
-  host.addEventListener("click",function(e){var b=e.target.closest("button[data-add]");
+  host.addEventListener("click",function(e){var c=e.target.closest("button[data-cat]");
+   if(c){window.__jjbCat=c.getAttribute("data-cat");renderUpfront();
+    play({All:"catall",Tops:"cattops","Jeans & Bottoms":"catjeans","Dresses & Skirts":"catdresses","Sets & Tracksuits":"catsets",Shoes:"catshoes","Bags & Sunglasses":"catbags"}[window.__jjbCat]);return;}
+   var b=e.target.closest("button[data-add]");
    if(b)window.__jjbAddCart(b.getAttribute("data-add"),b.getAttribute("data-price"));});}
- function draw(items,note){host.innerHTML="<h2>🛍 Shop Jeannie's Pieces</h2><p class='sub'>"+note+"</p><div id='jjb-grid'>"+
-   items.map(card).join("")+"</div>";
+ function draw(items,note){var counts={All:items.length};CATS.forEach(function(c){counts[c]=items.filter(function(x){return x.category===c;}).length;});
+  window.__jjbCounts=counts;
+  var shown=window.__jjbCat==="All"?items:items.filter(function(x){return x.category===window.__jjbCat;});
+  var chips=["All"].concat(CATS).map(function(c){return "<button type='button' data-cat='"+c+"' class='jjb-chip"+(window.__jjbCat===c?" on":"")+"'>"+c+" <span>"+counts[c]+"</span></button>";}).join("");
+  host.innerHTML="<h2>Shop by Category</h2><div id='jjb-cats'>"+chips+"</div><p class='sub'>"+(window.__jjbCat==="All"?note:window.__jjbCat+" — "+shown.length+" pieces")+"</p><div id='jjb-grid'>"+
+   shown.map(card).join("")+"</div>";
   if(scroll)host.scrollIntoView({behavior:"smooth"});log("upfront:"+items.length);}
- var BAKED=[{"name": "Graphic Sleeves Tank Top", "price": "$24.99", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/graphic-sleeves-tank-top.jpg"}, {"name": "ROC & ROLL Graphic Tank Top", "price": "$24", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/roc-roll-graphic-tank-top.jpg"}, {"name": "White Pearl Embellished Tank Top", "price": "$28", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/white-pearl-embellished-tank-top.jpg"}, {"name": "Stunning Deep Purple Structured Double-Breasted Blazer Dress", "price": "$80", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/kedma-blazer-dress.jpg"}, {"name": "Stunning and Elegant Blouses", "price": "$89 each", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/mint-green-blouses-1.jpg"}, {"name": "Tank & Cargo Pant Set", "price": "$110", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/tank-cargo-pant-set.jpg"}, {"name": "Alberto Makali Blouses", "price": "$125", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/alberto-makali-blouses.jpg"}, {"name": "Black and Pink Luxury Sport Tracksuit Set", "price": "$59.99", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/black-pink-luxury-sport-tracksuit.jpg"}, {"name": "Navy Blue and Gold Greek Key Two-Piece Track Set", "price": "$55", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/navy-gold-greek-key-track-set.jpg"}, {"name": "Beluci Bella Two-Piece Set", "price": "$38", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/beluci-bella-two-piece-set.jpg"}, {"name": "Kazee Rhinestone Shoulder Long Sleeve Blouse", "price": "$35", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/kazee-rhinestone-blouse.jpg"}, {"name": "Alberto Makali Elegant Maxi Skirt", "price": "$65", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/alberto-makali-maxi-skirt.jpg"}, {"name": "Philanthropy Bodysuit", "price": "$65", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/philanthropy-bodysuit.jpg"}, {"name": "Turquoise Snakeskin Bodysuit", "price": "$46", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/turquoise-snakeskin-bodysuit-1.jpg"}, {"name": "Michael Kors Mina Small Chain Crossbody Bag", "price": "$149.99", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/michael-kors-mina-crossbody.jpg"}, {"name": "Multicolor Floral Maxi Skirt", "price": "$65", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/ina-multicolor-floral-maxi-skirt.jpg"}, {"name": "Bottega Veneta Sunglasses", "price": "$260", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/bottega-veneta-sunglasses.jpg"}, {"name": "Bianco Dark-Wash Denim Jeans", "price": "$49.99", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/bianco-dark-wash-denim-jeans.jpg"}, {"name": "Women's Black Shimmer Printed Faux Leather Long Sleeve Jumpsuit", "price": "$110", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/black-shimmer-faux-leather-jumpsuit-1.jpg"}, {"name": "Olive Green Faux Leather Cargo Midi Skirt", "price": "$50", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/olive-green-faux-leather-cargo-midi-skirt-1.jpg"}, {"name": "Bardot Black Bodysuit", "price": "$109", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/bardot-black-bodysuit-1.jpg"}, {"name": "Burgundy Floral Satin Midi Skirt", "price": "$71", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/burgundy-floral-satin-midi-skirt.jpg"}, {"name": "A Fashion Print Silk Wrap Blouse", "price": "$55", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/fashion-print-silk-wrap-blouse.jpg"}, {"name": "Aceso Patterned Season Shirt Dress", "price": "$149.90", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/aceso-patterned-shirt-dress.jpg"}, {"name": "Bianco Women's Jeans", "price": "$32 each", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/bianco-womens-jeans-32-1.jpg"}, {"name": "Loeffler Randall Camellia Gold Pleated Bow Heel", "price": "$110", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/loeffler-randall-camellia-heel-1.jpg"}, {"name": "Valentino Royal Blue Glitter Sneakers", "price": "$90", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/valentino-royal-blue-glitter-sneakers-1.jpg"}, {"name": "Prada Black Leather Pumps", "price": "$220", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/prada-black-leather-pumps-1.jpg"}, {"name": "Fashion Leather Ankle Boots", "price": "$149", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/fashion-leather-ankle-boots-1.jpg"}, {"name": "Women's Fashion Light-Wash Stretch Denim Jeans", "price": "$42", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/love-light-wash-denim-jeans.jpg"}, {"name": "Women's Denim Jeans", "price": "$49", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/bianco-womens-jeans-32-1.jpg"}, {"name": "Black Studded Skinny Jeans", "price": "$108", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/black-studded-skinny-jeans.jpg"}, {"name": "Satin Leopard Print Midi Skirt with Slit", "price": "$121", "image": ""}, {"name": "Sky Abstract Figure Graphic Color Block Blouse", "price": "$54", "image": ""}, {"name": "The Kelly Green Pants Set", "price": "$59", "image": ""}];
- var mine=saved.map(function(x){return{name:x.name,price:x.price,photoData:x.photoData||x.photo};});
+ var BAKED=[{"name": "Graphic Sleeves Tank Top", "price": "$24.99", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/graphic-sleeves-tank-top.jpg", "category": "Tops"}, {"name": "ROC & ROLL Graphic Tank Top", "price": "$24", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/roc-roll-graphic-tank-top.jpg", "category": "Tops"}, {"name": "White Pearl Embellished Tank Top", "price": "$28", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/white-pearl-embellished-tank-top.jpg", "category": "Tops"}, {"name": "Stunning Deep Purple Structured Double-Breasted Blazer Dress", "price": "$80", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/kedma-blazer-dress.jpg", "category": "Dresses & Skirts"}, {"name": "Stunning and Elegant Blouses", "price": "$89 each", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/mint-green-blouses-1.jpg", "category": "Tops"}, {"name": "Tank & Cargo Pant Set", "price": "$110", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/tank-cargo-pant-set.jpg", "category": "Sets & Tracksuits"}, {"name": "Alberto Makali Blouses", "price": "$125", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/alberto-makali-blouses.jpg", "category": "Tops"}, {"name": "Black and Pink Luxury Sport Tracksuit Set", "price": "$59.99", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/black-pink-luxury-sport-tracksuit.jpg", "category": "Sets & Tracksuits"}, {"name": "Navy Blue and Gold Greek Key Two-Piece Track Set", "price": "$55", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/navy-gold-greek-key-track-set.jpg", "category": "Sets & Tracksuits"}, {"name": "Beluci Bella Two-Piece Set", "price": "$38", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/beluci-bella-two-piece-set.jpg", "category": "Sets & Tracksuits"}, {"name": "Kazee Rhinestone Shoulder Long Sleeve Blouse", "price": "$35", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/kazee-rhinestone-blouse.jpg", "category": "Tops"}, {"name": "Alberto Makali Elegant Maxi Skirt", "price": "$65", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/alberto-makali-maxi-skirt.jpg", "category": "Dresses & Skirts"}, {"name": "Philanthropy Bodysuit", "price": "$65", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/philanthropy-bodysuit.jpg", "category": "Tops"}, {"name": "Turquoise Snakeskin Bodysuit", "price": "$46", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/turquoise-snakeskin-bodysuit-1.jpg", "category": "Tops"}, {"name": "Michael Kors Mina Small Chain Crossbody Bag", "price": "$149.99", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/michael-kors-mina-crossbody.jpg", "category": "Bags & Sunglasses"}, {"name": "Multicolor Floral Maxi Skirt", "price": "$65", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/ina-multicolor-floral-maxi-skirt.jpg", "category": "Dresses & Skirts"}, {"name": "Bottega Veneta Sunglasses", "price": "$260", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/bottega-veneta-sunglasses.jpg", "category": "Bags & Sunglasses"}, {"name": "Bianco Dark-Wash Denim Jeans", "price": "$49.99", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/bianco-dark-wash-denim-jeans.jpg", "category": "Jeans & Bottoms"}, {"name": "Women's Black Shimmer Printed Faux Leather Long Sleeve Jumpsuit", "price": "$110", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/black-shimmer-faux-leather-jumpsuit-1.jpg", "category": "Dresses & Skirts"}, {"name": "Olive Green Faux Leather Cargo Midi Skirt", "price": "$50", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/olive-green-faux-leather-cargo-midi-skirt-1.jpg", "category": "Dresses & Skirts"}, {"name": "Bardot Black Bodysuit", "price": "$109", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/bardot-black-bodysuit-1.jpg", "category": "Tops"}, {"name": "Burgundy Floral Satin Midi Skirt", "price": "$71", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/burgundy-floral-satin-midi-skirt.jpg", "category": "Dresses & Skirts"}, {"name": "A Fashion Print Silk Wrap Blouse", "price": "$55", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/fashion-print-silk-wrap-blouse.jpg", "category": "Tops"}, {"name": "Aceso Patterned Season Shirt Dress", "price": "$149.90", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/aceso-patterned-shirt-dress.jpg", "category": "Dresses & Skirts"}, {"name": "Bianco Women's Jeans", "price": "$32 each", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/bianco-womens-jeans-32-1.jpg", "category": "Jeans & Bottoms"}, {"name": "Loeffler Randall Camellia Gold Pleated Bow Heel", "price": "$110", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/loeffler-randall-camellia-heel-1.jpg", "category": "Shoes"}, {"name": "Valentino Royal Blue Glitter Sneakers", "price": "$90", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/valentino-royal-blue-glitter-sneakers-1.jpg", "category": "Shoes"}, {"name": "Prada Black Leather Pumps", "price": "$220", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/prada-black-leather-pumps-1.jpg", "category": "Shoes"}, {"name": "Fashion Leather Ankle Boots", "price": "$149", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/fashion-leather-ankle-boots-1.jpg", "category": "Shoes"}, {"name": "Women's Fashion Light-Wash Stretch Denim Jeans", "price": "$42", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/love-light-wash-denim-jeans.jpg", "category": "Jeans & Bottoms"}, {"name": "Women's Denim Jeans", "price": "$49", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/bianco-womens-jeans-32-1.jpg", "category": "Jeans & Bottoms"}, {"name": "Black Studded Skinny Jeans", "price": "$108", "image": "https://amalliance27-bit.github.io/Jeannie-style77/assets/photos/black-studded-skinny-jeans.jpg", "category": "Jeans & Bottoms"}, {"name": "Satin Leopard Print Midi Skirt with Slit", "price": "$121", "image": "", "category": "Dresses & Skirts"}, {"name": "Sky Abstract Figure Graphic Color Block Blouse", "price": "$54", "image": "", "category": "Tops"}, {"name": "The Kelly Green Pants Set", "price": "$59", "image": "", "category": "Sets & Tracksuits"}];
+ var mine=saved.map(function(x){return{name:x.name,price:x.price,photoData:x.photoData||x.photo,category:CATS.indexOf(x.category)>=0?x.category:"Tops"};});
  draw(mine.concat(BAKED),(mine.length+BAKED.length)+" pieces up front — pictures, prices, Buy Now on every piece");
 }
 })();

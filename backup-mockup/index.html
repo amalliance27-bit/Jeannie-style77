@@ -17,13 +17,43 @@
     <meta name="twitter:description" content="Curated pre-owned luxury resale storefront for distinctive fashion, handbags, watches, and jewelry." />
     <meta name="twitter:image" content="https://amalliance27-bit.github.io/Jeannie-style77/og-thumbnail.jpg" />
 
+    <link rel="preload" as="image" href="./assets/jjb-splash-effect-dec18.webp?v=effect-dec18">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=Outfit:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,700&display=swap" rel="stylesheet">
     <script type="module" crossorigin src="./assets/index-g2lJu88J.js?v=full2-dec18"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BmHfgeZy.css?v=full2-dec18">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Jost:wght@500;600;700;800;900&family=Great+Vibes&display=swap" rel="stylesheet">
-</head>
+<style id="jjb-tight">
+#jjb-splash{overflow:hidden!important}
+.jjbcd-main{overflow:hidden!important;height:100svh;justify-content:space-between}
+.jjbcd-countdown{padding:6px 12px}.jjbcd-value{font-size:24px}
+.jjbcd-brand{padding:8px 12px 2px}.jjbcd-brand h1{line-height:1;white-space:nowrap}
+.jjbcd-brand-name{font-size:52px}.jjbcd-brand-style{font-size:40px}
+.jjbcd-brand-subtitle{white-space:nowrap;font-size:11px;letter-spacing:.08em;margin-top:4px}
+.jjbcd-brand-subtitle:before,.jjbcd-brand-subtitle:after{width:14px}
+.jjbcd-invitation{padding:14px 16px 4px}.jjbcd-diamond{width:112px;height:112px}
+.jjbcd-invitation h2{font-size:24px}.jjbcd-occasion{font-size:13px}
+.jjbcd-details{grid-template-columns:1fr 1fr;margin-top:14px;padding:8px 0}
+.jjbcd-offering{white-space:nowrap;font-size:11px;margin-top:6px}
+.jjbcd-invitation .ama{font-size:13px;line-height:1.6;margin:12px 0 0}
+.jjbcd-property{font-size:11px;padding:4px}.jjbcd-footer{padding:8px}
+@media (max-height:700px){.jjbcd-brand-name{font-size:36px}.jjbcd-brand-style{font-size:28px}.jjbcd-diamond{width:76px;height:76px}.jjbcd-value{font-size:20px}.jjbcd-invitation h2{font-size:20px}.jjbcd-invitation .ama{line-height:1.3;margin-top:5px}}
+</style>
+<style id="jjb-effect">
+#jjb-splash .jjbcd-main{position:relative}
+#jjb-effect-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:3;mix-blend-mode:multiply;opacity:.6}
+#jjb-splash .jjbcd-countdown,#jjb-splash .jjbcd-brand,#jjb-splash .jjbcd-invitation,#jjb-splash .jjbcd-property,#jjb-splash .jjbcd-footer{position:relative;z-index:2}
+#jjb-splash.run .jjbcd-brand{animation:jjbIn 1.1s ease both}
+#jjb-splash.run .jjbcd-invitation{animation:jjbIn 1.1s .55s ease both}
+#jjb-splash.run .jjbcd-diamond{animation:jjbFloat 2.6s ease-in-out infinite}
+#jjb-splash.run .jjbcd-diamond img{animation:jjbGlow 2.6s ease-in-out infinite}
+#jjb-splash.run .jjbcd-brand-name{background:linear-gradient(90deg,#14b8a6,#38bdf8,#ec4899,#d4af37,#14b8a6);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:jjbShine 3.2s linear infinite}
+@keyframes jjbIn{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes jjbFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-9px) scale(1.05)}}
+@keyframes jjbGlow{0%,100%{filter:drop-shadow(0 0 4px rgba(212,175,55,.35))}50%{filter:drop-shadow(0 0 18px rgba(236,72,153,.75))}}
+@keyframes jjbShine{to{background-position:220% 0}}
+</style></head>
   <body>
     <div id="root"></div>
 
@@ -420,7 +450,7 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
   <p class="cover-property">Property of JJB Stylish. Do not attempt to copy.</p>
 </div>
 <div id="jjb-splash" role="dialog" aria-label="Countdown to the JJB Stylish Grand Opening, January 1, 2027. Tap the diamond to enter.">
-  <main class="jjbcd-main">
+  <main class="jjbcd-main"><img id="jjb-effect-img" src="./assets/jjb-splash-effect-dec18.webp?v=effect-dec18" alt="" aria-hidden="true">
     <section class="jjbcd-countdown" aria-label="Countdown to the Grand Opening celebration">
       <p class="jjbcd-eyebrow">The celebration begins in</p>
       <div class="jjbcd-clock" role="timer" aria-label="Time until January 1, 2027">
@@ -435,9 +465,6 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
       <h1 aria-label="JJB Stylish"><span class="jjbcd-brand-name">JJB</span><span class="jjbcd-brand-style">Stylish</span></h1>
       <p class="jjbcd-brand-subtitle">Grand Opening · January 1, 2027</p>
     </header>
-    <section class="jjbcd-film" aria-label="JJB Stylish anniversary film">
-      <video id="jjb-film" src="./assets/jjb-splash-film-dec18.mp4?v=through-dec18" poster="./assets/jjb-splash-anim-poster-full2.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish — See you in the new year"></video>
-    </section>
     <section class="jjbcd-invitation">
       <button class="jjbcd-diamond" id="jjb-enter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
         <img src="../diamond.gif" alt="JJB Stylish faceted diamond">
@@ -445,13 +472,9 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
       <p class="jjbcd-eyebrow">You're invited</p>
       <h2>Come, Taste &amp; Shop</h2>
       <p class="jjbcd-occasion">See you in the new year.</p>
-      <dl class="jjbcd-details">
-        <div><dt>The date</dt><dd>January 1<small>Friday, 2027</small></dd></div>
-        <div><dt>The time</dt><dd>3 PM<small>Eastern Time</small></dd></div>
-        <div><dt>The place</dt><dd>Online<small>JJB Stylish boutique</small></dd></div>
-      </dl>
-      <p class="jjbcd-offering"><span>Food &amp; drinks</span><span class="sep" aria-hidden="true">·</span><span>Music</span><br><span>Curated vendors</span><span class="sep" aria-hidden="true">·</span><span>Door prizes</span></p>
-      <p class="ama" style="font-size:13px;line-height:1.5">Designed by <b>AMA</b> · Ask Morpheus Alliance<br>All rights reserved · We connect</p>
+      <dl class="jjbcd-details"><div><dt>The date</dt><dd>January 1, 2027</dd></div><div><dt>The place</dt><dd>Online boutique</dd></div></dl>
+      <p class="jjbcd-offering">Food &amp; drinks · Music · Vendors · Door prizes</p>
+      <p class="ama">Designed by<br><b>AMA</b><br>Ask Morpheus Alliance<br>All rights reserved · We connect</p>
     </section>
     <p class="jjbcd-property">Property of JJB Stylish. Do not attempt to copy.</p>
     <footer class="jjbcd-footer"><a href="https://www.JJBStylish.com" target="_blank" rel="noopener noreferrer">www.JJBStylish.com</a></footer>
@@ -492,36 +515,32 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
 <script>
 (function(){"use strict";
 var V="./assets/voice-full2-dec18/";
-var FILES={lobby:V+"lobby-chime-voice.mp3",shop:V+"shop-short.mp3",
+var FILES={splash:"./assets/jjb-splash-audio-full2.mp3?v=effect-dec18",lobby:V+"lobby-chime-voice.mp3",shop:V+"shop-short.mp3",
  designers:V+"designers.mp3",editorial:V+"editorial.mp3",sell:V+"sell-upload.mp3",about:V+"about.mp3",
  faq:V+"faq.mp3",jarvis27:V+"jarvis27.mp3",women:V+"women.mp3",handbags:V+"handbags.mp3",watches:V+"watches.mp3",jewelry:V+"jewelry.mp3",shoes:V+"shoes.mp3",payment:V+"payment.mp3",cart:V+"cart.mp3",
  tour1:V+"tour-1cat.mp3",tour2:V+"tour-2cat.mp3",gleam:V+"gleam.mp3",catwelcome:V+"categories-welcome.mp3",catall:V+"cat-all.mp3",cattops:V+"cat-tops.mp3",catjeans:V+"cat-jeans.mp3",catdresses:V+"cat-dresses.mp3",catsets:V+"cat-sets.mp3",catshoes:V+"cat-shoes.mp3",catbags:V+"cat-bags.mp3",tour3:V+"tour-3.mp3",tour4:V+"tour-4.mp3",tour5:V+"tour-5.mp3",tour6:V+"tour-6.mp3"};
 var A={},current=null,unlocked=false,entered=false;
-Object.keys(FILES).forEach(function(k){var a=new Audio(FILES[k]);a.preload=(k==="lobby"?"auto":"none");a.volume=1;A[k]=a;});
+Object.keys(FILES).forEach(function(k){var a=new Audio(FILES[k]);a.preload=((k==="lobby"||k==="splash"||k==="gleam")?"auto":"none");a.volume=1;A[k]=a;});
 window.__jjbAudio=A;window.__jjbLog=[];
 function log(m){window.__jjbLog.push(m);}
 function play(k){var a=A[k];if(!a)return;if(current&&current!==a){try{current.pause();current.currentTime=0;}catch(e){}}
  current=a;try{a.currentTime=0;}catch(e){}var p=a.play();log("play:"+k);
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
 function unlockAll(){log("single-film");}
-function tick(){var t=new Date("2027-01-01T20:00:00Z")-new Date();if(t<0)t=0;
+function tick(){var t=new Date("2027-01-01T07:00:00Z")/* midnight Richmond UTC-7 */-new Date();if(t<0)t=0;
  var d=Math.floor(t/864e5),h=Math.floor(t/36e5)%24,m=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
  function pad(n){return (n<10?"0":"")+n;}document.getElementById("jjb-cdDays").textContent=pad(d);document.getElementById("jjb-cdHours").textContent=pad(h);document.getElementById("jjb-cdMins").textContent=pad(m);document.getElementById("jjb-cdSecs").textContent=pad(s);}
 var splashTimer=null;
 document.getElementById("jjb-diamond").addEventListener("click",function(){
  unlockAll();
  document.getElementById("jjb-cover").style.display="none";
- document.getElementById("jjb-splash").style.display="flex";
+ var sp=document.getElementById("jjb-splash");sp.classList.remove("run");void sp.offsetWidth;sp.style.display="flex";sp.classList.add("run");
+ var ei=document.getElementById("jjb-effect-img");if(ei){ei.src="./assets/jjb-splash-effect-dec18.webp?v=effect-dec18&r="+Date.now();}
  tick();setInterval(tick,1000);
- var film=document.getElementById("jjb-film");
- if(!film.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')){film.src="./assets/jjb-splash-film-dec18.webm?v=through-dec18";log("film-webm");}else{log("film-mp4");}
- try{film.currentTime=0;}catch(e){}
- var fp=film.play();log("film-play");
- if(fp&&fp.catch)fp.catch(function(){film.muted=true;var mp=film.play();log("film-muted-fallback");
-  film.addEventListener("click",function(){film.muted=false;},{once:true});});
- splashTimer=setTimeout(enter,14000);
+ play("splash");A.splash.onended=enter;log("effect-run");
+ splashTimer=setTimeout(enter,13000);
 });
-function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(splashTimer);var film=document.getElementById("jjb-film");try{film.pause();}catch(e){}
+function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(splashTimer);try{A.splash.pause();}catch(e){}
  document.getElementById("jjb-splash").style.display="none";
  document.getElementById("jjb-nav").style.display="block";
  document.body.classList.add("jjb-in");
@@ -530,7 +549,6 @@ function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(spla
  document.addEventListener("pointerdown",function once(){if(current===A.gleam&&A.gleam.paused&&A.gleam.currentTime<0.2){play("gleam");}},{once:true});
  log("entered");}
 document.getElementById("jjb-enter").addEventListener("click",enter);
-document.getElementById("jjb-film").addEventListener("ended",enter);
 /* room intro voices on app nav clicks */
 var ROOMS=[[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/sell|consign/i,"sell"],
  [/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],

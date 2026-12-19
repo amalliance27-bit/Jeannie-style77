@@ -587,14 +587,15 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
    A tap during load is queued and fired the moment the main handler is ready. Instant visual feedback. */
 (function(){var d=document.getElementById("jjb-diamond");if(!d)return;
 function fire(){if(window.__jjbDiamondPress){window.__jjbDiamondPress();return true;}return false;}
-function onTap(e){d.classList.add("jjb-pressed");
+function onTap(e){if(e&&e.preventDefault)e.preventDefault();if(e&&e.stopPropagation)e.stopPropagation();d.classList.add("jjb-pressed");window.__jjbGestureAt=Date.now();
+ try{var _pa=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=");_pa.volume=0.01;var _pp=_pa.play();if(_pp&&_pp.catch)_pp.catch(function(){});}catch(err){}
  try{var AC=window.AudioContext||window.webkitAudioContext;
   if(AC&&!window.__jjbDiamondCtx){window.__jjbDiamondCtx=new AC();}
   if(window.__jjbDiamondCtx&&window.__jjbDiamondCtx.state!=="running")window.__jjbDiamondCtx.resume();}catch(err){}if(window.__jjbCoverPressed)return;
  if(fire())return;window.__jjbDiamondQueued=true;
  var n=0,t=setInterval(function(){n++;if(fire()||window.__jjbCoverPressed||n>200)clearInterval(t);},50);}
-d.addEventListener("pointerdown",onTap,{passive:true});
-d.addEventListener("touchstart",onTap,{passive:true});
+d.addEventListener("pointerdown",onTap,{passive:false});
+d.addEventListener("touchstart",onTap,{passive:false});
 d.addEventListener("click",onTap);})();
 </script>
 <div id="jjb-splash" role="dialog" aria-label="Welcome to the JJB Stylish Anniversary. March 1, 2027, in the spring. Tap the diamond to enter.">
@@ -696,9 +697,9 @@ window.__jjbDiamondSoundEl=gleamEl;
 var tickEl=new Audio(JJB_CHIME);tickEl.load();tickEl.id="jjb-button-sound";tickEl.preload="auto";document.body.appendChild(tickEl);window.__jjbButtonSoundEl=tickEl;
 var __jjbTickAt=0,__jjbScrollAt=0;
 function tickSound(vol,seek,label){if(window.__jjbTourOn)return;var __now=Date.now();var __gap=(label.indexOf("scroll")===0)?4000:1500;if(window.__jjbLastTickAt&&__now-window.__jjbLastTickAt<__gap)return;if(window.__jjbFilmLock){log("film-lock-blocked:"+label+":"+Date.now());return;}if(window.__jjbPandoraGuard)return;if(voiceEl&&!voiceEl.paused&&!voiceEl.ended)return;if(window.__jjbLangAudio&&!window.__jjbLangAudio.paused&&!window.__jjbLangAudio.ended)return;if(window.speechSynthesis&&speechSynthesis.speaking)return;try{tickEl.pause();tickEl.currentTime=0;tickEl.volume=vol;tickEl.muted=false;var p=tickEl.play();window.__jjbLastTickAt=Date.now();log(label);clearTimeout(window.__jjbTickStop);window.__jjbTickStop=setTimeout(function(){try{tickEl.pause();}catch(e){}},1500);if(p&&p.catch)p.catch(function(){});}catch(e){}}
-document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("#jjb-cats .jjb-chip"):null;if(!b||!entered)return;var now=Date.now();if(now-__jjbTickAt<2000)return;__jjbTickAt=now;tickSound(0.06,0,"category-tour-chime-soft");},true);
-["touchmove","scroll"].forEach(function(ev){document.addEventListener(ev,function(){if(!entered)return;var now=Date.now();if(now-__jjbScrollAt<4000)return;__jjbScrollAt=now;tickSound(0.02,0,"scroll-tour-chime-soft");},{passive:true});});
-function diamondSound(){if(window.__jjbFilmLock){log("film-lock-blocked:diamond-chime:"+Date.now());return;}try{gleamEl.pause();gleamEl.currentTime=0;gleamEl.volume=0.32;gleamEl.muted=false;var p=gleamEl.play();log("diamond-tour-chime-strong");clearTimeout(window.__jjbDiaStop);window.__jjbDiaStop=setTimeout(function(){try{gleamEl.pause();}catch(e){}},2400);if(p&&p.then)p.then(function(){log("diamond-tour-chime-playing");}).catch(function(e){log("diamond-tour-chime-blocked:"+(e&&e.name));});}catch(e){log("diamond-tour-chime-error");}}
+document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("#jjb-cats .jjb-chip"):null;if(!b||!entered)return;var now=Date.now();if(now-__jjbTickAt<2000)return;__jjbTickAt=now;tickSound(0.5,0,"category-tour-chime-soft");},true);
+["touchmove","scroll"].forEach(function(ev){document.addEventListener(ev,function(){if(!entered)return;var now=Date.now();if(now-__jjbScrollAt<4000)return;__jjbScrollAt=now;tickSound(0.3,0,"scroll-tour-chime-soft");},{passive:true});});
+function diamondSound(){if(window.__jjbFilmLock){log("film-lock-blocked:diamond-chime:"+Date.now());return;}try{gleamEl.pause();gleamEl.currentTime=0;gleamEl.volume=1;gleamEl.muted=false;var p=gleamEl.play();log("diamond-tour-chime-strong");clearTimeout(window.__jjbDiaStop);window.__jjbDiaStop=setTimeout(function(){try{gleamEl.pause();}catch(e){}},2400);if(p&&p.then)p.then(function(){log("diamond-tour-chime-playing");}).catch(function(e){log("diamond-tour-chime-blocked:"+(e&&e.name));});}catch(e){log("diamond-tour-chime-error");}}
 function play(k){if(window.__jjbFilmLock){log("film-lock-blocked:play:"+k+":"+Date.now());return;}var __now=Date.now();if(window.__jjbLastPlayKey===k&&__now-(window.__jjbLastPlayAt||0)<1800){log("play-dedupe:"+k);return;}window.__jjbLastPlayKey=k;window.__jjbLastPlayAt=__now;if(k==="entry"||k==="splash"){log("welcome-removed:"+k);return;}if(window.__jjbPandoraGuard&&k!=="catonly"&&k!=="entry"&&k!=="splash"){log("guarded:"+k);return;}var a=voiceEl;if(!FILES[k])return;document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&m.id!=="jjb-diamond-sound"&&m.id!=="jjb-button-sound"&&!m.paused){try{m.pause();}catch(e){}}});var film=document.getElementById("jjb-film");if(film)film.muted=true;
  current=k;if(a.dataset.k!==k){a.src=FILES[k];a.dataset.k=k;try{a.load();}catch(e){}}try{a.currentTime=0;}catch(e){}a.muted=false;a.volume=1;var p=a.play();log("play-from-start:"+k+":0");
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
@@ -731,9 +732,9 @@ function showSplash(){
    Bright inharmonic crystal partials + sparkle arpeggio + deep body thump + shimmer tail. */
 function jjbDogPercussion(){
  /* Dec19 Master Paul: nice smooth very light chime, exact tour gleam chime, nothing crazy */
- try{gleamEl.pause();gleamEl.currentTime=0;gleamEl.volume=0.32;gleamEl.muted=false;
-  var lp=gleamEl.play();log("diamond-gleam-glow-9:"+Date.now());
-  window.__jjbDiamondSound={gleamGlow9:true,light:true,vol:0.32,at:Date.now()};
+ try{gleamEl.pause();gleamEl.currentTime=0;gleamEl.volume=1;gleamEl.muted=false;
+  var lp=gleamEl.play();log("diamond-gleam-glow-9:"+Date.now());if(lp&&lp.catch)lp.catch(function(){log("gleam-blocked-retry");setTimeout(function(){try{gleamEl.muted=false;gleamEl.volume=1;var rp=gleamEl.play();if(rp&&rp.catch)rp.catch(function(){});}catch(e){}},350);});
+  window.__jjbDiamondSound={gleamGlow9:true,light:true,vol:1,at:Date.now()};
   if(lp&&lp.catch)lp.catch(function(){});return;}catch(e){}
  try{
   var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -787,7 +788,7 @@ function jjbDogPercussion(){
 window.__jjbDiamondPress=function(){
  if(window.__jjbCoverPressed)return;window.__jjbCoverPressed=true;
  var cover=document.getElementById("jjb-cover");var copy=cover.cloneNode(true);copy.id="jjb-cover-2";
- var d=copy.querySelector("#jjb-diamond");if(d){d.id="jjb-diamond-2";d.title="Tap diamond to enter";d.addEventListener("pointerdown",function(){bypassToLobby("cover2-diamond");});d.addEventListener("click",function(){bypassToLobby("cover2-diamond");});}
+ var d=copy.querySelector("#jjb-diamond");if(d){d.id="jjb-diamond-2";d.title="Tap diamond to enter";["pointerdown","touchstart","click"].forEach(function(ev){d.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();log("cover2-tap-ignored-no-bypass:"+Date.now());},{passive:false});});}
  cover.style.display="none";copy.style.display="flex";document.body.appendChild(copy);
  window.__jjbCover2At=Date.now();log("cover2-shown:"+Date.now());
  jjbDogPercussion();
@@ -877,7 +878,7 @@ function enter(fromDiamond){if(entered)return;
  renderUpfront();restoreModelTop();window.scrollTo(0,0);voiceEl.volume=1;setTimeout(lobbyPandora,300);startAutoScroll(4000);
  document.addEventListener("pointerdown",function once(){if(current==="catonly"&&voiceEl.paused&&voiceEl.currentTime<0.2){play(current);}},{once:true});
  window.__jjbEnteredAt=Date.now();log("entered");}
-document.getElementById("jjb-enter").addEventListener("pointerdown",function(){bypassToLobby("splash-diamond");});document.getElementById("jjb-enter").addEventListener("click",function(){bypassToLobby("splash-diamond");});
+["pointerdown","touchstart","click"].forEach(function(ev){document.getElementById("jjb-enter").addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();log("splash-tap-ignored-no-bypass:"+Date.now());},{passive:false});});
 /* film loops during longer splash; enter on voice+hold or diamond */
 /* room intro voices on app nav clicks */
 var ROOMS=[[/main lobby/i,"catonly"],[/shop & catalog|shop and catalog/i,"shop"],[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],

@@ -26,7 +26,7 @@
 window.Audio=function(src){if(src&&/pandora\/|Back%20On%20My%20Feet/.test(src)){window.__jjbBlockedAudio.push(src);var a=new OA();a.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";return a;}return src?new OA(src):new OA();};
 window.Audio.prototype=OA.prototype;
 if(window.speechSynthesis){var os=window.speechSynthesis.speak.bind(window.speechSynthesis);window.speechSynthesis.speak=function(u){if(u&&!window.__jjbEnteredFlag){window.__jjbBlockedAudio.push("tts:"+(u.text||"").slice(0,60));return;}return os(u);};}
-setInterval(function(){document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-voice"&&m.id!=="jjb-film"){m.muted=true;if(m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&!m.paused){try{m.pause();}catch(e){}}}});},50);
+setInterval(function(){document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-voice"&&m.id!=="jjb-film"){m.muted=true;if(m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&m.id!=="jjb-green-chime"&&!m.paused){try{m.pause();}catch(e){}}}});},50);
 })();
 </script>
 <script type="module" crossorigin src="./assets/index-jjbdec18c.js?v=jjb-english-dec18"></script>
@@ -691,6 +691,27 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
  <a class="jjb-big" id="jjb-pay-wa" href="https://wa.me/17789535496?text=Hello%20Jeannie%2C%20I%20would%20like%20to%20buy%20from%20JJB%20Stylish." target="_blank" rel="noopener">💳 Pay — Order on WhatsApp</a>
  <button class="jjb-big" id="jjb-cart-clear" type="button" style="background:#1e1b4b;border:2px solid #d4af37">Clear Cart</button>
 </section>
+<style>#jjb-upload-panel select{width:100%;font-size:18px;padding:14px;border-radius:12px;border:2px solid #d4af37;background:#fff;color:#111;box-sizing:border-box}
+#jjb-admin-entry{display:flex;align-items:center;justify-content:center;width:calc(100vw - 24px);max-width:520px;min-height:64px;margin:10px auto;padding:14px;border-radius:16px;border:2px solid #d4af37;background:linear-gradient(90deg,#14532d,#166534);color:#fff;font-size:21px;font-weight:900;cursor:pointer;white-space:nowrap}</style>
+<audio id="jjb-green-chime" src="./assets/green-glow-chime.mp3?v=green-dec19" preload="auto"></audio><section class="jjb-panel" id="jjb-upload-panel" aria-label="Admin upload"><button class="jjb-close" type="button" id="jjb-up-close">Return</button>
+<h2>Admin</h2><p>Jeannie, upload your item here on the main website. Picture, name, price, category and information are all required. It shows in the shop on this same phone/browser.</p>
+<label>Picture *</label><input id="jjb-up-photo" type="file" accept="image/*" required>
+<label>Name *</label><input id="jjb-up-name" type="text" required placeholder="Item name">
+<label>Price *</label><input id="jjb-up-price" type="number" min="1" step="0.01" required placeholder="24.00">
+<label>Category *</label><select id="jjb-up-category" required><option value="">Choose category</option><option>Tops</option><option>Jeans Bottoms</option><option>Sets Tracksuits</option><option>Dresses Skirts</option><option>Shoes</option><option>Watches</option><option>Bags</option><option>Sunglasses</option></select>
+<label>Information *</label><textarea id="jjb-up-info" rows="4" required placeholder="Description / information"></textarea>
+<label>Size</label><input id="jjb-up-size" type="text" placeholder="XL">
+<label>How many left</label><input id="jjb-up-stock" type="number" min="1" step="1" placeholder="1">
+<button class="jjb-big" id="jjb-up-publish" type="button">Publish to Shop</button>
+<p id="jjb-up-status" role="status"></p><div id="jjb-my-items"></div></section>
+<script>/*Dec19 Admin under Jarvis + green chime marker*/(function(){
+function place(){if(document.getElementById("jjb-admin-entry"))return;var j=document.querySelector(".matrix-atelier-button");if(!j)return;
+var b=document.createElement("button");b.id="jjb-admin-entry";b.type="button";b.textContent="⬆ Admin — Upload Items";
+b.addEventListener("click",function(){var p=document.getElementById("jjb-upload-panel");if(p){p.style.display="block";p.scrollTop=0;}if(window.__jjbLog)window.__jjbLog.push("admin-open");});
+j.parentNode.insertBefore(b,j.nextSibling);if(window.__jjbLog)window.__jjbLog.push("admin-under-jarvis");}
+place();setInterval(place,600);
+var c=document.getElementById("jjb-up-close");if(c)c.addEventListener("click",function(){document.getElementById("jjb-upload-panel").style.display="none";});
+})();</script>
 <script>
 (function(){"use strict";
 var V="./assets/voice-full2-dec18/";var VQ="?v=en-dec18";
@@ -712,6 +733,7 @@ function tick(){var t=new Date("2027-03-01T20:00:00Z")-new Date();if(t<0)t=0;
 var splashTimer=null;
 document.getElementById("jjb-diamond").addEventListener("click",function(){
  var tapAt=Date.now();window.__jjbTapAt=tapAt;
+ try{var gc=document.getElementById("jjb-green-chime");gc.volume=1;gc.muted=false;try{gc.currentTime=0;}catch(e){}window.__jjbGreenChime=gc;var gp=gc.play();log("green-glow-chime-play");if(gp&&gp.then)gp.then(function(){log("green-glow-chime-playing");}).catch(function(e){log("green-glow-chime-blocked:"+(e&&e.name));});}catch(e){log("green-glow-chime-error");}
  var film=document.getElementById("jjb-film");
  film.loop=false;film.removeAttribute("loop");film.muted=false;film.volume=1;film.removeAttribute("muted");film.playsInline=true;film.setAttribute("playsinline","");try{film.currentTime=0;}catch(e){}
  var fp=film.play();log("film-play-sound-first");
@@ -974,7 +996,7 @@ function getSaved(){try{return JSON.parse(localStorage.getItem("jjb_saved_items"
  var stock=(document.getElementById("jjb-up-stock")||{}).value?document.getElementById("jjb-up-stock").value.trim():"";
  var file=document.getElementById("jjb-up-photo").files[0];
  var st=document.getElementById("jjb-up-status");
- if(!name||!price){st.textContent="Please add a product name and price.";return;}
+ var catv=(document.getElementById("jjb-up-category")||{}).value||"";if(!file||!name||!price||!catv||!info){st.textContent="Please add picture, name, price, category and information — all required.";return;}
  function save(photoData){var items=getSaved();
   items.unshift({id:"up-"+Date.now(),name:name,price:"$"+price,description:info,information:info,size:size,stock:stock,
    photoData:photoData||"",photo:photoData||"",category:(document.getElementById("jjb-up-category")||{}).value||"Tops",brand:"JJB Stylish",condition:"Authenticated"});

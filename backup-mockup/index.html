@@ -698,6 +698,7 @@ document.getElementById("jjb-diamond").addEventListener("click",function(){
  var tapAt=Date.now();window.__jjbTapAt=tapAt;
  var film=document.getElementById("jjb-film");
  film.muted=true;film.loop=true;film.setAttribute("loop","");
+ if(!film.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')){film.src="./assets/jjb-splash-film-smooth-dec18.webm?v=smooth-dec18";log("film-webm-fallback");}
  var fp=film.play();log("film-play-first");
  if(fp&&fp.catch)fp.catch(function(e){log("film-blocked:"+(e&&e.name)+":"+(film.error&&film.error.code));});
  film.addEventListener("playing",function once(){film.removeEventListener("playing",once);log("film-first-frame:"+(Date.now()-tapAt));window.__jjbFilmFirstMs=Date.now()-tapAt;});

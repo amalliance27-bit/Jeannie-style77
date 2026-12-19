@@ -1503,6 +1503,17 @@ body.jjb-in #jjb-pandora-front{background:linear-gradient(135deg,rgba(22,11,46,.
 #jjb-upfront .jjb-strongtitle{background:linear-gradient(135deg,rgba(59,7,100,.8),rgba(157,23,77,.72))!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 @media (prefers-reduced-motion:reduce){#jjb-pandora-front,#jjb-grid .jjb-card{animation:none!important}}
 </style>
+<style>/*Dec19 one line bold centered kicker + lively, Master Paul*/
+.herocopy .kicker,.kicker{white-space:nowrap!important;text-align:center!important;font-weight:900!important;font-size:min(14px,3.7vw)!important;letter-spacing:.08em!important}
+.herocopy{text-align:center}
+@keyframes jjbShine{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes jjbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+body.jjb-in #jjb-pandora-front{background:linear-gradient(120deg,rgba(29,78,216,.78),rgba(112,26,77,.68),rgba(219,39,119,.66),rgba(212,175,55,.55))!important;background-size:220% 220%!important;animation:jjbGlassSlide .9s cubic-bezier(.22,1,.36,1) both,jjbShine 7s ease infinite!important}
+#jjb-pandora-front img{animation:jjbFloat 3.2s ease-in-out infinite}
+#jjb-pandora-front .pf-welcome{text-shadow:0 2px 12px rgba(0,0,0,.55)}
+#jjb-upfront{background:radial-gradient(120% 60% at 50% 0%,#3b1d6e 0%,#160b2e 55%)!important}
+#jjb-upfront .jjb-chip.on{background:linear-gradient(120deg,#2563eb,#db2777)!important}
+</style>
 </body>
 </html>
 

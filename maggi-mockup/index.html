@@ -680,7 +680,7 @@ document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e
 function diamondSound(){try{gleamEl.pause();gleamEl.currentTime=0;gleamEl.volume=1;gleamEl.muted=false;var p=gleamEl.play();log("diamond-tour-chime-strong");clearTimeout(window.__jjbDiaStop);window.__jjbDiaStop=setTimeout(function(){try{gleamEl.pause();}catch(e){}},2400);if(p&&p.then)p.then(function(){log("diamond-tour-chime-playing");}).catch(function(e){log("diamond-tour-chime-blocked:"+(e&&e.name));});}catch(e){log("diamond-tour-chime-error");}}
 function softLobbyChime(done){var fin=false;function end(){if(!fin){fin=true;try{softEl.pause();}catch(e){}done();}}
  try{softEl.pause();softEl.currentTime=0;softEl.volume=0.22;softEl.muted=false;softEl.onended=end;var p=softEl.play();log("lobby-tour-chime-soft");if(p&&p.catch)p.catch(function(){end();});setTimeout(end,2350);}catch(e){end();}}
-function play(k){if(k==="entry"){log("entry-pandora-welcome");}if(k==="splash"){if(window.__jjbSplashPlayed){log("splash-once-blocked");return;}window.__jjbSplashPlayed=true;}if(window.__jjbWelcomeGuard&&k!=="catonly"&&k!=="entry"&&k!=="splash"){log("guarded:"+k);return;}var a=voiceEl;if(!FILES[k])return;document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&m.id!=="jjb-diamond-sound"&&m.id!=="jjb-button-sound"&&m.id!=="jjb-lobby-soft-chime"&&!m.paused){try{m.pause();}catch(e){}}});var film=document.getElementById("jjb-film");if(film)film.muted=true;
+function play(k){if(k==="entry"){if(window.__jjbEntryWelcomePlayed){log("entry-welcome-once-blocked");return;}window.__jjbEntryWelcomePlayed=true;log("entry-pandora-welcome");}if(k==="splash"){if(window.__jjbSplashPlayed){log("splash-once-blocked");return;}window.__jjbSplashPlayed=true;}if(window.__jjbWelcomeGuard&&k!=="catonly"&&k!=="entry"&&k!=="splash"){log("guarded:"+k);return;}var a=voiceEl;if(!FILES[k])return;document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&m.id!=="jjb-diamond-sound"&&m.id!=="jjb-button-sound"&&m.id!=="jjb-lobby-soft-chime"&&!m.paused){try{m.pause();}catch(e){}}});var film=document.getElementById("jjb-film");if(film)film.muted=true;
  current=k;if(a.dataset.k!==k){a.src=FILES[k];a.dataset.k=k;try{a.load();}catch(e){}}a.muted=false;a.volume=1;if(k==="entry"){try{a.currentTime=2.95;}catch(e){}log("entry-skip-baked-chime");}var p=a.play();log("play:"+k);
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
 function unlockAll(){["splash","entry","catonly"].forEach(function(k){try{fetch(FILES[k]).catch(function(){});}catch(e){}});try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){jjbChime.ctx=jjbChime.ctx||new AC();if(jjbChime.ctx.resume)jjbChime.ctx.resume();}}catch(e){}log("preload-voice");}
@@ -725,7 +725,7 @@ function welcomeIntro(){if(window.__jjbWelcomeDone){log("welcome-once-blocked");
  var wd=setInterval(function(){tries++;
   if((current==="entry"||current==="catonly")&&!voiceEl.paused&&voiceEl.currentTime>0.05){log("pandora-playing-top");clearInterval(wd);}
   else if(tries>40){log("pandora-giveup");clearInterval(wd);}
-  else if((current==="entry"||current==="catonly")&&voiceEl.paused){log("pandora-retry:"+tries);play(current);}
+  else if((current==="entry"||current==="catonly")&&voiceEl.paused){log("pandora-resume-no-restart:"+tries);var rp=voiceEl.play();if(rp&&rp.catch)rp.catch(function(){});}
  },700);
  voiceEl.onended=function(){
   if(current==="entry"){log("pandora-welcome-ended-categories-next");setTimeout(function(){if(current==="entry")play("catonly");},450);}
@@ -776,7 +776,7 @@ function enter(fromDiamond){if(entered)return;
  document.getElementById("jjb-nav").style.display="block";
  document.body.classList.add("jjb-in");
  renderUpfront();restoreModelTop();window.scrollTo(0,0);voiceEl.volume=1;setTimeout(welcomeIntro,2450);/*Dec19 diamond chime full*/startAutoScroll(4000);
- document.addEventListener("pointerdown",function once(){if((current==="entry"||current==="catonly")&&voiceEl.paused&&voiceEl.currentTime<0.2){play(current);}},{once:true});
+ document.addEventListener("pointerdown",function once(){if(current==="catonly"&&voiceEl.paused&&voiceEl.currentTime<0.2){play(current);}},{once:true});
  window.__jjbEnteredAt=Date.now();log("entered");}
 document.getElementById("jjb-enter").addEventListener("click",function(){enter(true);});
 /* film loops during longer splash; enter on voice+hold or diamond */
@@ -1623,7 +1623,7 @@ window.__jjbPlayLangWelcome=function(L,done){
    u.onend=end;u.onerror=end;setTimeout(end,30000);
    speechSynthesis.speak(u);return;
  }
- if(L==="EN"){var ve=window.__jjbVoiceEl;
+ if(L==="EN"){var ve=window.__jjbVoiceEl;if(ve&&!ve.paused&&/entry-welcome/.test(ve.src||"")){done();return;}
     if(ve){ve.src="./assets/voice-full2-dec18/entry-welcome-v3-dec18.mp3?v=pandora-welcome-dec18";
      ve.muted=false;ve.volume=1;try{ve.currentTime=2.95;}catch(e){}ve.addEventListener("loadedmetadata",function(){try{if(ve.currentTime<2.9)ve.currentTime=2.95;}catch(e){}},{once:true});
      var fin2=false;function end2(){if(!fin2){fin2=true;done();}}

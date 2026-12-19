@@ -703,13 +703,62 @@ function showSplash(){
  film.onended=function(){window.__jjbSplashPending=false;window.__jjbSplashVoiceDone=true;if(splashTimer)clearTimeout(splashTimer);log("film-ended:"+film.currentTime.toFixed(2)+"/"+film.duration.toFixed(2));splashTimer=setTimeout(enter,600);};
  splashTimer=setTimeout(function(){if(!film.ended&&film.currentTime>0){log("film-safety-wait-end");splashTimer=setTimeout(function(){if(film.ended)enter();},10000);}else if(film.ended)enter();},45000);
  log("splash-shown:"+Date.now());}
+/* Dogstudio/Good World mockup press sound, exact: deep gong + mallet strike + loud crystal chime + gleam.
+   Source: ama-dogstudio-clone-source/index.html gong(big) */
+function jjbDogPercussion(){
+ try{
+  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  var ctx=jjbDogPercussion.ctx||(jjbDogPercussion.ctx=new AC());
+  if(!jjbDogPercussion.master){
+    var comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-5;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=0.002;comp.release.value=0.3;
+    var master=ctx.createGain();master.gain.value=1.7;
+    master.connect(comp);comp.connect(ctx.destination);
+    jjbDogPercussion.master=master;
+    try{var ub=ctx.createBuffer(1,1,ctx.sampleRate);var us=ctx.createBufferSource();us.buffer=ub;us.connect(ctx.destination);us.start(0);}catch(e){}
+  }
+  if(ctx.state!=="running"){var rp=ctx.resume();if(rp&&rp.catch)rp.catch(function(){});}
+  var master=jjbDogPercussion.master;
+  function tone(t,freq,peak,decay){
+    var o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(peak,t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+decay);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+decay+0.1);
+  }
+  var t=ctx.currentTime+0.01;
+  [[98,.8,5.0],[147,.75,4.4],[196,.85,4.0],[294,.65,3.2],[392,.6,2.8],[587,.42,2.0],[784,.3,1.5]]
+    .forEach(function(p){tone(t,p[0],p[1],p[2]);});
+  var len=Math.floor(ctx.sampleRate*0.22);
+  var buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  var dd=buf.getChannelData(0);
+  for(var i=0;i<len;i++)dd[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.0);
+  var src=ctx.createBufferSource();src.buffer=buf;
+  var bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=2600;bp.Q.value=0.7;
+  var ng=ctx.createGain();ng.gain.value=0.85;
+  src.connect(bp);bp.connect(ng);ng.connect(master);src.start(t);
+  var base=1046.5;
+  tone(t,base,0.95,2.6);tone(t,base*2,0.62,2.0);tone(t,base*2.99,0.4,1.4);tone(t,base*4.16,0.26,0.9);
+  tone(t+0.09,base*1.5,0.55,2.0);tone(t+0.18,base*2.25,0.42,1.6);
+  var go=ctx.createOscillator(),gg=ctx.createGain();
+  go.type="sine";go.frequency.setValueAtTime(base*1.8,t);
+  go.frequency.exponentialRampToValueAtTime(base*3.4,t+0.32);
+  gg.gain.setValueAtTime(0.0001,t);
+  gg.gain.exponentialRampToValueAtTime(0.3,t+0.03);
+  gg.gain.exponentialRampToValueAtTime(0.0001,t+0.55);
+  go.connect(gg);gg.connect(master);go.start(t);go.stop(t+0.65);
+  log("diamond-dog-percussion-strong:"+Date.now());
+ }catch(e){log("diamond-dog-percussion-fail");}
+}
 document.getElementById("jjb-diamond").addEventListener("click",function(){
  if(window.__jjbCoverPressed)return;window.__jjbCoverPressed=true;
  var cover=document.getElementById("jjb-cover");var copy=cover.cloneNode(true);copy.id="jjb-cover-2";
  var d=copy.querySelector("#jjb-diamond");if(d)d.removeAttribute("id");
  cover.style.display="none";copy.style.display="flex";document.body.appendChild(copy);
  log("cover2-shown:"+Date.now());
- try{__jjbHmm.currentTime=0;__jjbHmm.muted=false;__jjbHmm.volume=1;var hp=__jjbHmm.play();log("pandora-hmm-jjb-stylish");if(hp&&hp.catch)hp.catch(function(){});}catch(e){}
+ jjbDogPercussion();
+ setTimeout(function(){try{__jjbHmm.currentTime=0;__jjbHmm.muted=false;__jjbHmm.volume=1;var hp=__jjbHmm.play();log("pandora-hmm-jjb-stylish:"+Date.now());if(hp&&hp.catch)hp.catch(function(){});}catch(e){}},1200);
  setTimeout(showSplash,4000);
 });
 var __jjbChimed=false;

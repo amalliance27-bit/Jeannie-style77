@@ -26,7 +26,7 @@
 window.Audio=function(src){if(src&&/pandora\/|Back%20On%20My%20Feet/.test(src)){window.__jjbBlockedAudio.push(src);var a=new OA();a.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";return a;}return src?new OA(src):new OA();};
 window.Audio.prototype=OA.prototype;
 if(window.speechSynthesis){var os=window.speechSynthesis.speak.bind(window.speechSynthesis);window.speechSynthesis.speak=function(u){if(u){window.__jjbBlockedAudio.push("tts:"+(u.text||"").slice(0,60));return;}return os(u);};}
-setInterval(function(){document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-voice"){m.muted=true;if(m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&!m.paused){try{m.pause();}catch(e){}}}});},50);
+setInterval(function(){document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-voice"&&m.id!=="jjb-film"){m.muted=true;if(m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&!m.paused){try{m.pause();}catch(e){}}}});},50);
 })();
 </script>
 <script type="module" crossorigin src="./assets/index-jjbdec18c.js?v=jjb-english-dec18"></script>
@@ -166,7 +166,7 @@ body.jjb-touring .rooms-drop-panel{visibility:hidden!important;pointer-events:no
 body.jjb-jarvis-room #jjb-upfront,body.jjb-jarvis-room .hero{display:none!important}
 #root div:has(>.mb-14 #jjb-jarvis-video){display:flex!important;flex-direction:column!important}
 #root div:has(>.mb-14 #jjb-jarvis-video)>.mb-14:has(#jjb-jarvis-video){order:-1!important;margin-bottom:20px!important}
-</style><link rel="preload" as="video" type="video/mp4" href="./assets/jjb-splash-film-fast-dec19.mp4?v=fast-dec19"><link rel="preload" as="audio" href="./assets/voice-full2-dec18/entry-welcome-v3-dec18.mp3?v=en-dec18"><link rel="preload" as="audio" href="./assets/voice-full2-dec18/categories-only-v2-dec18.mp3?v=en-dec18"><style>/*Dec19 strong title under categories*/
+</style><link rel="preload" as="video" type="video/mp4" href="./assets/jjb-splash-film-sound-dec19.mp4?v=sound-dec19"><link rel="preload" as="audio" href="./assets/voice-full2-dec18/entry-welcome-v3-dec18.mp3?v=en-dec18"><link rel="preload" as="audio" href="./assets/voice-full2-dec18/categories-only-v2-dec18.mp3?v=en-dec18"><style>/*Dec19 strong title under categories*/
 #jjb-upfront .jjb-strongtitle{text-align:center;margin:26px auto 22px;padding:18px 10px 16px;max-width:420px}
 #jjb-upfront .jjb-st-rule{display:block;height:2px;margin:0 auto 12px;width:min(280px,72%);background:linear-gradient(90deg,transparent,#d4af37,#f6e27a,#d4af37,transparent)}
 #jjb-upfront .jjb-st-main{display:block;font-family:'Playfair Display',Georgia,serif;font-size:min(40px,10.5vw);font-weight:900;line-height:1.05;letter-spacing:.02em;white-space:nowrap;color:#f6e27a;text-shadow:0 2px 0 #7a5a12,0 4px 14px rgba(0,0,0,.55)}
@@ -611,7 +611,7 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
       <p class="jjbcd-brand-subtitle">The Show · Spring Break 2027</p>
     </header>
     <section class="jjbcd-film" aria-label="JJB Stylish anniversary film">
-      <video id="jjb-film" muted fetchpriority="high" poster="./assets/jjb-splash-anim-poster-full2.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish — See you at Spring Break 2027"><source src="./assets/jjb-splash-film-fast-dec19.mp4?v=fast-dec19" type="video/mp4"><source src="./assets/jjb-splash-film-smooth-dec18.webm?v=smooth-dec18" type="video/webm"></video>
+      <video id="jjb-film" fetchpriority="high" poster="./assets/jjb-splash-anim-poster-full2.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish — See you at Spring Break 2027"><source src="./assets/jjb-splash-film-sound-dec19.mp4?v=sound-dec19" type="video/mp4"><source src="./assets/jjb-splash-film-sound-dec19.webm?v=sound-dec19" type="video/webm"></video>
     </section>
     <section class="jjbcd-invitation">
       <button class="jjbcd-diamond" id="jjb-enter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
@@ -686,7 +686,7 @@ var A={},current=null,unlocked=false,entered=false;
 var voiceEl=new Audio();voiceEl.id="jjb-voice";voiceEl.preload="auto";voiceEl.dataset.k="entry";voiceEl.src=FILES.entry;voiceEl.load();document.body.appendChild(voiceEl);Object.keys(FILES).forEach(function(k){A[k]=voiceEl;});window.__jjbVoiceEl=voiceEl;
 window.__jjbAudio=A;window.__jjbLog=[];
 function log(m){window.__jjbLog.push(m);}
-function play(k){if(window.__jjbWelcomeGuard&&k!=="catonly"&&k!=="entry"&&k!=="splash"){log("guarded:"+k);return;}var a=voiceEl;if(!FILES[k])return;document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&!m.paused){try{m.pause();}catch(e){}}});var film=document.getElementById("jjb-film");if(film)film.muted=true;
+function play(k){if(window.__jjbWelcomeGuard&&k!=="catonly"&&k!=="entry"&&k!=="splash"){log("guarded:"+k);return;}var a=voiceEl;if(!FILES[k])return;document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&!m.paused){try{m.pause();}catch(e){}}});
  current=k;if(a.dataset.k!==k){a.src=FILES[k];a.dataset.k=k;}try{a.currentTime=0;}catch(e){}a.muted=false;a.volume=1;var p=a.play();log("play:"+k);
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
 function unlockAll(){["splash","entry","catonly"].forEach(function(k){try{fetch(FILES[k]).catch(function(){});}catch(e){}});log("preload-voice");}
@@ -697,16 +697,16 @@ var splashTimer=null;
 document.getElementById("jjb-diamond").addEventListener("click",function(){
  var tapAt=Date.now();window.__jjbTapAt=tapAt;
  var film=document.getElementById("jjb-film");
- film.muted=true;film.loop=true;film.setAttribute("loop","");
- if(!film.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')){film.src="./assets/jjb-splash-film-smooth-dec18.webm?v=smooth-dec18";log("film-webm-fallback");}
- var fp=film.play();log("film-play-first");
- if(fp&&fp.catch)fp.catch(function(e){log("film-blocked:"+(e&&e.name)+":"+(film.error&&film.error.code));});
+ film.loop=false;film.removeAttribute("loop");film.muted=false;film.volume=1;film.removeAttribute("muted");film.playsInline=true;film.setAttribute("playsinline","");try{film.currentTime=0;}catch(e){}
+ var fp=film.play();log("film-play-sound-first");
+ if(fp&&fp.catch)fp.catch(function(e){log("film-blocked:"+(e&&e.name)+":"+(film.error&&film.error.code));play("entry");});
+ film.addEventListener("timeupdate",function tu(){if(film.currentTime>=7.1){film.removeEventListener("timeupdate",tu);window.__jjbWelcomeSaid=true;log("welcome-ended-film:"+(Date.now()-tapAt));if(!entered)enter();}});
  film.addEventListener("playing",function once(){film.removeEventListener("playing",once);log("film-first-frame:"+(Date.now()-tapAt));window.__jjbFilmFirstMs=Date.now()-tapAt;});
  document.getElementById("jjb-cover").style.display="none";
  document.getElementById("jjb-splash").style.display="flex";
  tick();setInterval(tick,1000);
  window.__jjbSplashStart=tapAt;window.__jjbWelcomeGuard=true;window.__jjbWelcomeSaid=false;
- play("entry");log("welcome-at-tap");
+ log("welcome-in-film-at-tap");
  voiceEl.addEventListener("playing",function once2(){if(current==="entry"){voiceEl.removeEventListener("playing",once2);log("welcome-first-sound:"+(Date.now()-tapAt));window.__jjbWelcomeFirstMs=Date.now()-tapAt;}});
  voiceEl.onended=function(){if(current==="entry"){window.__jjbWelcomeSaid=true;log("welcome-ended:"+(Date.now()-tapAt));if(!entered)enter();else play("catonly");}};
  splashTimer=setTimeout(function(){log("splash-fallback-enter");enter();},8000);
@@ -715,7 +715,7 @@ document.getElementById("jjb-diamond").addEventListener("click",function(){
 function welcomeIntro(){window.__jjbWelcomeGuard=true;
  if(current==="entry"&&!voiceEl.paused&&!voiceEl.ended){log("welcome-continues-into-main");
   voiceEl.onended=function(){if(current==="entry"){window.__jjbWelcomeSaid=true;play("catonly");}else if(current==="catonly"){window.__jjbWelcomeGuard=false;log("welcome-ended");}};}
- else{play("catonly");voiceEl.onended=function(){if(current==="catonly"){window.__jjbWelcomeGuard=false;log("welcome-ended");}};}
+ else{setTimeout(function(){play("catonly");},900);voiceEl.onended=function(){if(current==="catonly"){window.__jjbWelcomeGuard=false;log("welcome-ended");}};}
  setTimeout(function(){window.__jjbWelcomeGuard=false;},30000);}
 
 /* Dec18 main model top, pause, scroll, bottom bounce back up, touch stops (original edge/touch pauses) */

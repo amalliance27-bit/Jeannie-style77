@@ -175,16 +175,16 @@ body.jjb-jarvis-room #jjb-upfront,body.jjb-jarvis-room .hero{display:none!import
 
 <style>
 /* cover */
-#jjb-cover{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#065f46 0%,#022c22 50%,#011710 100%)}
-#jjb-cover:before{content:"";position:absolute;inset:20px;border:1px solid rgba(52,211,153,.45);pointer-events:none}
-#jjb-cover:after{content:"";position:absolute;inset:30px;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 0 40px rgba(16,185,129,.15);pointer-events:none}
+#jjb-cover,#jjb-cover-2{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#065f46 0%,#022c22 50%,#011710 100%)}
+#jjb-cover:before,#jjb-cover-2:before{content:"";position:absolute;inset:20px;border:1px solid rgba(52,211,153,.45);pointer-events:none}
+#jjb-cover:after,#jjb-cover-2:after{content:"";position:absolute;inset:30px;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 0 40px rgba(16,185,129,.15);pointer-events:none}
 .cover-in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;max-height:100%}
-.cover-welcome{font-size:11px;font-weight:600;letter-spacing:.3em;color:#34d399;text-transform:uppercase;margin:0}
+.cover-welcome{font-size:13px;font-weight:600;letter-spacing:.3em;color:#34d399;text-transform:uppercase;margin:0;white-space:nowrap}
 .cover-jjb{font-family:"Playfair Display",Georgia,serif;font-size:min(84px,18vw);line-height:1.08;font-weight:700;letter-spacing:.02em;margin:0;background:linear-gradient(90deg,#2fe0a8 0%,#3ec6e0 38%,#7aa7f0 55%,#f06bb4 78%,#d98cb0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .cover-stylish{font-size:13px;font-weight:500;letter-spacing:.42em;color:#a7f3d0;margin:0}
-#jjb-diamond{margin-top:8px;width:min(240px,42vh,72vw);height:min(240px,42vh,72vw);display:flex;align-items:center;justify-content:center;background:transparent;padding:0}
+#jjb-diamond,#jjb-cover-2 button{margin-top:8px;width:min(240px,42vh,72vw);height:min(240px,42vh,72vw);display:flex;align-items:center;justify-content:center;background:transparent;padding:0}
 #jjb-diamond:active{transform:scale(.95)}
-#jjb-diamond img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+#jjb-diamond img,#jjb-cover-2 button img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 .cover-exec{margin:4px 0 0;color:#34d399;white-space:nowrap}
 .cover-exec .script{display:block;font-family:"Great Vibes",cursive;font-size:min(38px,9vw);line-height:1.15}
 .cover-exec .tagline{display:block;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-size:min(17px,4.4vw);line-height:1.4}
@@ -194,14 +194,14 @@ body.jjb-jarvis-room #jjb-upfront,body.jjb-jarvis-room .hero{display:none!import
 .cover-www{position:absolute;left:0;right:0;bottom:44px;z-index:2;text-align:center;font-size:17px;font-weight:600;letter-spacing:.3em;color:#34d399;white-space:nowrap;margin:0}
 .cover-property{position:absolute;left:0;right:0;bottom:14px;z-index:2;text-align:center;font-size:12px;letter-spacing:.08em;color:#a7f3d0;margin:0}
 @font-face{font-family:'Great Vibes';src:url(./assets/great-vibes.ttf) format('truetype');font-display:swap}
-#jjb-cover p{margin:0!important}#jjb-cover .cover-welcome{font-family:Jost,system-ui,sans-serif!important;font-size:11px!important;font-weight:600!important;letter-spacing:.3em!important;color:#34d399!important}
-#jjb-cover .cover-jjb{font-family:'Playfair Display',Georgia,serif!important;font-size:min(84px,18vw)!important;line-height:1.08!important;font-weight:700!important}
-#jjb-cover .cover-stylish{font-family:Jost,system-ui,sans-serif!important;font-size:13px!important;letter-spacing:.42em!important;color:#a7f3d0!important}
-#jjb-cover .cover-exec .script{font-family:'Great Vibes',cursive!important;font-size:min(38px,9vw)!important}
-#jjb-cover .cover-exec .tagline{font-family:'Playfair Display',Georgia,serif!important;font-size:min(17px,4.4vw)!important}
-#jjb-cover .price-pulse{font-family:'Playfair Display',Georgia,serif!important;font-size:min(18px,4.6vw)!important;margin-top:12px!important}
-#jjb-cover .cover-www{font-family:Jost,system-ui,sans-serif!important;font-size:17px!important;bottom:44px!important}
-#jjb-cover .cover-property{font-family:Jost,system-ui,sans-serif!important;font-size:11px!important;bottom:8px!important;white-space:nowrap;font-size:10px!important}
+#jjb-cover p,#jjb-cover-2 p{margin:0!important}#jjb-cover .cover-welcome,#jjb-cover-2 .cover-welcome{font-family:Jost,system-ui,sans-serif!important;font-size:13px!important;font-weight:600!important;letter-spacing:.3em!important;color:#34d399!important;white-space:nowrap!important}
+#jjb-cover .cover-jjb,#jjb-cover-2 .cover-jjb{font-family:'Playfair Display',Georgia,serif!important;font-size:min(84px,18vw)!important;line-height:1.08!important;font-weight:700!important}
+#jjb-cover .cover-stylish,#jjb-cover-2 .cover-stylish{font-family:Jost,system-ui,sans-serif!important;font-size:13px!important;letter-spacing:.42em!important;color:#a7f3d0!important}
+#jjb-cover .cover-exec .script,#jjb-cover-2 .cover-exec .script{font-family:'Great Vibes',cursive!important;font-size:min(38px,9vw)!important}
+#jjb-cover .cover-exec .tagline,#jjb-cover-2 .cover-exec .tagline{font-family:'Playfair Display',Georgia,serif!important;font-size:min(17px,4.4vw)!important}
+#jjb-cover .price-pulse,#jjb-cover-2 .price-pulse{font-family:'Playfair Display',Georgia,serif!important;font-size:min(18px,4.6vw)!important;margin-top:12px!important}
+#jjb-cover .cover-www,#jjb-cover-2 .cover-www{font-family:Jost,system-ui,sans-serif!important;font-size:17px!important;bottom:44px!important}
+#jjb-cover .cover-property,#jjb-cover-2 .cover-property{font-family:Jost,system-ui,sans-serif!important;font-size:11px!important;bottom:8px!important;white-space:nowrap;font-size:10px!important}
 #jjb-splash p{margin:0}
 /* Countdown splash: copied as-is from original jjb-stylish-backup splash step 2 (jjbcd-*), Jan 1, 2027 wording only */
 #jjb-splash{position:fixed;inset:0;width:100vw;max-width:100vw;height:100vh;height:100svh;z-index:99998;background:#fffaf5;display:none;flex-direction:column;align-items:center;justify-content:flex-start;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;touch-action:manipulation;padding:0;box-sizing:border-box;text-align:center}

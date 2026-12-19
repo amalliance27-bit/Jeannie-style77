@@ -1849,5 +1849,18 @@ setInterval(function(){document.querySelectorAll("header button,header a,button,
  if(/^SELL WITH US$/i.test((e.innerText||"").trim()))e.style.display="none";});renderUploads();},3000);
 })();
 </script>
+<script>/*jjb-salvage-lang-dec19 surgical: All Pieces + two-line category chips follow EN/FR/ES/HT (br split broke dict match). Chips only, nothing else.*/
+(function(){var M={FR:{"All Pieces":"Toutes les pi\u00e8ces","Jeans":"Jeans","& Bottoms":"et bas","Dresses":"Robes","& Skirts":"et jupes","Sets":"Ensembles","& Tracksuits":"et surv\u00eatements"},
+ES:{"All Pieces":"Todas las piezas","Jeans":"Jeans","& Bottoms":"y pantalones","Dresses":"Vestidos","& Skirts":"y faldas","Sets":"Conjuntos","& Tracksuits":"y deportivos"},
+HT:{"All Pieces":"Tout py\u00e8s","Jeans":"Jean","& Bottoms":"ak pantalon","Dresses":"W\u00f2b","& Skirts":"ak jip","Sets":"Ansanm","& Tracksuits":"ak surv\u00e8tman"}};
+var REV={};Object.keys(M).forEach(function(k){Object.keys(M[k]).forEach(function(en){REV[M[k][en]]=en;});});
+function tick(){var L="EN";try{L=localStorage.getItem("jjb_stylish_lang")||"EN";}catch(e){}
+ document.querySelectorAll("#jjb-cats .jjb-chip .jjb-lbl").forEach(function(el){
+  var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;
+  while(n=w.nextNode()){var cur=(n.nodeValue||"").trim();if(!cur)continue;var en=REV[cur]||cur;
+   if(!M.FR[en])continue;var tgt=(M[L]&&M[L][en])||en;
+   if(cur!==tgt)n.nodeValue=n.nodeValue.replace(cur,tgt);}});}
+setInterval(tick,400);tick();})();
+</script>
 </body>
 </html>

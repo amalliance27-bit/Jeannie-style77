@@ -183,7 +183,9 @@ body.jjb-jarvis-room #jjb-upfront,body.jjb-jarvis-room .hero{display:none!import
 .cover-jjb{font-family:"Playfair Display",Georgia,serif;font-size:min(84px,18vw);line-height:1.08;font-weight:700;letter-spacing:.02em;margin:0;background:linear-gradient(90deg,#2fe0a8 0%,#3ec6e0 38%,#7aa7f0 55%,#f06bb4 78%,#d98cb0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .cover-stylish{font-size:13px;font-weight:500;letter-spacing:.42em;color:#a7f3d0;margin:0}
 #jjb-diamond,#jjb-cover-2 button{margin-top:8px;width:min(240px,42vh,72vw);height:min(240px,42vh,72vw);display:flex;align-items:center;justify-content:center;background:transparent;padding:0}
-#jjb-diamond:active{transform:scale(.95)}
+#jjb-diamond,#jjb-cover-2 button{position:relative;z-index:5;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto!important}
+#jjb-diamond:after,#jjb-cover-2 button:after{content:"";position:absolute;inset:-36px;border-radius:50%}
+#jjb-diamond:active,#jjb-diamond.jjb-pressed,#jjb-cover-2 button:active{transform:scale(.94);filter:brightness(1.35) drop-shadow(0 0 26px rgba(125,249,255,.95))}
 #jjb-diamond img,#jjb-cover-2 button img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 .cover-exec{margin:4px 0 0;color:#34d399;white-space:nowrap}
 .cover-exec .script{display:block;font-family:"Great Vibes",cursive;font-size:min(38px,9vw);line-height:1.15}
@@ -576,6 +578,20 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
   </div>
   <p class="cover-www">www.jjbstylish.com</p>
 </div>
+<script>/*Dec19 diamond tap fix: handler registered immediately, before the big script below parses.
+   A tap during load is queued and fired the moment the main handler is ready. Instant visual feedback. */
+(function(){var d=document.getElementById("jjb-diamond");if(!d)return;
+function fire(){if(window.__jjbDiamondPress){window.__jjbDiamondPress();return true;}return false;}
+function onTap(e){d.classList.add("jjb-pressed");
+ try{var AC=window.AudioContext||window.webkitAudioContext;
+  if(AC&&!window.__jjbDiamondCtx){window.__jjbDiamondCtx=new AC();}
+  if(window.__jjbDiamondCtx&&window.__jjbDiamondCtx.state!=="running")window.__jjbDiamondCtx.resume();}catch(err){}if(window.__jjbCoverPressed)return;
+ if(fire())return;window.__jjbDiamondQueued=true;
+ var n=0,t=setInterval(function(){n++;if(fire()||window.__jjbCoverPressed||n>200)clearInterval(t);},50);}
+d.addEventListener("pointerdown",onTap,{passive:true});
+d.addEventListener("touchstart",onTap,{passive:true});
+d.addEventListener("click",onTap);})();
+</script>
 <div id="jjb-splash" role="dialog" aria-label="Welcome to the JJB Stylish Anniversary. March 1, 2027, in the spring. Tap the diamond to enter.">
   <main class="jjbcd-main">
     <section class="jjbcd-countdown" aria-hidden="true">
@@ -706,66 +722,73 @@ function showSplash(){
  film.onended=function(){window.__jjbFilmLock=false;log("film-lock-off:"+Date.now());window.__jjbSplashPending=false;window.__jjbSplashVoiceDone=true;if(splashTimer)clearTimeout(splashTimer);log("film-ended:"+film.currentTime.toFixed(2)+"/"+film.duration.toFixed(2));splashTimer=setTimeout(enter,600);};
  splashTimer=setTimeout(function(){if(!film.ended&&film.currentTime>0){log("film-safety-wait-end");splashTimer=setTimeout(function(){if(film.ended)enter();},10000);}else if(film.ended)enter();},45000);
  log("splash-shown:"+Date.now());}
-/* Dogstudio/Good World mockup press sound, exact: deep gong + mallet strike + loud crystal chime + gleam.
-   Source: ama-dogstudio-clone-source/index.html gong(big) */
+/* Dec19 Master Paul: cooler diamond sound — strong crystal/diamond strike.
+   Bright inharmonic crystal partials + sparkle arpeggio + deep body thump + shimmer tail. */
 function jjbDogPercussion(){
  try{
   var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  var ctx=jjbDogPercussion.ctx||(jjbDogPercussion.ctx=new AC());
+  var ctx=jjbDogPercussion.ctx||(jjbDogPercussion.ctx=window.__jjbDiamondCtx||new AC());window.__jjbDiamondCtx=ctx;
   if(!jjbDogPercussion.master){
     var comp=ctx.createDynamicsCompressor();
-    comp.threshold.value=-5;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=0.002;comp.release.value=0.3;
-    var master=ctx.createGain();master.gain.value=0.833;/*Dec19 Master Paul: front chime lower another -30% (1.19 x 0.7)*/
+    comp.threshold.value=-6;comp.knee.value=12;comp.ratio.value=5;comp.attack.value=0.001;comp.release.value=0.35;
+    var master=ctx.createGain();master.gain.value=1.0;
     master.connect(comp);comp.connect(ctx.destination);
     jjbDogPercussion.master=master;
-    try{var ub=ctx.createBuffer(1,1,ctx.sampleRate);var us=ctx.createBufferSource();us.buffer=ub;us.connect(ctx.destination);us.start(0);}catch(e){}
   }
   if(ctx.state!=="running"){var rp=ctx.resume();if(rp&&rp.catch)rp.catch(function(){});}
-  var master=jjbDogPercussion.master;try{master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(1.19,ctx.currentTime);}catch(e){}
-  function tone(t,freq,peak,decay){
+  var master=jjbDogPercussion.master;
+  try{master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(1.0,ctx.currentTime);}catch(e){}
+  function tone(t,freq,peak,decay,type){
     var o=ctx.createOscillator(),g=ctx.createGain();
-    o.type="sine";o.frequency.value=freq;
+    o.type=type||"sine";o.frequency.value=freq;
     g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(peak,t+0.008);
+    g.gain.exponentialRampToValueAtTime(peak,t+0.004);
     g.gain.exponentialRampToValueAtTime(0.0001,t+decay);
     o.connect(g);g.connect(master);o.start(t);o.stop(t+decay+0.1);
   }
   var t=ctx.currentTime+0.01;
-  [[98,.8,5.0],[147,.75,4.4],[196,.85,4.0],[294,.65,3.2],[392,.6,2.8],[587,.42,2.0],[784,.3,1.5]]
+  /* deep body thump so the strike is felt */
+  tone(t,72,0.9,1.1);tone(t,108,0.55,0.9);
+  /* crystal partials, inharmonic like struck glass/diamond */
+  [[2093,.85,2.8],[2637,.6,2.2],[3136,.5,1.9],[4186,.42,1.5],[5274,.3,1.1],[6272,.22,.85],[8372,.14,.55]]
     .forEach(function(p){tone(t,p[0],p[1],p[2]);});
-  var len=Math.floor(ctx.sampleRate*0.22);
+  /* sparkle arpeggio rising off the strike */
+  [1568,2093,2637,3136,4186].forEach(function(f,i){tone(t+0.07*(i+1),f,0.34,1.4);});
+  /* glassy noise tick at impact */
+  var len=Math.floor(ctx.sampleRate*0.09);
   var buf=ctx.createBuffer(1,len,ctx.sampleRate);
   var dd=buf.getChannelData(0);
-  for(var i=0;i<len;i++)dd[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.0);
+  for(var i=0;i<len;i++)dd[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4);
   var src=ctx.createBufferSource();src.buffer=buf;
-  var bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=2600;bp.Q.value=0.7;
-  var ng=ctx.createGain();ng.gain.value=0.85;
-  src.connect(bp);bp.connect(ng);ng.connect(master);src.start(t);
-  var base=1046.5;
-  tone(t,base,0.95,2.6);tone(t,base*2,0.62,2.0);tone(t,base*2.99,0.4,1.4);tone(t,base*4.16,0.26,0.9);
-  tone(t+0.09,base*1.5,0.55,2.0);tone(t+0.18,base*2.25,0.42,1.6);
+  var hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=4200;
+  var ng=ctx.createGain();ng.gain.value=0.7;
+  src.connect(hp);hp.connect(ng);ng.connect(master);src.start(t);
+  /* shimmer sweep up */
   var go=ctx.createOscillator(),gg=ctx.createGain();
-  go.type="sine";go.frequency.setValueAtTime(base*1.8,t);
-  go.frequency.exponentialRampToValueAtTime(base*3.4,t+0.32);
+  go.type="sine";go.frequency.setValueAtTime(2800,t);
+  go.frequency.exponentialRampToValueAtTime(7200,t+0.4);
   gg.gain.setValueAtTime(0.0001,t);
-  gg.gain.exponentialRampToValueAtTime(0.3,t+0.03);
-  gg.gain.exponentialRampToValueAtTime(0.0001,t+0.55);
-  go.connect(gg);gg.connect(master);go.start(t);go.stop(t+0.65);
-  log("diamond-dog-percussion-strong:"+Date.now());
- }catch(e){log("diamond-dog-percussion-fail");}
+  gg.gain.exponentialRampToValueAtTime(0.18,t+0.05);
+  gg.gain.exponentialRampToValueAtTime(0.0001,t+0.7);
+  go.connect(gg);gg.connect(master);go.start(t);go.stop(t+0.8);
+  window.__jjbDiamondSound={ctx:ctx.state,gain:master.gain.value,at:Date.now()};log("diamond-crystal-strike:"+Date.now());
+ }catch(e){log("diamond-crystal-strike-fail");}
 }
-document.getElementById("jjb-diamond").addEventListener("click",function(){
+window.__jjbDiamondPress=function(){
  if(window.__jjbCoverPressed)return;window.__jjbCoverPressed=true;
  var cover=document.getElementById("jjb-cover");var copy=cover.cloneNode(true);copy.id="jjb-cover-2";
- var d=copy.querySelector("#jjb-diamond");if(d){d.id="jjb-diamond-2";d.title="Tap diamond to enter";d.addEventListener("click",function(){bypassToLobby("cover2-diamond");});}
+ var d=copy.querySelector("#jjb-diamond");if(d){d.id="jjb-diamond-2";d.title="Tap diamond to enter";d.addEventListener("pointerdown",function(){bypassToLobby("cover2-diamond");});d.addEventListener("click",function(){bypassToLobby("cover2-diamond");});}
  cover.style.display="none";copy.style.display="flex";document.body.appendChild(copy);
- log("cover2-shown:"+Date.now());
+ window.__jjbCover2At=Date.now();log("cover2-shown:"+Date.now());
  jjbDogPercussion();
  window.__jjbHmmTimer=setTimeout(function(){if(window.__jjbBypassed)return;try{__jjbHmm.currentTime=0;__jjbHmm.muted=false;__jjbHmm.volume=1;var hp=__jjbHmm.play();log("pandora-hmm-jjb-stylish:"+Date.now());if(hp&&hp.catch)hp.catch(function(){});}catch(e){}},1200);
  window.__jjbCover2Timer=setTimeout(showSplash,4000);
-});
+};
+document.getElementById("jjb-diamond").addEventListener("click",window.__jjbDiamondPress);
+if(window.__jjbDiamondQueued){window.__jjbDiamondQueued=false;window.__jjbDiamondPress();}
 /* Dec19 Master Paul: second diamond (cover 2 / splash) bypasses splash straight to main lobby, Pandora from start. */
 function bypassToLobby(src){
+ if(src==="cover2-diamond"&&Date.now()-(window.__jjbCover2At||0)<900){log("bypass-guard-same-tap");return;}
  if(entered||window.__jjbBypassed)return;window.__jjbBypassed=true;
  log("bypass-to-lobby:"+src+":"+Date.now());
  if(window.__jjbCover2Timer)clearTimeout(window.__jjbCover2Timer);
@@ -843,7 +866,7 @@ function enter(fromDiamond){if(entered)return;
  renderUpfront();restoreModelTop();window.scrollTo(0,0);voiceEl.volume=1;setTimeout(lobbyPandora,300);startAutoScroll(4000);
  document.addEventListener("pointerdown",function once(){if(current==="catonly"&&voiceEl.paused&&voiceEl.currentTime<0.2){play(current);}},{once:true});
  window.__jjbEnteredAt=Date.now();log("entered");}
-document.getElementById("jjb-enter").addEventListener("click",function(){bypassToLobby("splash-diamond");});
+document.getElementById("jjb-enter").addEventListener("pointerdown",function(){bypassToLobby("splash-diamond");});document.getElementById("jjb-enter").addEventListener("click",function(){bypassToLobby("splash-diamond");});
 /* film loops during longer splash; enter on voice+hold or diamond */
 /* room intro voices on app nav clicks */
 var ROOMS=[[/main lobby/i,"catonly"],[/shop & catalog|shop and catalog/i,"shop"],[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],

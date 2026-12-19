@@ -26,7 +26,7 @@
 (function(){var OA=window.Audio;window.__jjbBlockedAudio=[];
 window.Audio=function(src){if(src&&/pandora\/|Back%20On%20My%20Feet/.test(src)){window.__jjbBlockedAudio.push(src);var a=new OA();a.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";return a;}return src?new OA(src):new OA();};
 window.Audio.prototype=OA.prototype;
-if(window.speechSynthesis){var os=window.speechSynthesis.speak.bind(window.speechSynthesis);window.speechSynthesis.speak=function(u){if(u&&(!window.__jjbTourOn&&/welcome|bienvenue|bienvenidos|byenveni/i.test(u.text||"")||!/^(fr|es|ht)/i.test(u.lang||""))){window.__jjbBlockedAudio.push("tts:"+(u.text||"").slice(0,60));return;}return os(u);};}
+if(window.speechSynthesis){var os=window.speechSynthesis.speak.bind(window.speechSynthesis);window.speechSynthesis.speak=function(u){if(u&&(!window.__jjbTourOn&&/welcome|bienvenue|bienvenidos|byenveni/i.test(u.text||"")||!/^(fr|es|ht)/i.test(u.lang||"")))){window.__jjbBlockedAudio.push("tts:"+(u.text||"").slice(0,60));return;}return os(u);};}
 setInterval(function(){document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-voice"&&m.id!=="jjb-diamond-sound"&&m.id!=="jjb-button-sound"&&m.id!=="jjb-lobby-soft-chime"&&m.id!=="jjb-film"&&m.id!=="jjb-lang-voice"){m.muted=true;if(m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&!m.paused){try{m.pause();}catch(e){}}}});},50);/*Dec19 chime exempt: was muting/pausing diamond chime*/
 })();
 </script>

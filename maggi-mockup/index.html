@@ -534,6 +534,11 @@ body.jjb-in #root>div{display:flex!important;flex-direction:column!important}
 body.jjb-in #root>div>*{order:3}body.jjb-in #root header{order:0}body.jjb-in #root main{display:contents!important}
 body.jjb-in #root .hero{order:1}body.jjb-in #jjb-upfront{order:2}
 body.jjb-in #root main>*{order:3}body.jjb-in #root main>.hero{order:1}
+/* Dec19 tour smooth: crossfade page swaps, no hard jumps */
+body.jjb-touring #root,body.jjb-touring #jjb-upfront,body.jjb-touring .jjb-panel{transition:opacity .45s ease,transform .45s ease}
+body.jjb-touring.jjb-tour-fade #root,body.jjb-touring.jjb-tour-fade #jjb-upfront,body.jjb-touring.jjb-tour-fade .jjb-panel{opacity:0;transform:translateY(10px)}
+#jjb-tour-banner{transition:opacity .5s ease}
+@media (prefers-reduced-motion:reduce){body.jjb-touring #root,body.jjb-touring #jjb-upfront,body.jjb-touring .jjb-panel{transition:none}}
 #jjb-tour-banner{position:fixed;right:10px;bottom:88px;z-index:99996;display:none;background:transparent;color:#fff;font-family:system-ui;border:0;padding:0;box-shadow:none;text-align:right}
 #jjb-tour-banner .jjb-tour-badge,#jjb-tour-banner .jjb-tour-title,#jjb-tour-banner p{display:none!important}
 #jjb-tour-pause{display:inline-block;width:auto;padding:9px 16px;margin-right:8px;font-size:15px;font-weight:900;border:2px solid #d4af37;border-radius:999px;background:rgba(22,11,46,.95);color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
@@ -690,7 +695,7 @@ var JJB_CHIME="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEyLj
 window.__jjbDiamondSoundEl=gleamEl;
 var tickEl=new Audio(JJB_CHIME);tickEl.load();tickEl.id="jjb-button-sound";tickEl.preload="auto";document.body.appendChild(tickEl);window.__jjbButtonSoundEl=tickEl;
 var __jjbTickAt=0,__jjbScrollAt=0;
-function tickSound(vol,seek,label){var __now=Date.now();var __gap=(label.indexOf("scroll")===0)?4000:1500;if(window.__jjbLastTickAt&&__now-window.__jjbLastTickAt<__gap)return;if(window.__jjbFilmLock){log("film-lock-blocked:"+label+":"+Date.now());return;}if(window.__jjbPandoraGuard)return;if(voiceEl&&!voiceEl.paused&&!voiceEl.ended)return;if(window.__jjbLangAudio&&!window.__jjbLangAudio.paused&&!window.__jjbLangAudio.ended)return;if(window.speechSynthesis&&speechSynthesis.speaking)return;try{tickEl.pause();tickEl.currentTime=0;tickEl.volume=vol;tickEl.muted=false;var p=tickEl.play();window.__jjbLastTickAt=Date.now();log(label);clearTimeout(window.__jjbTickStop);window.__jjbTickStop=setTimeout(function(){try{tickEl.pause();}catch(e){}},1500);if(p&&p.catch)p.catch(function(){});}catch(e){}}
+function tickSound(vol,seek,label){if(window.__jjbTourOn)return;var __now=Date.now();var __gap=(label.indexOf("scroll")===0)?4000:1500;if(window.__jjbLastTickAt&&__now-window.__jjbLastTickAt<__gap)return;if(window.__jjbFilmLock){log("film-lock-blocked:"+label+":"+Date.now());return;}if(window.__jjbPandoraGuard)return;if(voiceEl&&!voiceEl.paused&&!voiceEl.ended)return;if(window.__jjbLangAudio&&!window.__jjbLangAudio.paused&&!window.__jjbLangAudio.ended)return;if(window.speechSynthesis&&speechSynthesis.speaking)return;try{tickEl.pause();tickEl.currentTime=0;tickEl.volume=vol;tickEl.muted=false;var p=tickEl.play();window.__jjbLastTickAt=Date.now();log(label);clearTimeout(window.__jjbTickStop);window.__jjbTickStop=setTimeout(function(){try{tickEl.pause();}catch(e){}},1500);if(p&&p.catch)p.catch(function(){});}catch(e){}}
 document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("#jjb-cats .jjb-chip"):null;if(!b||!entered)return;var now=Date.now();if(now-__jjbTickAt<2000)return;__jjbTickAt=now;tickSound(0.06,0,"category-tour-chime-soft");},true);
 ["touchmove","scroll"].forEach(function(ev){document.addEventListener(ev,function(){if(!entered)return;var now=Date.now();if(now-__jjbScrollAt<4000)return;__jjbScrollAt=now;tickSound(0.02,0,"scroll-tour-chime-soft");},{passive:true});});
 function diamondSound(){if(window.__jjbFilmLock){log("film-lock-blocked:diamond-chime:"+Date.now());return;}try{gleamEl.pause();gleamEl.currentTime=0;gleamEl.volume=1;gleamEl.muted=false;var p=gleamEl.play();log("diamond-tour-chime-strong");clearTimeout(window.__jjbDiaStop);window.__jjbDiaStop=setTimeout(function(){try{gleamEl.pause();}catch(e){}},2400);if(p&&p.then)p.then(function(){log("diamond-tour-chime-playing");}).catch(function(e){log("diamond-tour-chime-blocked:"+(e&&e.name));});}catch(e){log("diamond-tour-chime-error");}}
@@ -725,6 +730,11 @@ function showSplash(){
 /* Dec19 Master Paul: cooler diamond sound — strong crystal/diamond strike.
    Bright inharmonic crystal partials + sparkle arpeggio + deep body thump + shimmer tail. */
 function jjbDogPercussion(){
+ /* Dec19 Master Paul: nice smooth very light chime, exact tour gleam chime, nothing crazy */
+ try{gleamEl.pause();gleamEl.currentTime=0;gleamEl.volume=0.32;gleamEl.muted=false;
+  var lp=gleamEl.play();log("diamond-light-tour-chime:"+Date.now());
+  window.__jjbDiamondSound={light:true,vol:0.32,at:Date.now()};
+  if(lp&&lp.catch)lp.catch(function(){});return;}catch(e){}
  try{
   var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   var ctx=jjbDogPercussion.ctx||(jjbDogPercussion.ctx=window.__jjbDiamondCtx||new AC());window.__jjbDiamondCtx=ctx;
@@ -932,7 +942,7 @@ function tourRoom(room,done){
 function tourShowPage(st,done){
  var up=document.getElementById("jjb-upfront"),hero=document.querySelector(".hero");
  clearTimeout(window.__jjbDetailTimer);
- if(st.kind==="pay"){if(up)up.style.display="none";showPanel("jjb-pay-panel");renderCart();window.scrollTo(0,0);setTimeout(done,700);return;}
+ if(st.kind==="pay"){if(up)up.style.display="none";showPanel("jjb-pay-panel");renderCart();window.scrollTo({top:0,behavior:"smooth"});setTimeout(done,700);return;}
  if(st.kind==="detail"){showPanel(null);window.__jjbCat="All";renderUpfront();
   if(up)up.style.display="";var idx=0,items=window.__jjbAllItems||[];
   for(var i=0;i<items.length;i++){if(/Satin Leopard/.test(items[i].name)){idx=i;break;}}
@@ -940,7 +950,7 @@ function tourShowPage(st,done){
   clearTimeout(window.__jjbDetailTimer);setTimeout(done,800);return;}
  if(st.kind==="cat"){showPanel(null);window.__jjbCat=st.cat;renderUpfront();
   if(up)up.style.display="";if(hero)hero.style.display="none";
-  if(up)window.scrollTo(0,Math.max(0,up.getBoundingClientRect().top+window.scrollY-110));
+  if(up)window.scrollTo({top:Math.max(0,up.getBoundingClientRect().top+window.scrollY-110),behavior:"smooth"});
   log("tour:cat-"+st.cat+":"+(window.__jjbCounts?window.__jjbCounts[st.cat]:"?"));
   setTimeout(done,800);return;}
  /* room pages */
@@ -951,7 +961,7 @@ function tourShowPage(st,done){
  tourRoom(st.room,function(){
   if(showShop){window.__jjbCat="All";renderUpfront();restoreModelTop();
    if(up)up.style.display="";if(hero)hero.style.display=(st.room===0)?"":"none";}
-  window.scrollTo(0,0);done();});}
+  window.scrollTo({top:0,behavior:"smooth"});setTimeout(done,450);});}
 function tourStep(i){
  if(!window.__jjbTourOn)return;if(tourTimer)clearTimeout(tourTimer);if(tourSettle)clearTimeout(tourSettle);
  if(i>=TOURSTEPS.length){stopPandoraTour(true);return;}
@@ -964,15 +974,28 @@ function tourStep(i){
  var advanced=false;
  window.__jjbTourAdvance=function(){advance();};
  function advance(){if(advanced||!window.__jjbTourOn||window.__jjbTourPaused||tourI!==i)return;advanced=true;
-  tourTimer=setTimeout(function(){tourStep(i+1);},1200);}
- tourShowPage(st,function(){
-  if(!window.__jjbTourOn||tourI!==i)return;
-  voiceEl.onended=function(){if(current===st.voice&&voiceEl.ended)advance();};
-  window.__jjbTourPending=st.voice;
-  if(!window.__jjbTourPaused){
-   if(window.__jjbTourSpeak&&window.__jjbTourSpeak(i,st,advance)){log("tour:voice-lang");}
-   else{play(st.voice);log("tour:voice-"+st.voice);}
-   tourTimer=setTimeout(advance,(st.dur+5)*1000);}});}
+  tourTimer=setTimeout(function(){tourStep(i+1);},900);}
+ /* preload next Pandora line so it starts clean, no network gap */
+ try{var nx=TOURSTEPS[i+1];if(nx&&FILES[nx.voice]&&FILES[nx.voice].indexOf("data:")!==0){var pre=new Audio();pre.preload="auto";pre.src=FILES[nx.voice];}}catch(e){}
+ document.body.classList.add("jjb-tour-fade");log("tour:fade-out-"+(i+1));
+ tourSettle=setTimeout(function(){
+  if(!window.__jjbTourOn||tourI!==i){document.body.classList.remove("jjb-tour-fade");return;}
+  tourShowPage(st,function(){
+   if(!window.__jjbTourOn||tourI!==i){document.body.classList.remove("jjb-tour-fade");return;}
+   requestAnimationFrame(function(){requestAnimationFrame(function(){
+    document.body.classList.remove("jjb-tour-fade");log("tour:fade-in-"+(i+1));});});
+   voiceEl.onended=function(){if(current===st.voice&&voiceEl.ended)advance();};
+   window.__jjbTourPending=st.voice;
+   if(!window.__jjbTourPaused){
+    tourSettle=setTimeout(function(){
+     if(!window.__jjbTourOn||tourI!==i||window.__jjbTourPaused)return;
+     if(window.__jjbTourSpeak&&window.__jjbTourSpeak(i,st,advance)){log("tour:voice-lang");}
+     else{play(st.voice);log("tour:voice-"+st.voice);}
+     (function guard(){tourTimer=setTimeout(function(){
+       if(!window.__jjbTourOn||tourI!==i||advanced)return;
+       if(!voiceEl.paused&&!voiceEl.ended){guard();return;}
+       advance();},(st.dur+4)*1000);})();
+    },520);}});},460);}
 function startPandoraTour(){
  if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}
  window.__jjbPandoraGuard=false;window.__jjbTourOn=true;window.__jjbTourPaused=false;var pb=document.getElementById("jjb-tour-pause");if(pb)pb.textContent="\u23f8 Pause";
@@ -982,7 +1005,7 @@ function startPandoraTour(){
 function stopPandoraTour(finished){
  window.__jjbTourOn=false;window.__jjbTourPaused=false;window.__jjbTourPending=null;if(tourTimer)clearTimeout(tourTimer);if(tourSettle)clearTimeout(tourSettle);
  try{voiceEl.pause();}catch(e){}
- document.body.classList.remove("jjb-touring");document.getElementById("jjb-tour-banner").style.display="none";
+ document.body.classList.remove("jjb-touring");document.body.classList.remove("jjb-tour-fade");document.getElementById("jjb-tour-banner").style.display="none";
  var up=document.getElementById("jjb-upfront"),hero=document.querySelector(".hero");
  if(up)up.style.display="";if(hero)hero.style.display="";
  window.__jjbCat="All";showPanel(null);renderUpfront();restoreModelTop();window.scrollTo(0,0);
@@ -1829,7 +1852,13 @@ document.addEventListener("click",function(e){if(window.__jjbFilmLock)return;if(
 <label>Description<textarea id="ja-desc" rows="4"></textarea></label>
 <button id="ja-add" type="button">Add to Site</button>
 <button id="ja-remove" type="button" style="background:#475569">Remove My Last Upload</button>
-<button class="back" id="ja-back" type="button">Return</button><p id="ja-msg" style="font-size:20px;text-align:center"></p></div>
+<button class="back" id="ja-back" type="button">Return</button><p id="ja-msg" style="font-size:20px;text-align:center"></p>
+<!-- Dec19 two-in-one: Luna AMA Media Vault uploader + Jeannie vault photos salvaged into Maggi -->
+<hr style="margin:28px 0;border:1px solid #d4af37">
+<h2>AMA Media Vault</h2><p style="text-align:center;font-size:19px">Upload once. Website ready. Vault backend loaded in, photos show below.</p>
+<button id="ja-vault-load" type="button" style="background:#475569">Show Vault Photos</button>
+<p id="ja-vault-count" style="font-size:20px;text-align:center"></p>
+<div id="ja-vault-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div></div>
 <button id="jjb-secret-dot" type="button" aria-label=" "></button>
 <script>/*Jeannie secret upload room Dec19: discreet dot in Designer room area, local persist*/
 (function(){var KEY="jjb_jeannie_uploads";var picData="";
@@ -1858,6 +1887,27 @@ var dot=document.getElementById("jjb-secret-dot"),taps=0,timer=null;
 dot.addEventListener("click",function(){taps++;clearTimeout(timer);timer=setTimeout(function(){taps=0},2500);
  if(taps>=5){taps=0;document.getElementById("jjb-admin").style.display="block";window.scrollTo(0,0);}});
 document.getElementById("ja-back").addEventListener("click",function(){document.getElementById("jjb-admin").style.display="none";renderUploads();});
+/* Luna vault reservoir read (same source as vault/ page): items.json -> listing -> count */
+var RES="https://raw.githubusercontent.com/amalliance27-bit/AMA-VAULT-UPLOADER-/main/jeannie/";
+var LIST="https://data.jsdelivr.com/v1/packages/gh/amalliance27-bit/AMA-VAULT-UPLOADER-@main?structure=flat";
+window.__jjbVaultLoad=function(){
+ var grid=document.getElementById("ja-vault-grid"),cnt=document.getElementById("ja-vault-count");
+ cnt.textContent="Loading vault photos\u2026";
+ function render(items,src){window.__jjbVaultCount=items.length;window.__jjbVaultSource=src;
+  cnt.textContent=items.length+" vault photos";
+  grid.innerHTML=items.slice(0,24).map(function(f){var u=RES+encodeURIComponent(f);
+   return "<figure style='margin:0'><img src='"+u+"' alt='"+esc(f)+"' loading='lazy' style='width:100%;height:180px;object-fit:contain;background:#1c2129;border-radius:12px'><figcaption style='font-size:12px;word-break:break-all'>"+esc(f)+"</figcaption></figure>";}).join("");
+  log("vault:loaded:"+items.length+":"+src);}
+ fetch(RES+"items.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
+  var arr=Array.isArray(d)?d:(d.items||d.photos||[]);
+  var items=arr.map(function(e){return (typeof e==="string"?e:(e.file||e.name||e.photo||e.image||e.src||e.url||"")).split("/").pop();}).filter(Boolean);
+  if(!items.length)throw 0;render(items,"items.json");
+ }).catch(function(){fetch(LIST).then(function(r){return r.json();}).then(function(d){
+  var items=(d.files||[]).map(function(f){return f.name;}).filter(function(n){return n.indexOf("/jeannie/")===0&&/\.(jpe?g|png|webp)$/i.test(n);}).map(function(n){return n.split("/").pop();});
+  render(items,"reservoir-listing");
+ }).catch(function(){if(!window.__jjbVaultCount)cnt.textContent="Vault photos could not load.";});});
+};
+document.getElementById("ja-vault-load").addEventListener("click",window.__jjbVaultLoad);
 document.getElementById("ja-pic").addEventListener("change",function(e){var f=e.target.files[0];if(!f)return;
  var r=new FileReader();r.onload=function(){picData=r.result;var im=document.getElementById("ja-preview");im.src=picData;im.style.display="block"};r.readAsDataURL(f);});
 document.getElementById("ja-add").addEventListener("click",function(){

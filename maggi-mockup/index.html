@@ -572,7 +572,7 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
       <span class="script">Executive Salon</span>
       <span class="tagline">Where rare design meets refined taste</span>
     </p>
-    <p class="price-pulse">and our price is right...</p>
+    <p class="price-pulse">and our price is right</p>
   </div>
   <p class="cover-www">www.jjbstylish.com</p>
   <p class="cover-property">Property of JJB Stylish. Do not attempt to copy.</p>
@@ -669,17 +669,17 @@ var voiceEl=new Audio();voiceEl.id="jjb-voice";voiceEl.preload="auto";voiceEl.da
 window.__jjbAudio=A;window.__jjbLog=[];
 function log(m){window.__jjbLog.push(m);}
 /* Dec19 surgical sound: backyard gleam sample. Diamond strong, lobby soft magical. */
-var gleamEl=new Audio(V+"gleam.mp3"+VQ);gleamEl.id="jjb-diamond-sound";gleamEl.preload="auto";document.body.appendChild(gleamEl);
-var softEl=new Audio(V+"gleam.mp3"+VQ);softEl.id="jjb-lobby-soft-chime";softEl.preload="auto";document.body.appendChild(softEl);
+var gleamEl=new Audio(V+"entry-welcome-v3-dec18.mp3"+VQ);gleamEl.id="jjb-diamond-sound";gleamEl.preload="auto";document.body.appendChild(gleamEl);
+var softEl=new Audio(V+"entry-welcome-v3-dec18.mp3"+VQ);softEl.id="jjb-lobby-soft-chime";softEl.preload="auto";document.body.appendChild(softEl);
 window.__jjbDiamondSoundEl=gleamEl;window.__jjbSoftChimeEl=softEl;
-var tickEl=new Audio(V+"gleam.mp3"+VQ);tickEl.id="jjb-button-sound";tickEl.preload="auto";document.body.appendChild(tickEl);window.__jjbButtonSoundEl=tickEl;
+var tickEl=new Audio(V+"entry-welcome-v3-dec18.mp3"+VQ);tickEl.id="jjb-button-sound";tickEl.preload="auto";document.body.appendChild(tickEl);window.__jjbButtonSoundEl=tickEl;
 var __jjbTickAt=0,__jjbScrollAt=0;
-function tickSound(vol,seek,label){try{if(!voiceEl.paused&&!voiceEl.ended)return;tickEl.pause();tickEl.currentTime=seek;tickEl.volume=vol;tickEl.muted=false;var p=tickEl.play();log(label);if(p&&p.catch)p.catch(function(){});}catch(e){}}
-document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("#jjb-cats .jjb-chip"):null;if(!b||!entered)return;var now=Date.now();if(now-__jjbTickAt<500)return;__jjbTickAt=now;tickSound(0.12,1.55,"button-soft-gleam");},true);
-["touchmove","scroll"].forEach(function(ev){document.addEventListener(ev,function(){if(!entered)return;var now=Date.now();if(now-__jjbScrollAt<2500)return;__jjbScrollAt=now;tickSound(0.035,1.9,"scroll-soft-gleam");},{passive:true});});
-function diamondSound(){try{gleamEl.pause();gleamEl.currentTime=1.35;gleamEl.volume=1;gleamEl.muted=false;var p=gleamEl.play();log("diamond-gleam-strong");if(p&&p.catch)p.catch(function(e){log("diamond-gleam-blocked:"+(e&&e.name));});}catch(e){log("diamond-gleam-error");}}
+function tickSound(vol,seek,label){try{tickEl.pause();tickEl.currentTime=0;tickEl.volume=vol;tickEl.muted=false;var p=tickEl.play();log(label);clearTimeout(window.__jjbTickStop);window.__jjbTickStop=setTimeout(function(){try{tickEl.pause();}catch(e){}},1500);if(p&&p.catch)p.catch(function(){});}catch(e){}}
+document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("#jjb-cats .jjb-chip"):null;if(!b||!entered)return;var now=Date.now();if(now-__jjbTickAt<500)return;__jjbTickAt=now;tickSound(0.14,0,"category-tour-chime-soft");},true);
+["touchmove","scroll"].forEach(function(ev){document.addEventListener(ev,function(){if(!entered)return;var now=Date.now();if(now-__jjbScrollAt<2500)return;__jjbScrollAt=now;tickSound(0.04,0,"scroll-tour-chime-soft");},{passive:true});});
+function diamondSound(){try{gleamEl.pause();gleamEl.currentTime=0;gleamEl.volume=1;gleamEl.muted=false;var p=gleamEl.play();log("diamond-tour-chime-strong");clearTimeout(window.__jjbDiaStop);window.__jjbDiaStop=setTimeout(function(){try{gleamEl.pause();}catch(e){}},2350);if(p&&p.catch)p.catch(function(e){log("diamond-tour-chime-blocked:"+(e&&e.name));});}catch(e){log("diamond-tour-chime-error");}}
 function softLobbyChime(done){var fin=false;function end(){if(!fin){fin=true;done();}}
- try{softEl.pause();softEl.currentTime=1.35;softEl.volume=0.22;softEl.muted=false;softEl.onended=end;var p=softEl.play();log("lobby-soft-magical");if(p&&p.catch)p.catch(function(){end();});setTimeout(end,950);}catch(e){end();}}
+ try{softEl.pause();softEl.currentTime=0;softEl.volume=0.22;softEl.muted=false;softEl.onended=end;var p=softEl.play();log("lobby-tour-chime-soft");if(p&&p.catch)p.catch(function(){end();});setTimeout(end,950);}catch(e){end();}}
 function play(k){if(k==="entry"){log("entry-pandora-welcome");}if(k==="splash"){if(window.__jjbSplashPlayed){log("splash-once-blocked");return;}window.__jjbSplashPlayed=true;}if(window.__jjbWelcomeGuard&&k!=="catonly"&&k!=="entry"&&k!=="splash"){log("guarded:"+k);return;}var a=voiceEl;if(!FILES[k])return;document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&!m.paused){try{m.pause();}catch(e){}}});var film=document.getElementById("jjb-film");if(film)film.muted=true;
  current=k;if(a.dataset.k!==k){a.src=FILES[k];a.dataset.k=k;try{a.load();}catch(e){}}a.muted=false;a.volume=1;if(k==="entry"){try{a.currentTime=2.95;}catch(e){}log("entry-skip-baked-chime");}var p=a.play();log("play:"+k);
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
@@ -1049,7 +1049,7 @@ function renderUpfront(scroll){
  function draw(items,note){window.__jjbAllItems=items;var counts={All:items.length};CATS.forEach(function(c){counts[c]=items.filter(function(x){return x.category===c;}).length;});
   window.__jjbCounts=counts;
   var shown=window.__jjbCat==="All"?items:items.filter(function(x){return x.category===window.__jjbCat;});
-  var LBL={"Jeans & Bottoms":"Jeans<br>& Bottoms","Dresses & Skirts":"Dresses<br>& Skirts","Sets & Tracksuits":"Sets<br>& Tracksuits"};
+  var LBL={All:"All Pieces","Jeans & Bottoms":"Jeans<br>& Bottoms","Dresses & Skirts":"Dresses<br>& Skirts","Sets & Tracksuits":"Sets<br>& Tracksuits"};
   var chips=["All"].concat(CATS).map(function(c){return "<button type='button' data-cat='"+c+"' class='jjb-chip"+(window.__jjbCat===c?" on":"")+"'><span class='jjb-lbl'>"+(LBL[c]||c)+"</span> <span>"+counts[c]+"</span></button>";}).join("");
   var SELL={EN:{All:"Jeannie's style, the price is right.<br>Pictures Prices Buy Now",Tops:"Quality tops that lift every outfit — pick your favourite before it is gone.","Jeans & Bottoms":"Quality denim — the right fit at the right price.","Dresses & Skirts":"Dresses and skirts that turn heads — quality, style, right price.","Sets & Tracksuits":"Matching sets, one easy look — quality comfort, ready to go.",Shoes:"Quality shoes to finish the look — step out in style.",Bags:"Quality bags that carry the look — designer style, right price.",Sunglasses:"Designer sunglasses — shade with style, quality you can see.",Watches:"Quality watches coming for spring — March 1, 2027. Jeannie is choosing them now."},
   FR:{All:"Le style de Jeannie, le juste prix — des pièces de qualité, prêtes à porter.",Tops:"Des hauts de qualité qui relèvent chaque tenue.","Jeans & Bottoms":"Denim de qualité — la bonne coupe au juste prix.","Dresses & Skirts":"Robes et jupes qui attirent les regards — qualité et style.","Sets & Tracksuits":"Ensembles assortis, un look facile — confort de qualité.",Shoes:"Chaussures de qualité pour finir le look.",Bags:"Sacs de qualité, style designer, juste prix.",Sunglasses:"Lunettes de soleil designer — le style en plein soleil.",Watches:"Montres de qualité au printemps — 1er mars 2027."},
@@ -1707,5 +1707,28 @@ setInterval(tick,400);tick();
 </style><style>/*jjb-dec19 surgical section header pronounced*/
 #jjb-upfront .sub{font-family:'Cormorant Garamond','Playfair Display',Georgia,serif!important;font-size:min(32px,8.2vw)!important;font-weight:700!important;color:#ffe9b8!important;text-align:center!important;margin:16px 10px 2px!important;line-height:1.15!important;white-space:nowrap!important}
 #jjb-upfront .jjb-sell{font-size:min(21px,5.4vw)!important;line-height:1.25!important;margin:2px auto 16px!important;text-align:center!important;max-width:360px!important}
-</style></body>
+</style><style>/*jjb-dec19 surgical: All Pieces centred, font up, float, tour pictures, clean titles, designer centred*/
+#jjb-cats .jjb-chip{font-size:min(19.5px,5vw)!important}
+#jjb-cats .jjb-chip:nth-child(3),#jjb-cats .jjb-chip:nth-child(4),#jjb-cats .jjb-chip:nth-child(5){font-size:18.5px!important}
+#jjb-cats .jjb-chip:first-child{font-size:min(26px,6.6vw)!important;justify-content:center!important;text-align:center!important}
+#jjb-cats .jjb-chip:first-child .jjb-lbl{text-align:center!important;margin-left:auto!important}
+#jjb-cats .jjb-chip:first-child>span:last-child{margin-left:10px!important;margin-right:auto!important}
+@keyframes jjbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.jjb-card{animation:jjbFloat 4.6s ease-in-out infinite}
+.jjb-card:nth-child(2n){animation-delay:1.2s}.jjb-card:nth-child(3n){animation-delay:2.1s}
+.matrix-atelier-button{animation:jjbFloat 4.2s ease-in-out infinite;width:min(100%,540px)!important;max-width:calc(100vw - 28px)!important;justify-content:center!important;text-align:center!important}
+.matrix-atelier-button>span:last-child,.matrix-atelier-text{white-space:nowrap!important;font-size:min(19px,5vw)!important;letter-spacing:.02em!important;text-align:center!important}
+body.jjb-touring #jjb-cats,body.jjb-touring #jjb-upfront h2{display:none!important}
+body.jjb-touring #jjb-grid{margin-top:8px!important}
+.jjb-card .nm,.card h2,.card h3{-webkit-line-clamp:unset!important;display:block!important;overflow:visible!important;text-overflow:clip!important;white-space:normal!important}
+body.jjb-jarvis-room #root p,body.jjb-jarvis-room #root h1,body.jjb-jarvis-room #root h2,body.jjb-jarvis-room #root h3,body.jjb-jarvis-room #root li{text-align:center!important;margin-left:auto!important;margin-right:auto!important}
+footer.footer,footer.footer p,footer.footer .foot p{text-align:center!important}
+@media (prefers-reduced-motion:reduce){.jjb-card,.matrix-atelier-button{animation:none!important}}
+</style><script>/*jjb-dec19 surgical: Designer button exact, clean titles, soft tour chime page/room*/
+(function(){function clean(t){return t.replace(/\.{2,}|\u2026/g,"").replace(/\s*[\u2014\u2013]\s*/g," ").replace(/\s+-\s+/g," ").replace(/\s{2,}/g," ").trim();}
+function fix(){document.querySelectorAll(".matrix-atelier-button").forEach(function(b){b.querySelectorAll("span").forEach(function(sp){if(/OPEN ROOM/i.test(sp.textContent))sp.textContent="Designer Web Designer Room";});if(/OPEN ROOM/i.test(b.textContent)&&!b.querySelector("span"))b.textContent="Designer Web Designer Room";});
+document.querySelectorAll(".jjb-card .nm,.card h2,.card h3,#jjb-d-name").forEach(function(el){var c=clean(el.textContent);if(c&&c!==el.textContent)el.textContent=c;});}
+fix();setInterval(fix,900);
+document.addEventListener("click",function(e){if(!window.__jjbVoiceEl)return;var el=e.target&&e.target.closest?e.target.closest(".room-card-btn,#jjb-nav button,.matrix-atelier-button,header button,header a"):null;if(!el)return;var t=document.getElementById("jjb-button-sound");if(!t)return;try{t.pause();t.currentTime=0;t.volume=0.14;t.muted=false;var p=t.play();if(window.__jjbLog)window.__jjbLog.push("page-room-tour-chime-soft");clearTimeout(window.__jjbTickStop);window.__jjbTickStop=setTimeout(function(){try{t.pause();}catch(x){}},1500);if(p&&p.catch)p.catch(function(){});}catch(x){}},true);})();
+</script></body>
 </html>

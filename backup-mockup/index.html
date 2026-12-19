@@ -710,7 +710,7 @@ document.getElementById("jjb-diamond").addEventListener("click",function(){
  voiceEl.addEventListener("playing",function once2(){if(current==="entry"){voiceEl.removeEventListener("playing",once2);log("welcome-first-sound:"+(Date.now()-tapAt));window.__jjbWelcomeFirstMs=Date.now()-tapAt;}});
  voiceEl.onended=function(){if(current==="entry"){window.__jjbWelcomeSaid=true;log("welcome-ended:"+(Date.now()-tapAt));if(!entered)enter();else play("catonly");}};
  splashTimer=setTimeout(function(){log("splash-fallback-enter");enter();},8000);
- setTimeout(function(){if(!entered&&film.currentTime<0.1){film.style.display="none";log("film-stall-simple-splash");}},2500);
+ setTimeout(function(){if(!entered&&film.currentTime<0.1){film.style.display="none";log("film-stall-simple-splash");}},4000);
 });
 function welcomeIntro(){window.__jjbWelcomeGuard=true;
  if(current==="entry"&&!voiceEl.paused&&!voiceEl.ended){log("welcome-continues-into-main");

@@ -755,14 +755,14 @@ setInterval(__jjbFixDates,800);
 function restoreModelTop(){var hero=document.querySelector(".hero");
  if(hero){hero.style.display="";log("model-top-css-order");}}
 window.__jjbRestoreModelTop=restoreModelTop;
-function goLobby(){showPanel(null);window.__jjbCat="All";renderUpfront();restoreModelTop();welcomeIntro();startAutoScroll(4000);log("logo-lobby");}
+function goLobby(){showPanel(null);window.__jjbCat="All";renderUpfront();restoreModelTop();welcomeIntro();startAutoScroll(20000);log("logo-lobby");}
 window.__jjbGoLobby=goLobby;
 function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(splashTimer);var film=document.getElementById("jjb-film");
  var sp=document.getElementById("jjb-splash");sp.style.opacity="0";sp.style.pointerEvents="none";
  setTimeout(function(){try{film.pause();}catch(e){}sp.style.display="none";sp.style.opacity="";},1450);
  document.getElementById("jjb-nav").style.display="block";
  document.body.classList.add("jjb-in");
- renderUpfront();restoreModelTop();window.scrollTo(0,0);welcomeIntro();startAutoScroll(4000);
+ renderUpfront();restoreModelTop();window.scrollTo(0,0);welcomeIntro();startAutoScroll(20000);
  document.addEventListener("pointerdown",function once(){if(current==="entry"&&voiceEl.paused&&voiceEl.currentTime<0.2){play("entry");}},{once:true});
  window.__jjbEnteredAt=Date.now();log("entered");}
 document.getElementById("jjb-enter").addEventListener("click",enter);
@@ -1457,6 +1457,52 @@ document.addEventListener("click",function(e){
  speak(label.replace(/[→▼◇✦]/g,"").trim()+".");
 },true);})();
 </script>
+<style>/*Dec19 Pandora welcome FRONT of Main Lobby, Master Paul order*/
+#jjb-pandora-front{display:none}
+body.jjb-in #jjb-pandora-front{display:flex;align-items:center;gap:14px;margin:18px 14px 22px;padding:18px 18px;background:linear-gradient(135deg,#160b2e,#701a4d);border:2px solid #d4af37;border-radius:18px;color:#fff;font-family:system-ui;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+body.jjb-in #root #jjb-pandora-front{order:1}
+body.jjb-in #root .hero{order:2}
+body.jjb-in #jjb-upfront{order:3}
+body.jjb-room-page #jjb-pandora-front,body.jjb-jarvis-room #jjb-pandora-front{display:none!important}
+#jjb-pandora-front img{width:64px;height:64px;object-fit:contain;flex:0 0 64px}
+#jjb-pandora-front .pf-name{font-size:13px;font-weight:900;letter-spacing:.28em;color:#f6e27a;text-transform:uppercase}
+#jjb-pandora-front .pf-welcome{font-family:Georgia,serif;font-size:24px;font-weight:800;line-height:1.15;color:#fff;margin:2px 0}
+#jjb-pandora-front .pf-line{font-size:16px;font-weight:600;line-height:1.35;color:#f9a8d4}
+</style>
+<script>/*Dec19 Pandora welcome front block*/
+(function(){function make(){var ex=document.getElementById("jjb-pandora-front");
+ var root=document.getElementById("root");var hdr=root?root.querySelector("header"):null;
+ if(ex){if(hdr&&ex.parentNode!==hdr.parentNode)hdr.parentNode.insertBefore(ex,hdr.nextSibling);return;}
+ var d=document.createElement("section");d.id="jjb-pandora-front";d.setAttribute("aria-label","Pandora welcome, Main Lobby");
+ d.innerHTML='<img src="../diamond.gif" alt="Pandora diamond"><div><div class="pf-name">Pandora</div><div class="pf-welcome">Welcome to JJB Stylish</div><div class="pf-line">I\'m Pandora, your guide. This is the Main Lobby.</div></div>';
+ if(hdr&&hdr.parentNode)hdr.parentNode.insertBefore(d,hdr.nextSibling);
+ else if(root&&root.parentNode)root.parentNode.insertBefore(d,root.nextSibling);
+ else document.body.appendChild(d);}
+ make();new MutationObserver(make).observe(document.body,{childList:true,subtree:true});})();
+</script>
+<style>/*Dec19 spacing only, Master Paul: too tight, make space*/
+#jjb-upfront{padding:28px 14px 110px!important}
+#jjb-upfront #jjb-cats{gap:18px!important;margin:20px 4px 14px!important}
+#jjb-upfront .jjb-strongtitle{margin:34px 6px 30px!important}
+#jjb-grid{gap:30px 20px!important}
+.jjb-card .in{padding:16px!important}
+.jjb-card .nm{margin-bottom:8px!important}
+.jjb-card .pr{margin:10px 0!important}
+.jjb-card button,.jjb-card a{margin-top:12px!important}
+</style>
+<style>/*Dec19 cool glass sliding, Master Paul*/
+@keyframes jjbGlassSlide{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:translateX(0)}}
+@keyframes jjbCardSlide{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+body.jjb-in #jjb-pandora-front{background:linear-gradient(135deg,rgba(22,11,46,.72),rgba(112,26,77,.62))!important;backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);border:2px solid rgba(212,175,55,.85)!important;box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.45)!important;animation:jjbGlassSlide .9s cubic-bezier(.22,1,.36,1) both}
+#jjb-upfront .jjb-chip{background:linear-gradient(160deg,rgba(49,28,102,.78),rgba(112,26,77,.66))!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 24px rgba(0,0,0,.4)!important;transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s!important}
+#jjb-upfront .jjb-chip:active{transform:scale(.96)}
+#jjb-grid .jjb-card{animation:jjbCardSlide .55s cubic-bezier(.22,1,.36,1) both;transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s!important;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+#jjb-grid .jjb-card:nth-child(2n){animation-delay:.06s}
+#jjb-grid .jjb-card:active{transform:translateY(-3px)}
+.jjb-panel{transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .45s}
+#jjb-upfront .jjb-strongtitle{background:linear-gradient(135deg,rgba(59,7,100,.8),rgba(157,23,77,.72))!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+@media (prefers-reduced-motion:reduce){#jjb-pandora-front,#jjb-grid .jjb-card{animation:none!important}}
+</style>
 </body>
 </html>
 

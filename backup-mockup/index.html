@@ -1479,9 +1479,9 @@ document.addEventListener("click",function(e){
  var map=[[/^Shop$/i,"Main Lobby. Shop by Category."],[/^Tour$/i,"Pandora Tour."],
   [/^Pay$|PAY \/ CART/i,"Payment Room. Your cart and payment."],
   [/^COLLECTION$/i,"Collection. Main Lobby. Shop by Category."],
-  [/^ROOMS$/i,"Rooms. Choose a room."],[/^ABOUT US$/i,"About Us."],
+  [/ROOMS/i,"Rooms. Choose a room."],[/^ABOUT US$/i,"About Us."],
   [/^Return$/i,"Back to the Main Lobby."],[/Add to Cart/i,"Added to cart. Payment Room when you are ready."],
-  [/^EN|FR|ES|HT/i,"Language."]];
+  [/^(EN|FR|ES|HT)\b/i,"Language."]];
  for(var i=0;i<map.length;i++)if(map[i][0].test(label)){speak(map[i][1]);return;}
  speak(label.replace(/[→▼◇✦]/g,"").trim()+".");
 },true);})();

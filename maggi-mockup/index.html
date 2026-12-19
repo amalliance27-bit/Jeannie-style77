@@ -777,7 +777,7 @@ function enter(fromDiamond){if(entered)return;
 document.getElementById("jjb-enter").addEventListener("click",function(){enter(true);});
 /* film loops during longer splash; enter on voice+hold or diamond */
 /* room intro voices on app nav clicks */
-var ROOMS=[[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],
+var ROOMS=[[/main lobby/i,"catonly"],[/shop & catalog|shop and catalog/i,"shop"],[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],
  [/jewel/i,"jewelry"],[/shoe/i,"shoes"],[/^women/i,"women"],
  [/payment/i,"payment"],[/pay \/ cart|^cart/i,"cart"],[/shop|collection/i,"shop"],[/home|lobby/i,"catonly"]];
 var lastVoice=0;
@@ -787,7 +787,7 @@ document.addEventListener("click",function(e){
  if(lg&&/JJB/.test(lg.textContent||"")){e.preventDefault();e.stopPropagation();goLobby();return;}
  var el=e.target.closest?e.target.closest("button,a"):null;if(!el)return;
  if(el.closest("#jjb-nav,.jjb-panel,#jjb-upfront"))return;
- var t=(el.textContent||"").trim();if(!t||t.length>40)return;
+ var t=(el.textContent||"").trim().split("\n")[0];if(!t||t.length>60)return;
  var now=Date.now();if(now-lastVoice<2500)return;
  for(var i=0;i<ROOMS.length;i++){if(ROOMS[i][0].test(t)){lastVoice=now;play(ROOMS[i][1]);break;}}
 },true);

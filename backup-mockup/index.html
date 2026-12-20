@@ -166,7 +166,7 @@ body.jjb-touring .rooms-drop-panel{visibility:hidden!important;pointer-events:no
 body.jjb-jarvis-room #jjb-upfront,body.jjb-jarvis-room .hero{display:none!important}
 #root div:has(>.mb-14 #jjb-jarvis-video){display:flex!important;flex-direction:column!important}
 #root div:has(>.mb-14 #jjb-jarvis-video)>.mb-14:has(#jjb-jarvis-video){order:-1!important;margin-bottom:20px!important}
-</style><link rel="preload" as="video" type="video/mp4" href="./assets/jjb-splash-film-sound-dec19.mp4?v=sound-dec19"><link rel="preload" as="audio" href="./assets/voice-full2-dec18/entry-welcome-v3-dec18.mp3?v=en-dec18"><link rel="preload" as="audio" href="./assets/voice-full2-dec18/categories-only-v2-dec18.mp3?v=en-dec18"><link rel="preload" as="audio" href="./assets/voice-tour-dec18/01-lobby.mp3?v=en-dec18"><style>/*Dec19 strong title under categories*/
+</style><link rel="preload" as="audio" href="./assets/voice-full2-dec18/entry-welcome-v3-dec18.mp3?v=en-dec18"><link rel="preload" as="audio" href="./assets/voice-full2-dec18/categories-only-v2-dec18.mp3?v=en-dec18"><link rel="preload" as="audio" href="./assets/voice-tour-dec18/01-lobby.mp3?v=en-dec18"><style>/*Dec19 strong title under categories*/
 #jjb-upfront .jjb-strongtitle{text-align:center;margin:26px auto 22px;padding:18px 10px 16px;max-width:420px}
 #jjb-upfront .jjb-st-rule{display:block;height:2px;margin:0 auto 12px;width:min(280px,72%);background:linear-gradient(90deg,transparent,#d4af37,#f6e27a,#d4af37,transparent)}
 #jjb-upfront .jjb-st-main{display:block;font-family:'Playfair Display',Georgia,serif;font-size:min(40px,10.5vw);font-weight:900;line-height:1.05;letter-spacing:.02em;white-space:nowrap;color:#f6e27a;text-shadow:0 2px 0 #7a5a12,0 4px 14px rgba(0,0,0,.55)}
@@ -611,44 +611,22 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
   <p class="cover-property">Property of JJB Stylish. Do not attempt to copy.</p>
 </div>
 <div id="jjb-splash" role="dialog" aria-label="Countdown to the JJB Stylish Show, Spring Break 2027. Tap the diamond to enter.">
-  <main class="jjbcd-main">
-    <section class="jjbcd-countdown" aria-label="Countdown to the Spring Break 2027 show">
-      <p class="jjbcd-eyebrow">The show begins in</p>
-      <div class="jjbcd-clock" role="timer" aria-label="Time until March 1, 2027">
-        <div class="jjbcd-unit"><span class="jjbcd-value" id="jjb-cdDays">00</span><span class="jjbcd-label">Days</span></div>
-        <div class="jjbcd-unit"><span class="jjbcd-value" id="jjb-cdHours">00</span><span class="jjbcd-label">Hours</span></div>
-        <div class="jjbcd-unit"><span class="jjbcd-value" id="jjb-cdMins">00</span><span class="jjbcd-label">Minutes</span></div>
-        <div class="jjbcd-unit"><span class="jjbcd-value" id="jjb-cdSecs">00</span><span class="jjbcd-label">Seconds</span></div>
-      </div>
-    </section>
-    <header class="jjbcd-brand">
-      <p class="jjbcd-eyebrow">Five years of style</p>
-      <h1 aria-label="JJB Stylish"><span class="jjbcd-brand-name">JJB</span><span class="jjbcd-brand-style">Stylish</span></h1>
-      <p class="jjbcd-brand-subtitle">The Show · Spring Break 2027</p>
-    </header>
-    <section class="jjbcd-film" aria-label="JJB Stylish anniversary film">
-      <video id="jjb-film" fetchpriority="high" poster="./assets/jjb-splash-anim-poster-full2.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish — See you at Spring Break 2027"><source src="./assets/jjb-splash-spring-dec19.mp4?v=spring-dec19" type="video/mp4"><source src="./assets/jjb-splash-spring-dec19.webm?v=spring-dec19" type="video/webm"></video>
-    </section>
-    <section class="jjbcd-invitation">
-      <button class="jjbcd-diamond" id="jjb-enter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
-        <img src="../diamond.gif" alt="JJB Stylish faceted diamond">
-      </button>
-      <p class="jjbcd-eyebrow">You're invited</p>
-      <h2>Come, Taste &amp; Shop</h2>
-      <p class="jjbcd-occasion">See you at Spring Break 2027.</p>
-      <dl class="jjbcd-details">
-        <div><dt>The date</dt><dd>Spring Break<small>2027</small></dd></div>
-        <div><dt>The time</dt><dd>3 PM<small>Eastern Time</small></dd></div>
-        <div><dt>The place</dt><dd>Online<small>JJB Stylish boutique</small></dd></div>
-      </dl>
-      <p class="jjbcd-offering"><span>Food &amp; drinks</span><span class="sep" aria-hidden="true">·</span><span>Music</span><br><span>Curated vendors</span><span class="sep" aria-hidden="true">·</span><span>Door prizes</span></p>
-      <p class="ama" style="font-size:13px;line-height:1.5">Designed by<br><b>AMA</b><br>Ask Morpheus Alliance<br>All rights reserved · We connect</p>
-    </section>
-    <p class="jjbcd-property">Property of JJB Stylish. Do not attempt to copy.</p>
-    <footer class="jjbcd-footer"><a href="https://www.JJBStylish.com" target="_blank" rel="noopener noreferrer">www.JJBStylish.com</a></footer>
+  <main class="jjbcd-main" id="jjb-pulse-main">
+    <img id="jjb-pulse-logo" src="./assets/jjb-logo-spring-dec19.jpg?v=maggi-spring-dec19" alt="JJB Stylish">
+    <div id="jjb-pulse" aria-live="polite">Welcome</div>
+    <p class="jjbcd-property">Property of JJB Stylish. All rights reserved.</p>
   </main>
 </div>
-<nav id="jjb-nav"><div class="row">
+<style>/*Dec19 Maggi-style spring splash: full-screen pulse, no garbage video*/
+#jjb-splash{background:radial-gradient(circle at 50% 32%,#ffffff 0%,#fff7e6 42%,#fde7f1 72%,#d9fbe8 100%)!important;justify-content:center!important;overflow:hidden!important}
+#jjb-pulse-main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;width:100%;min-height:100svh;padding:28px 20px;box-sizing:border-box}
+#jjb-pulse-logo{width:min(72vw,330px);height:auto;border-radius:22px;box-shadow:0 18px 55px rgba(120,53,15,.22);display:block}
+#jjb-pulse{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Georgia,'Times New Roman',serif;font-weight:900;color:#073f35;font-size:clamp(42px,11.5vw,66px);line-height:1.08;text-align:center;opacity:0;transform:scale(.94);transition:opacity .55s ease,transform .55s ease;text-wrap:balance}
+#jjb-pulse.on{opacity:1;transform:scale(1)}
+#jjb-pulse small{display:block;font-size:clamp(27px,7.4vw,40px);color:#c2185b;margin-top:12px;line-height:1.15}
+#jjb-pulse .ama-line{color:#8a6d1f;letter-spacing:.14em}
+#jjb-pulse-main .jjbcd-property{font-size:15px;font-weight:800;color:#475569}
+</style><nav id="jjb-nav"><div class="row">
  <button data-jjb="shop" type="button">🛍 Shop</button>
  <button data-jjb="tour" type="button">▶ Tour</button>
  <button data-jjb="pay" type="button">💳 Pay</button>
@@ -727,28 +705,27 @@ function play(k){if(window.__jjbWelcomeGuard&&k!=="catonly"&&k!=="entry"&&k!=="s
  current=k;if(a.dataset.k!==k){a.src=FILES[k];a.dataset.k=k;}try{a.currentTime=0;}catch(e){}a.muted=false;a.volume=1;var p=a.play();log("play:"+k);
  if(p&&p.then)p.then(function(){log("playing:"+k);}).catch(function(e){log("blocked:"+k+":"+(e&&e.name));});}
 function unlockAll(){["splash","entry","catonly"].forEach(function(k){try{fetch(FILES[k]).catch(function(){});}catch(e){}});log("preload-voice");}
-function tick(){var t=new Date("2027-03-01T20:00:00Z")-new Date();if(t<0)t=0;
+function tick(){if(!document.getElementById("jjb-cdDays"))return;var t=new Date("2027-03-01T20:00:00Z")-new Date();if(t<0)t=0;
  var d=Math.floor(t/864e5),h=Math.floor(t/36e5)%24,m=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
  function pad(n){return (n<10?"0":"")+n;}document.getElementById("jjb-cdDays").textContent=pad(d);document.getElementById("jjb-cdHours").textContent=pad(h);document.getElementById("jjb-cdMins").textContent=pad(m);document.getElementById("jjb-cdSecs").textContent=pad(s);}
 var splashTimer=null;
 document.getElementById("jjb-diamond").addEventListener("click",function(){
  var tapAt=Date.now();window.__jjbTapAt=tapAt;
  try{var gc=document.getElementById("jjb-green-chime");gc.volume=1;gc.muted=false;try{gc.currentTime=0;}catch(e){}window.__jjbGreenChime=gc;var gp=gc.play();log("green-glow-chime-play");if(gp&&gp.then)gp.then(function(){log("green-glow-chime-playing");}).catch(function(e){log("green-glow-chime-blocked:"+(e&&e.name));});}catch(e){log("green-glow-chime-error");}
- var film=document.getElementById("jjb-film");
- film.loop=false;film.removeAttribute("loop");film.muted=false;film.volume=0;setTimeout(function(){try{film.volume=1;log("film-audio-after-chime");}catch(e){}},5600);film.removeAttribute("muted");film.playsInline=true;film.setAttribute("playsinline","");try{film.currentTime=0;}catch(e){}
- var fp=film.play();log("film-play-sound-first");
- if(fp&&fp.catch)fp.catch(function(e){log("film-blocked:"+(e&&e.name)+":"+(film.error&&film.error.code));play("entry");});
- film.addEventListener("timeupdate",function tu(){if(film.currentTime>=14.2){film.removeEventListener("timeupdate",tu);window.__jjbWelcomeSaid=true;log("welcome-ended-film:"+(Date.now()-tapAt));if(!entered)enter();}});
- film.addEventListener("playing",function once(){film.removeEventListener("playing",once);log("film-first-frame:"+(Date.now()-tapAt));window.__jjbFilmFirstMs=Date.now()-tapAt;});
  document.getElementById("jjb-cover").style.display="none";
  document.getElementById("jjb-splash").style.display="flex";
  tick();setInterval(tick,1000);
  window.__jjbSplashStart=tapAt;window.__jjbWelcomeGuard=true;window.__jjbWelcomeSaid=false;
- log("welcome-in-film-at-tap");
+ var PULSE=["Welcome","JJB Stylish","Executive Salon","Grand Opening<small>March 1, 2027 · Spring</small>","Designed by","<span class=\"ama-line\">AMA</span>","Ask Morpheus Alliance","All rights reserved","We connect"];
+ var pulseEl=document.getElementById("jjb-pulse"),pi=0;
+ window.__jjbPulseLog=[];
+ (function step(){if(entered)return;if(pi>=PULSE.length){window.__jjbWelcomeSaid=true;log("pulse-splash-done:"+(Date.now()-tapAt));enter();return;}
+  pulseEl.innerHTML=PULSE[pi];window.__jjbPulseLog.push(PULSE[pi]);pi++;pulseEl.classList.add("on");log("pulse:"+pi);
+  setTimeout(function(){pulseEl.classList.remove("on");setTimeout(step,520);},1180);})();
+ log("maggi-style-pulse-splash");
  voiceEl.addEventListener("playing",function once2(){if(current==="entry"){voiceEl.removeEventListener("playing",once2);log("welcome-first-sound:"+(Date.now()-tapAt));window.__jjbWelcomeFirstMs=Date.now()-tapAt;}});
  voiceEl.onended=function(){if(current==="entry"){window.__jjbWelcomeSaid=true;log("welcome-ended:"+(Date.now()-tapAt));if(!entered)enter();else play("catonly");}};
- splashTimer=setTimeout(function(){log("splash-fallback-enter");enter();},16500);
- setTimeout(function(){if(!entered&&film.currentTime<0.1){film.style.display="none";log("film-stall-simple-splash");}},4000);
+ splashTimer=setTimeout(function(){log("splash-fallback-enter");enter();},17500);
 });
 function welcomeIntro(){window.__jjbWelcomeGuard=true;window.__jjbEnteredFlag=true;try{var __f=document.getElementById("jjb-film");if(__f)__f.pause();}catch(e){}
  play("tv01");log("pandora-lobby-voice");
@@ -797,13 +774,13 @@ function goLobby(){showPanel(null);window.__jjbCat="All";renderUpfront();restore
 window.__jjbGoLobby=goLobby;
 function enter(){if(entered)return;entered=true;if(splashTimer)clearTimeout(splashTimer);var film=document.getElementById("jjb-film");
  var sp=document.getElementById("jjb-splash");sp.style.opacity="0";sp.style.pointerEvents="none";
- setTimeout(function(){try{film.pause();}catch(e){}sp.style.display="none";sp.style.opacity="";},1450);
+ setTimeout(function(){try{if(film)film.pause();}catch(e){}sp.style.display="none";sp.style.opacity="";},1450);
  document.getElementById("jjb-nav").style.display="block";
  document.body.classList.add("jjb-in");
  renderUpfront();restoreModelTop();window.scrollTo(0,0);welcomeIntro();startAutoScroll(20000);
  document.addEventListener("pointerdown",function once(){if(current==="entry"&&voiceEl.paused&&voiceEl.currentTime<0.2){play("entry");}},{once:true});
  window.__jjbEnteredAt=Date.now();log("entered");}
-document.getElementById("jjb-enter").addEventListener("click",enter);
+var __je=document.getElementById("jjb-enter");if(__je)__je.addEventListener("click",enter);
 /* film loops during longer splash; enter on voice+hold or diamond */
 /* room intro voices on app nav clicks */
 var ROOMS=[[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],

@@ -26,7 +26,7 @@
 window.Audio=function(src){if(src&&/pandora\/|Back%20On%20My%20Feet/.test(src)){window.__jjbBlockedAudio.push(src);var a=new OA();a.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";return a;}return src?new OA(src):new OA();};
 window.Audio.prototype=OA.prototype;
 if(window.speechSynthesis){var os=window.speechSynthesis.speak.bind(window.speechSynthesis);window.speechSynthesis.speak=function(u){if(u&&!window.__jjbEnteredFlag){window.__jjbBlockedAudio.push("tts:"+(u.text||"").slice(0,60));return;}return os(u);};}
-setInterval(function(){document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-voice"&&m.id!=="jjb-film"){m.muted=true;if(m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&m.id!=="jjb-green-chime"&&!m.paused){try{m.pause();}catch(e){}}}});},50);
+setInterval(function(){document.querySelectorAll("audio,video").forEach(function(m){if(m.id!=="jjb-voice"&&m.id!=="jjb-film"&&m.id!=="jjb-green-chime"){m.muted=true;if(m.id!=="jjb-film"&&m.id!=="jjb-jarvis-video"&&m.id!=="jjb-green-chime"&&!m.paused){try{m.pause();}catch(e){}}}});},50);
 })();
 </script>
 <script type="module" crossorigin src="./assets/index-jjbdec18c.js?v=jjb-english-dec18"></script>
@@ -627,7 +627,7 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
       <p class="jjbcd-brand-subtitle">The Show · Spring Break 2027</p>
     </header>
     <section class="jjbcd-film" aria-label="JJB Stylish anniversary film">
-      <video id="jjb-film" fetchpriority="high" poster="./assets/jjb-splash-anim-poster-full2.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish — See you at Spring Break 2027"><source src="./assets/jjb-splash-film-sound-dec19.mp4?v=sound-dec19" type="video/mp4"><source src="./assets/jjb-splash-film-sound-dec19.webm?v=sound-dec19" type="video/webm"></video>
+      <video id="jjb-film" fetchpriority="high" poster="./assets/jjb-splash-anim-poster-full2.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="JJB Stylish — See you at Spring Break 2027"><source src="./assets/jjb-splash-spring-dec19.mp4?v=spring-dec19" type="video/mp4"><source src="./assets/jjb-splash-spring-dec19.webm?v=spring-dec19" type="video/webm"></video>
     </section>
     <section class="jjbcd-invitation">
       <button class="jjbcd-diamond" id="jjb-enter" type="button" aria-label="Enter JJB Stylish boutique" title="Click Diamond to Enter">
@@ -683,7 +683,7 @@ body.jjb-in .announce{display:none!important}body.jjb-in header.header{position:
  <h2>Payment Room</h2>
  <p id="jjb-cart-text">Your cart is empty. Tap Shop, pick a piece, tap Buy Now or Add to Cart.</p>
  <div id="jjb-cart-items"></div>
- <p><b>Ways to pay:</b> PayPal · Cash App · Klarna · Credit / Debit Cards · Apple Pay</p>
+ <p><b>Ways to pay:</b> PayPal · WhatsApp call</p>
  <p>Tap Pay below. Your order opens on WhatsApp to Jeannie with your pieces and total. She confirms payment and delivery with you personally. No card is charged on this page.</p>
  <a class="jjb-big" id="jjb-pay-paypal" href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;business=jjbstylish14%40gmail.com&amp;item_name=JJB%20Stylish%20order&amp;currency_code=USD" target="_blank" rel="noopener" style="background:#0070ba;color:#fff">Pay with PayPal</a>
  <a class="jjb-big" id="jjb-wa-call" href="https://wa.me/17789535496?text=Hello%20Jeannie%2C%20I%20would%20like%20to%20talk%20about%20my%20JJB%20Stylish%20order." target="_blank" rel="noopener" style="background:#25d366;color:#fff">WhatsApp Jeannie — Chat or Call</a>
@@ -735,10 +735,10 @@ document.getElementById("jjb-diamond").addEventListener("click",function(){
  var tapAt=Date.now();window.__jjbTapAt=tapAt;
  try{var gc=document.getElementById("jjb-green-chime");gc.volume=1;gc.muted=false;try{gc.currentTime=0;}catch(e){}window.__jjbGreenChime=gc;var gp=gc.play();log("green-glow-chime-play");if(gp&&gp.then)gp.then(function(){log("green-glow-chime-playing");}).catch(function(e){log("green-glow-chime-blocked:"+(e&&e.name));});}catch(e){log("green-glow-chime-error");}
  var film=document.getElementById("jjb-film");
- film.loop=false;film.removeAttribute("loop");film.muted=false;film.volume=1;film.removeAttribute("muted");film.playsInline=true;film.setAttribute("playsinline","");try{film.currentTime=0;}catch(e){}
+ film.loop=false;film.removeAttribute("loop");film.muted=false;film.volume=0;setTimeout(function(){try{film.volume=1;log("film-audio-after-chime");}catch(e){}},5600);film.removeAttribute("muted");film.playsInline=true;film.setAttribute("playsinline","");try{film.currentTime=0;}catch(e){}
  var fp=film.play();log("film-play-sound-first");
  if(fp&&fp.catch)fp.catch(function(e){log("film-blocked:"+(e&&e.name)+":"+(film.error&&film.error.code));play("entry");});
- film.addEventListener("timeupdate",function tu(){if(film.currentTime>=7.1){film.removeEventListener("timeupdate",tu);window.__jjbWelcomeSaid=true;log("welcome-ended-film:"+(Date.now()-tapAt));if(!entered)enter();}});
+ film.addEventListener("timeupdate",function tu(){if(film.currentTime>=14.2){film.removeEventListener("timeupdate",tu);window.__jjbWelcomeSaid=true;log("welcome-ended-film:"+(Date.now()-tapAt));if(!entered)enter();}});
  film.addEventListener("playing",function once(){film.removeEventListener("playing",once);log("film-first-frame:"+(Date.now()-tapAt));window.__jjbFilmFirstMs=Date.now()-tapAt;});
  document.getElementById("jjb-cover").style.display="none";
  document.getElementById("jjb-splash").style.display="flex";
@@ -747,7 +747,7 @@ document.getElementById("jjb-diamond").addEventListener("click",function(){
  log("welcome-in-film-at-tap");
  voiceEl.addEventListener("playing",function once2(){if(current==="entry"){voiceEl.removeEventListener("playing",once2);log("welcome-first-sound:"+(Date.now()-tapAt));window.__jjbWelcomeFirstMs=Date.now()-tapAt;}});
  voiceEl.onended=function(){if(current==="entry"){window.__jjbWelcomeSaid=true;log("welcome-ended:"+(Date.now()-tapAt));if(!entered)enter();else play("catonly");}};
- splashTimer=setTimeout(function(){log("splash-fallback-enter");enter();},8000);
+ splashTimer=setTimeout(function(){log("splash-fallback-enter");enter();},16500);
  setTimeout(function(){if(!entered&&film.currentTime<0.1){film.style.display="none";log("film-stall-simple-splash");}},4000);
 });
 function welcomeIntro(){window.__jjbWelcomeGuard=true;window.__jjbEnteredFlag=true;try{var __f=document.getElementById("jjb-film");if(__f)__f.pause();}catch(e){}
@@ -847,7 +847,7 @@ var TOURSTEPS=[
  {"badge": "Category Tour", "title": "Shoes", "kind": "cat", "text": "Shoes. Four pieces, heels, sneakers, pumps, and boots. The shoe size is on the card, and inside the description too.", "dur": 7.2, "cat": "Shoes", "voice": "tv07"},
  {"badge": "Category Tour", "title": "Bags", "kind": "cat", "text": "Bags, one piece, a Michael Kors crossbody bag. Sunglasses, one piece, Bottega Veneta. Watches are coming soon. That is every category in the shop.", "dur": 8.08, "cat": "Bags", "voice": "tv08"},
  {"badge": "How to Buy", "title": "Description and Choose Your Size", "kind": "detail", "text": "This is the description page. Big picture first. Then choose your size. Each size tells you how many are left, one left, two left, or sold out. Then tap Buy Now.", "dur": 9.3, "cat": "All", "voice": "tv09"},
- {"badge": "How to Buy", "title": "The Payment Room", "kind": "pay", "text": "This is the Payment Room. Your piece, your size, and your total are here. Pay by PayPal, Cash App, Klarna, card, or Apple Pay. Jeannie confirms with you personally on WhatsApp.", "dur": 10.69, "voice": "tv10"},
+ {"badge": "How to Buy", "title": "The Payment Room", "kind": "pay", "text": "This is the Payment Room. Your piece, your size, and your total are here. Pay by PayPal, or call Jeannie on WhatsApp. She confirms with you personally.", "dur": 10.69, "voice": "tv10"},
  {"badge": "Page Tour", "title": "The Designer Index", "kind": "room", "text": "The Designer Index. The designer names behind the collection. Tap a designer, and their pieces show in the shop.", "dur": 6.0, "room": 2, "voice": "tv11"},
  {"badge": "Page Tour", "title": "The Editorial Room", "kind": "room", "text": "The Editorial Room. Stories and style notes from JJB Stylish, written for our clients.", "dur": 5.21, "room": 3, "voice": "tv12"},
  {"badge": "Page Tour", "title": "Our Story", "kind": "room", "text": "Our Story. Five years of JJB Stylish. Jeannie's executive salon, where the price is right.", "dur": 5.68, "room": 5, "voice": "tv14"},
@@ -1217,7 +1217,7 @@ footer.footer .foot p{font-size:15px!important;line-height:1.6!important}
   });
   /* Rooms-menu Pandora item: assigned to the one bottom Tour, not hidden/unassigned */
   document.querySelectorAll(".rooms-drop-panel button").forEach(function(b){
-   if(/^START PANDORA/i.test((b.textContent||"").trim()))b.style.display="";
+   if(/^START PANDORA/i.test((b.textContent||"").trim())){b.style.display="";b.textContent="START AUDIO TOUR";}
   });
  }
  function goCat(cat){
@@ -1236,7 +1236,7 @@ footer.footer .foot p{font-size:15px!important;line-height:1.6!important}
   var key=orig||t;
   if(b.closest&&b.closest("#root header .links,#root footer .foot")&&MAP[key]){
    e.preventDefault();e.stopPropagation();goCat(MAP[key]);return;}
-  if(/^START PANDORA/i.test(t)&&b.closest&&b.closest(".rooms-drop-panel")){
+  if(/^START (PANDORA|AUDIO)/i.test(t)&&b.closest&&b.closest(".rooms-drop-panel")){
    e.preventDefault();e.stopPropagation();
    var close=document.querySelector(".rooms-panel-close");if(close)close.click();
    var tour=document.querySelector('#jjb-nav button[data-jjb="tour"]');if(tour)tour.click();return;}
@@ -1376,7 +1376,7 @@ FR:[["Le hall principal","Bienvenue chez JJB Stylish. Je suis Pandora. Je vais v
 ["Chaussures","Chaussures. Quatre pièces : talons, baskets, escarpins et bottes. La pointure est sur la carte et dans la description."],
 ["Sacs","Sacs, une pièce, un sac Michael Kors. Lunettes de soleil, une pièce, Bottega Veneta. Les montres arrivent bientôt. Voilà toutes les catégories."],
 ["Description et choix de la taille","Voici la page description. La grande photo d'abord, puis choisissez votre taille. Chaque taille dit combien il en reste. Puis touchez Acheter."],
-["La salle de paiement","Voici la salle de paiement. Votre pièce, votre taille et votre total sont ici. Payez par PayPal, Cash App, Klarna, carte ou Apple Pay. Jeannie confirme avec vous sur WhatsApp."],
+["La salle de paiement","Voici la salle de paiement. Votre pièce, votre taille et votre total sont ici. Payez par PayPal, ou appelez Jeannie sur WhatsApp. Elle confirme avec vous."],
 ["L'index des créateurs","L'index des créateurs. Les noms derrière la collection. Touchez un créateur et ses pièces s'affichent dans la boutique."],
 ["Le salon éditorial","Le salon éditorial. Des histoires et des notes de style de JJB Stylish, pour nos clientes."],
 ["Notre histoire","Notre histoire. Cinq ans de JJB Stylish. Le salon exécutif de Jeannie, où le prix est juste."],
@@ -1392,7 +1392,7 @@ ES:[["El vestíbulo principal","Bienvenidos a JJB Stylish. Soy Pandora. Les most
 ["Zapatos","Zapatos. Cuatro piezas: tacones, zapatillas, salones y botas. La talla está en la tarjeta y en la descripción."],
 ["Bolsos","Bolsos, una pieza, un bolso Michael Kors. Gafas de sol, una pieza, Bottega Veneta. Los relojes llegan pronto. Esas son todas las categorías."],
 ["Descripción y elige tu talla","Esta es la página de descripción. Primero la foto grande, luego elige tu talla. Cada talla dice cuántas quedan. Luego toca Comprar."],
-["La sala de pago","Esta es la sala de pago. Tu pieza, tu talla y tu total están aquí. Paga con PayPal, Cash App, Klarna, tarjeta o Apple Pay. Jeannie confirma contigo por WhatsApp."],
+["La sala de pago","Esta es la sala de pago. Tu pieza, tu talla y tu total están aquí. Paga con PayPal, o llama a Jeannie por WhatsApp. Ella confirma contigo."],
 ["El índice de diseñadores","El índice de diseñadores. Los nombres detrás de la colección. Toca un diseñador y sus piezas aparecen en la tienda."],
 ["La sala editorial","La sala editorial. Historias y notas de estilo de JJB Stylish, para nuestras clientas."],
 ["Nuestra historia","Nuestra historia. Cinco años de JJB Stylish. El salón ejecutivo de Jeannie, donde el precio es justo."],
@@ -1408,7 +1408,7 @@ HT:[["Salon prensipal la","Byenveni nan JJB Stylish. Mwen se Pandora. M ap montr
 ["Soulye","Soulye. Kat pyès: talon, tenis, eskarpen ak bòt. Tay soulye a sou kat la epi nan deskripsyon an."],
 ["Sak","Sak, yon pyès, yon sak Michael Kors. Linèt solèy, yon pyès, Bottega Veneta. Mont yo ap vini talè. Se tout kategori yo."],
 ["Deskripsyon ak chwazi tay ou","Sa se paj deskripsyon an. Gwo foto a anvan, apre chwazi tay ou. Chak tay di konbyen ki rete. Apre touche Achte."],
-["Sal peman an","Sa se sal peman an. Pyès ou, tay ou ak total ou la. Peye ak PayPal, Cash App, Klarna, kat oswa Apple Pay. Jeannie konfime avè w sou WhatsApp."],
+["Sal peman an","Sa se sal peman an. Pyès ou, tay ou ak total ou la. Peye ak PayPal, oswa rele Jeannie sou WhatsApp. Li konfime avè w."],
 ["Endèks kreyatè yo","Endèks kreyatè yo. Non ki dèyè koleksyon an. Touche yon kreyatè epi pyès li yo parèt nan boutik la."],
 ["Sal editoryal la","Sal editoryal la. Istwa ak nòt estil JJB Stylish, pou kliyan nou yo."],
 ["Istwa nou","Istwa nou. Senk an JJB Stylish. Salon egzekitif Jeannie a, kote pri a jis."],

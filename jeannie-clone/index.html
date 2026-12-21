@@ -745,7 +745,8 @@ function showSplash(){
  window.__jjbPandoraGuard=true;log("splash-video-only-no-welcome:"+Date.now());setTimeout(filmGo,50);
  function filmGo(){if(window.__jjbFilmStarted)return;window.__jjbFilmStarted=true;film.muted=false;film.volume=1;var fp=film.play();log("film-play-sound:"+Date.now());if(fp&&fp.catch)fp.catch(function(){window.__jjbFilmStarted=false;log("film-blocked-retry");setTimeout(filmGo,600);});}
  film.onended=function(){window.__jjbFilmLock=false;log("film-lock-off:"+Date.now());window.__jjbSplashPending=false;window.__jjbSplashVoiceDone=true;if(splashTimer)clearTimeout(splashTimer);log("film-ended:"+film.currentTime.toFixed(2)+"/"+film.duration.toFixed(2));splashTimer=setTimeout(enter,600);};
- splashTimer=setTimeout(function(){if(!film.ended&&film.currentTime>0){log("film-safety-wait-end");splashTimer=setTimeout(function(){if(film.ended)enter();},10000);}else if(film.ended)enter();},45000);
+ /*Dec20 one-press through both splashes: splash+voice play, then auto-enter boutique, no second diamond press*/
+ splashTimer=setTimeout(function(){log("splash-auto-enter-one-press:"+Date.now());window.__jjbFilmLock=false;window.__jjbSplashPending=false;window.__jjbSplashVoiceDone=true;enter(true);},6500);
  log("splash-shown:"+Date.now());}
 /* Dec19 Master Paul: cooler diamond sound — strong crystal/diamond strike.
    Bright inharmonic crystal partials + sparkle arpeggio + deep body thump + shimmer tail. */

@@ -821,7 +821,7 @@ window.__jjbDiamondPress=function(){
     log("gleam-early-retry-main:"+Date.now());jjbDogPercussion();}},450);}
  else jjbDogPercussion();
  window.__jjbHmmTimer=setTimeout(function(){if(window.__jjbBypassed)return;try{__jjbHmm.currentTime=0;__jjbHmm.muted=false;__jjbHmm.volume=1;var hp=__jjbHmm.play();log("pandora-hmm-jjb-stylish:"+Date.now());if(hp&&hp.catch)hp.catch(function(){});}catch(e){}},Math.max(0,1200-elapsed));
- window.__jjbCover2Timer=setTimeout(function(){bypassToLobby("one-press");},700);/*Dec20 one-press: single diamond tap enters lobby, no second press/film wait*/
+ window.__jjbCover2Timer=setTimeout(function(){showSplash();},700);/*Dec20 splash restored: one diamond press shows splash, then auto/tap enter*/
 };
 document.getElementById("jjb-diamond").addEventListener("click",window.__jjbDiamondPress);
 if(window.__jjbDiamondQueued){window.__jjbDiamondQueued=false;window.__jjbDiamondPress();}
@@ -906,7 +906,7 @@ function enter(fromDiamond){if(entered)return;
  renderUpfront();restoreModelTop();window.scrollTo(0,0);voiceEl.volume=1;setTimeout(lobbyPandora,300);startAutoScroll(4000);
  document.addEventListener("pointerdown",function once(){if(current==="catonly"&&voiceEl.paused&&voiceEl.currentTime<0.2){play(current);}},{once:true});
  window.__jjbEnteredAt=Date.now();log("entered");}
-["pointerdown","touchstart","click"].forEach(function(ev){document.getElementById("jjb-enter").addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();log("splash-tap-ignored-no-bypass:"+Date.now());},{passive:false});});
+["pointerdown","touchstart","click"].forEach(function(ev){document.getElementById("jjb-enter").addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();log("splash-tap-enter:"+Date.now());window.__jjbSplashPending=false;window.__jjbSplashVoiceDone=true;window.__jjbFilmLock=false;enter(true);},{passive:false});});
 /* film loops during longer splash; enter on voice+hold or diamond */
 /* room intro voices on app nav clicks */
 var ROOMS=[[/main lobby/i,"catonly"],[/shop & catalog|shop and catalog/i,"shop"],[/handbag/i,"handbags"],[/designer/i,"designers"],[/editorial/i,"editorial"],[/about|our story/i,"about"],[/faq|client care|help/i,"faq"],[/jarvis/i,"jarvis27"],[/watch/i,"watches"],

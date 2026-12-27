@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Bible for Jeannie</title>
+<style>body{margin:0;background:#0d4a43;color:#f5e9c9;font-family:Georgia,serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}div{padding:24px}</style>
+</head><body><div><p>Opening Jeannie&rsquo;s gift&hellip;</p><p id="p">0%</p></div>
+<script>
+(async function(){
+  var n=54, out="";
+  for(var i=1;i<=n;i++){
+    var name="part"+String(i).padStart(2,"0")+".txt";
+    var r=await fetch(name);
+    if(!r.ok) throw new Error(name+" "+r.status);
+    out+=await r.text();
+    document.getElementById("p").textContent=Math.round(i/n*100)+"%";
+  }
+  document.open(); document.write(out); document.close();
+})().catch(function(e){document.getElementById("p").textContent="Please refresh to open the gift.";});
+</script></body></html>
